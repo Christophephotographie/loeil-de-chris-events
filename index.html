@@ -5,7 +5,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
 <link rel="stylesheet" href="./pwa.css">
-</head><body class="pwa-shell"><main><nav id="pwaReturn" class="pwa-return" aria-label="Accueil" hidden><a class="pwa-home-link" href="./accueil.html">Accueil de l’application</a></nav><header><h1>L’Œil de Chris <span style="color:#d5c08b">Events</span></h1><p>V10 — espace photographe</p></header><section id="guestHome"><div class="pwa-hero">
+</head><body class="pwa-shell"><main><nav id="pwaReturn" class="pwa-return" aria-label="Accueil" hidden><a class="pwa-home-link" href="./accueil.html">Accueil</a></nav><header><h1>L’Œil de Chris <span style="color:#d5c08b">Events</span></h1><p>V10 — espace photographe</p></header><section id="guestHome"><div class="pwa-hero">
   <div class="pwa-brand">
   <h1>L’Œil de <em>Chris</em></h1>
   <p class="pwa-slogan">Photographies de Marseille et d’ailleurs</p>
@@ -14,8 +14,15 @@
     <a href="#guestOptions">Invité</a>
   </nav>
 </div>
-<div id="guestOptions" class="guest-options" role="group" aria-labelledby="guestOptionsTitle" tabindex="-1">
-  <h2 id="guestOptionsTitle">Retrouvez vos photos</h2>
+<nav id="guestNav" class="guest-nav" aria-label="Navigation invité" hidden>
+  <div>
+    <button id="guestBack" type="button">‹ Retour</button>
+    <a id="guestHomeLink" href="./">⌂ Accueil</a>
+  </div>
+  <h2 id="guestNavTitle" tabindex="-1"></h2>
+</nav>
+<div id="guestOptions" class="guest-options" role="group" aria-labelledby="guestOptionsTitle" tabindex="-1" hidden>
+  <h2 id="guestOptionsTitle" tabindex="-1">Retrouvez vos photos</h2>
   <div class="pwa-actions">
     <button id="spontaneous" type="button">Photos spontanées</button>
     <button id="eventGuest" type="button">Événements</button>
@@ -159,11 +166,136 @@ const guestUrl=location.origin+'/';
 $('guestLink').href=guestUrl;
 try{new QRCode($('qr'),{text:guestUrl,width:210,height:210,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='QR indisponible : '+guestUrl}
 let guestToken=null,guestPage=0,guestModeVersion=0;
+let currentGuestView=null;
+const guestViews={
+  '':{panel:'.pwa-hero',title:''},
+  '#guestOptions':{panel:'#guestOptions',title:'Retrouvez vos photos',parent:''},
+  '#evenements':{panel:'#eventAccessForm',title:'Événements',parent:'#guestOptions'},
+  '#photos-spontanees':{panel:'#spontaneousGuest',title:'Photos spontanées',parent:'#guestOptions'},
+  '#evenement':{panel:'#guestChoices',title:'Votre événement',parent:'#evenements'},
+  '#galerie-evenement':{panel:'#guestGallery',title:'Galerie de l’événement',parent:'#evenement'}
+};
+const fromPwa=new URLSearchParams(location.search).get('pwa')==='invite';
+const isEventResult=view=>view==='#evenement'||view==='#galerie-evenement';
+
+function renderGuestView(focus=false){
+  let view=Object.hasOwn(guestViews,location.hash)?location.hash:'';
+  if(isEventResult(view)&&!guestToken){
+    view='#evenements';
+    history.replaceState(null,'',location.pathname+location.search+view);
+  }
+  if(view===currentGuestView)return;
+  const previous=currentGuestView;
+  currentGuestView=view;
+  guestModeVersion++;
+  if(!isEventResult(view))guestToken=null;
+  $('guestGrid').replaceChildren();
+  $('guestMessage').textContent='';
+  $('guestCodeStatus').textContent='';
+  $('verifyGuestCode').disabled=false;
+  for(const [key,{panel}] of Object.entries(guestViews)){
+    const element=document.querySelector(panel);
+    element.hidden=key!==view;
+    element.classList.remove('hidden');
+  }
+  $('guestNav').hidden=!view;
+  $('guestNavTitle').hidden=view==='#guestOptions';
+  $('guestNavTitle').textContent=guestViews[view].title;
+  $('pwaReturn').hidden=Boolean(view)||!fromPwa;
+  document.dispatchEvent(new CustomEvent('guest:viewchange',{detail:{view,previous}}));
+  if(view==='#galerie-evenement')void showGuestPage(0);
+  if(focus){
+    window.scrollTo(0,0);
+    const target=view==='#guestOptions'?$('guestOptionsTitle'):view?$('guestNavTitle'):document.querySelector('.pwa-hero a');
+    target.focus({preventScroll:true});
+  }
+}
+
+function openGuestView(view,replace=false){
+  if(currentGuestView===view)return;
+  const depth=Number.isInteger(history.state?.guestDepth)?history.state.guestDepth:0;
+  const state=replace?null:{guestParent:currentGuestView,guestDepth:depth+1,
+    guestFromHome:currentGuestView===''||history.state?.guestFromHome===true};
+  history[replace?'replaceState':'pushState'](state,'',location.pathname+location.search+view);
+  renderGuestView(true);
+}
+
+function initGuestNavigation(){
+  $('guestHomeLink').href=fromPwa?'./accueil.html':'./';
+  document.querySelector('.pwa-hero a').onclick=event=>{
+    event.preventDefault();
+    openGuestView('#guestOptions');
+  };
+  $('guestBack').onclick=()=>{
+    const parent=guestViews[currentGuestView].parent;
+    if(history.state?.guestParent===parent)history.back();
+    else openGuestView(parent,true);
+  };
+  $('guestHomeLink').onclick=event=>{
+    if(fromPwa)return;
+    event.preventDefault();
+    const depth=history.state?.guestDepth;
+    if(Number.isInteger(depth)&&depth>0&&history.state.guestFromHome)history.go(-depth);
+    else openGuestView('',true);
+  };
+  history.scrollRestoration='manual';
+  window.addEventListener('pagehide',()=>{
+    guestToken=null;
+    guestModeVersion++;
+    $('guestGrid').replaceChildren();
+  });
+  window.addEventListener('pageshow',event=>{
+    if(event.persisted)renderGuestView();
+  });
+  window.addEventListener('popstate',()=>renderGuestView(true));
+  window.addEventListener('hashchange',()=>renderGuestView(true));
+  renderGuestView(Boolean(location.hash));
+}
 async function getGuestPage(page){const r=await fetch('https://pvebijcqrecvqsfsmrep.supabase.co/functions/v1/guest-gallery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({guest_token:guestToken,page})});const j=await r.json();if(!r.ok||!j.valid)throw Error('Accès indisponible ou expiré. Saisissez de nouveau votre code.');return j;}
-async function showGuestPage(page){$('guestGallery').classList.remove('hidden');$('guestGrid').replaceChildren();$('guestGalleryStatus').textContent='Chargement…';$('prevPage').disabled=$('nextPage').disabled=true;try{const j=await getGuestPage(page);guestPage=page;for(const photo of j.photos){const f=document.createElement('figure'),im=document.createElement('img'),b=document.createElement('button');im.src=photo.preview_url;im.alt='Photo événement';b.textContent='Télécharger';b.onclick=async()=>{b.disabled=true;try{const fresh=await getGuestPage(page),p=fresh.photos.find(x=>x.id===photo.id);if(!p)throw Error('Photo indisponible');const a=document.createElement('a');a.href=p.download_url;a.click()}catch(e){$('guestGalleryStatus').textContent=e.message}finally{b.disabled=false}};f.append(im,b);$('guestGrid').append(f)}$('guestGalleryStatus').textContent=j.photos.length?'Photos de votre événement':'Aucune photo publiée pour le moment.';$('prevPage').disabled=page===0;$('nextPage').disabled=!j.has_more}catch(e){$('guestGalleryStatus').textContent=e.message}}
-$('explore').onclick=()=>showGuestPage(0);$('prevPage').onclick=()=>showGuestPage(guestPage-1);$('nextPage').onclick=()=>showGuestPage(guestPage+1);
-$('spontaneous').onclick=()=>{guestModeVersion++;guestToken=null;$('guestChoices').classList.add('hidden');$('guestGallery').classList.add('hidden');$('eventAccessForm').classList.add('hidden');$('guestMessage').textContent='La recherche par selfie est désactivée.'};
-$('eventGuest').onclick=()=>{guestModeVersion++;guestToken=null;$('guestChoices').classList.add('hidden');$('guestGallery').classList.add('hidden');$('eventAccessForm').classList.remove('hidden');$('guestCode').focus();$('guestMessage').textContent='Saisissez le code fourni pour votre événement.'};
+async function showGuestPage(page){
+ const version=guestModeVersion;
+ const status=$('guestGalleryStatus');
+ $('guestGrid').replaceChildren();
+ status.textContent='Chargement…';
+ $('prevPage').disabled=$('nextPage').disabled=true;
+ try{
+  const data=await getGuestPage(page);
+  if(version!==guestModeVersion)return;
+  guestPage=page;
+  for(const photo of data.photos){
+   const figure=document.createElement('figure'),preview=document.createElement('img'),download=document.createElement('button');
+   preview.src=photo.preview_url;
+   preview.alt='Photo événement';
+   download.textContent='Télécharger';
+   download.onclick=async()=>{
+    download.disabled=true;
+    try{
+     const fresh=await getGuestPage(page);
+     if(version!==guestModeVersion)return;
+     const available=fresh.photos.find(item=>item.id===photo.id);
+     if(!available)throw Error('Photo indisponible');
+     const link=document.createElement('a');
+     link.href=available.download_url;
+     link.click();
+    }catch(error){
+     if(version===guestModeVersion)status.textContent=error.message;
+    }finally{download.disabled=false}
+   };
+   figure.append(preview,download);
+   $('guestGrid').append(figure);
+  }
+  status.textContent=data.photos.length?'Photos de votre événement':'Aucune photo publiée pour le moment.';
+  $('prevPage').disabled=page===0;
+  $('nextPage').disabled=!data.has_more;
+ }catch(error){
+  if(version===guestModeVersion)status.textContent=error.message;
+ }
+}
+$('explore').onclick=()=>openGuestView('#galerie-evenement');
+$('prevPage').onclick=()=>showGuestPage(guestPage-1);
+$('nextPage').onclick=()=>showGuestPage(guestPage+1);
+$('spontaneous').onclick=()=>openGuestView('#photos-spontanees');
+$('eventGuest').onclick=()=>openGuestView('#evenements');
 $('verifyGuestCode').onclick=async()=>{
  const button=$('verifyGuestCode'),status=$('guestCodeStatus'),code=$('guestCode').value.trim();
  if(!/^\d{6}$/.test(code)){status.textContent='Saisissez exactement 6 chiffres.';return}
@@ -172,15 +304,14 @@ $('verifyGuestCode').onclick=async()=>{
   const res=await fetch('https://pvebijcqrecvqsfsmrep.supabase.co/functions/v1/guest-access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
   const result=await res.json();
   if(version!==guestModeVersion)return;
-  if(res.ok&&result.valid&&result.event){guestToken=result.guest_token; status.textContent='Code reconnu.'; $('guestEventName').textContent=result.event.event_name; $('guestChoices').classList.remove('hidden'); $('guestGallery').classList.add('hidden'); $('eventAccessForm').classList.add('hidden')}
+  if(res.ok&&result.valid&&result.event){guestToken=result.guest_token; $('guestEventName').textContent=result.event.event_name; openGuestView('#evenement')}
   else{status.textContent=result.error||'Code non reconnu. Réessayez.'}
- }catch(e){status.textContent='Connexion impossible. Réessayez dans quelques instants.'}
- finally{button.disabled=false}
+ }catch(e){if(version===guestModeVersion)status.textContent='Connexion impossible. Réessayez dans quelques instants.'}
+ finally{if(version===guestModeVersion)button.disabled=false}
 };
 const adminView=location.pathname.replace(/\/$/,'')==='/photographe'||new URLSearchParams(location.search).has('admin');
-$('pwaReturn').hidden=!(adminView||new URLSearchParams(location.search).get('pwa')==='invite');
-if(!adminView){document.body.classList.add('guest');$('adminLogin').classList.add('hidden');$('adminTabs').classList.add('hidden');$('qrSection').classList.add('hidden')}
-else{$('guestHome').classList.add('hidden')}
+if(!adminView){document.body.classList.add('guest');$('adminLogin').classList.add('hidden');$('adminTabs').classList.add('hidden');$('qrSection').classList.add('hidden');initGuestNavigation()}
+else{$('guestHome').classList.add('hidden');$('pwaReturn').hidden=false}
 
 $('eventDate').value=new Date().toLocaleDateString('en-CA');updatePhotoFilters();showEvent();
 function updatePhotoFilters(){

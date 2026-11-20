@@ -57,7 +57,7 @@ const mockUser = {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(origin);
-    await page.getByRole('button', { name:'Photos spontanées' }).waitFor();
+    await page.getByRole('link', { name:'Invité', exact:true }).waitFor();
     assert.equal(await page.getByRole('link', { name:'Photographe', exact:true }).count(), 0);
     assert.equal(await page.locator('#pwaReturn').isVisible(), false);
     const readHeroPhoto = () => page.locator('.pwa-hero').evaluate(async (hero) => {
@@ -81,7 +81,7 @@ const mockUser = {
     await qrActions.getByRole('link', { name:'Invité', exact:true }).click();
     assert.equal(new URL(page.url()).hash, '#guestOptions');
     await page.getByRole('heading', { name:'Retrouvez vos photos' }).waitFor();
-    assert.ok(await page.evaluate(() => scrollY > 0));
+    assert.equal(await page.locator('.pwa-hero').isVisible(), false);
 
     const manifest = await (await page.request.get(origin + '/manifest.webmanifest')).json();
     assert.equal(manifest.display, 'standalone');
@@ -118,8 +118,13 @@ const mockUser = {
     }
     await page.getByRole('link',{ name:'Invité',exact:true }).click();
     assert.match(page.url(), /pwa=invite/);
-    await page.getByRole('button',{ name:'Événements' }).waitFor();
-    await page.getByRole('link',{ name:'Accueil de l’application' }).click();
+    await page.getByRole('link',{ name:'Invité', exact:true }).click();
+    await page.getByRole('button',{ name:'Événements' }).click();
+    await page.locator('#guestCode').fill('654');
+    await page.locator('#guestBack').click();
+    await page.getByRole('button',{ name:'Photos spontanées' }).click();
+    await page.locator('#spontaneousPin').waitFor();
+    await page.locator('#guestHomeLink').click();
     await page.getByRole('link',{ name:'Photographe',exact:true }).click();
     const login = page.locator('#spontaneousLogin');
     await login.waitFor();
@@ -137,7 +142,7 @@ const mockUser = {
     await code.waitFor();
     assert.ok(!page.url().includes('123456'));
     assert.equal(await page.locator('#spontaneousEmailCode').inputValue(),'');
-    await page.getByRole('link',{ name:'Accueil de l’application' }).click();
+    await page.getByRole('link',{ name:'Accueil',exact:true }).click();
     await page.getByRole('link',{ name:'Photographe',exact:true }).click();
     await code.waitFor();
     await page.reload();

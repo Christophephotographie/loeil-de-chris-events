@@ -29,7 +29,6 @@
   const downloads = 'spontaneous-downloads';
   const maxFiles = 100;
   const maxFileSize = 50 * 1024 * 1024;
-  const guest = $('spontaneousGuest');
   const status = $('spontaneousStatus');
   const video = $('spontaneousVideo');
   const canvas = $('spontaneousCapture');
@@ -116,14 +115,8 @@
     }
   };
 
-  $('spontaneous').addEventListener('click', () => {
-    $('guestMessage').textContent = '';
-    guest.hidden = false;
-    (hasAccess() ? consent : pinInput).focus();
-  });
-  $('eventGuest').addEventListener('click', () => {
-    guest.hidden = true;
-    lockAccess();
+  document.addEventListener('guest:viewchange', ({detail}) => {
+    if (detail.previous === '#photos-spontanees') lockAccess();
   });
   consent.onchange = clearSelfie;
   $('spontaneousClear').onclick = clearSelfie;

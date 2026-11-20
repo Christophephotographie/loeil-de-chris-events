@@ -241,3 +241,69 @@ body.pwa-shell main {
   padding-bottom: calc(20px + env(safe-area-inset-bottom));
   padding-left: max(20px, env(safe-area-inset-left));
 }
+
+/* Keep guest navigation within reach when scrolling through a form or gallery. */
+.guest #guestHome > .guest-nav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  max-width: none;
+  padding-top: calc(.7rem + env(safe-area-inset-top));
+  background: #080808;
+  border-bottom: 1px solid #4a3d29;
+}
+
+.guest-nav > div {
+  display: flex;
+  justify-content: space-between;
+  gap: .75rem;
+  max-width: 45rem;
+  margin: auto;
+  padding-bottom: .7rem;
+}
+
+.guest-nav button,
+.guest-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 92px;
+  margin: 0;
+  padding: .55rem .85rem;
+  border: 1px solid #ba965a;
+  border-radius: 999px;
+  background: #171411;
+  color: #ffe3ad;
+  font: 650 .95rem / 1.2 system-ui, -apple-system, sans-serif;
+  text-decoration: none;
+}
+
+.guest-nav a {
+  background: #e0b872;
+  color: #17110a;
+}
+
+.guest-nav button:focus-visible,
+.guest-nav a:focus-visible {
+  outline: 2px solid #fff3d4;
+  outline-offset: 3px;
+}
+
+.guest-nav h2 {
+  margin: 0;
+  padding: 0 0 .7rem;
+  font: normal clamp(1.4rem, 5vw, 2rem) / 1.2 Georgia, serif;
+}
+
+.pwa-home-link {
+  padding: .5rem 1rem;
+  border: 1px solid #ba965a;
+  border-radius: 999px;
+  background: #171411;
+  text-decoration: none;
+}
+
+.pwa-hero[hidden] {
+  display: none;
+}

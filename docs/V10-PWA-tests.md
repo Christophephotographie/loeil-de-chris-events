@@ -81,3 +81,18 @@ un iPhone physique reste à vérifier.
 [Télécharger le ZIP de validation](../validation/loeil-v10-validation.zip).
 Ce paquet sert à tester l’installation et la navigation. Le raccordement à un
 Supabase isolé suit la [procédure HTTPS](V10-validation-HTTPS.md).
+
+## Navigation invité
+
+Sur les écrans secondaires, la barre fixe en haut de l’écran propose **Retour**
+et **Accueil**. Depuis la PWA, **Accueil** mène au choix Photographe / Invité.
+Depuis le QR, il mène à l’accueil Invité. Le bouton de retour du navigateur
+et les liens directs vers les formulaires sont pris en charge. Un lien direct
+vers une galerie protégée redemande le code de l’événement.
+
+La saisie du code événement reste dans le formulaire pendant les allers-retours
+sur la même page. Les autorisations et le selfie des Photos spontanées sont
+effacés à la sortie de ce parcours. Les tests Chromium couvrent les deux
+destinations d’Accueil, le retour natif et la marche avant, la conservation de
+la saisie, ainsi que la chaîne Invité → Événements → Retour → Photos spontanées
+→ Accueil → Photographe. Le geste de retour Safari reste à vérifier sur iPhone.
