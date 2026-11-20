@@ -1,0 +1,4 @@
+project_id = "loeil-de-chris-v10"
+
+[functions.spontaneous-gallery]
+verify_jwt = false
