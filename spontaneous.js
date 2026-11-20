@@ -318,9 +318,34 @@
       email: $('spontaneousEmail').value.trim(),
       options: { emailRedirectTo: redirect.href, shouldCreateUser: false }
     });
-    adminStatus.textContent = error ? 'Connexion indisponible. ' + error.message : 'Ouvrez le lien reçu par e-mail.';
+    adminStatus.textContent = error
+      ? 'Envoi de l’e-mail de connexion indisponible.'
+      : 'Ouvrez le lien reçu ou saisissez le code e-mail dans cette application.';
+  };
+  $('spontaneousVerifyEmail').onclick = async (event) => {
+    const email = $('spontaneousEmail');
+    const input = $('spontaneousEmailCode');
+    const token = input.value.trim();
+    if (!email.reportValidity()) return;
+    if (!/^[0-9]{6,10}$/.test(token)) {
+      adminStatus.textContent = 'Saisissez le code de connexion reçu par e-mail.';
+      input.focus();
+      return;
+    }
+    const button = event.currentTarget;
+    button.disabled = true;
+    input.value = '';
+    try {
+      const { error } = await backend.auth.verifyOtp({ email: email.value.trim(), token, type: 'email' });
+      adminStatus.textContent = error ? 'Code de connexion invalide ou expiré.' : '';
+    } catch {
+      adminStatus.textContent = 'Connexion indisponible.';
+    } finally {
+      button.disabled = false;
+    }
   };
   $('spontaneousLogout').onclick = async () => {
+    hideDailyCode();
     const { error } = await backend.auth.signOut({ scope: 'local' });
     adminStatus.textContent = error ? error.message : '';
   };
@@ -367,10 +392,16 @@
   let codeRefresh;
   let codeRequest = 0;
 
-  async function showDailyCode(session) {
+  function hideDailyCode() {
     clearTimeout(codeRefresh);
-    const attempt = ++codeRequest;
+    codeRequest += 1;
     dailyCode.textContent = '';
+    dailyCode.hidden = true;
+  }
+
+  async function showDailyCode(session) {
+    hideDailyCode();
+    const attempt = codeRequest;
     dailyCode.hidden = !photographer;
     if (!photographer || !session) return;
 
@@ -392,6 +423,7 @@
   backend.auth.onAuthStateChange((_event, session) => {
     const next = session?.user?.app_metadata?.spontaneous_photographer === true ? session.user.id : null;
     if (next !== photographer) {
+      hideDailyCode();
       adminPage = 0;
       $('spontaneousRows').replaceChildren();
     }

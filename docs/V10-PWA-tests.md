@@ -1,0 +1,63 @@
+# PWA iPhone V10 · 20 novembre 2026
+
+La page de lancement `accueil.html` est le point d’entrée de l’icône. Elle
+propose Photographe et Invité. Le QR permanent continue à pointer vers la racine,
+qui ouvre le parcours invité dans le navigateur. Les anciens accès directs
+`/?admin=1` et `/photographe` sont conservés. Aucun service worker ni stockage
+hors ligne n’est ajouté.
+
+![Aperçu de l’accueil PWA dans Chromium en profil iPhone](V10-PWA-apercu.png)
+
+## Tests exécutés
+
+- Chromium en profil iPhone 13, portrait et paysage. Vérification du manifest,
+  du démarrage sur `accueil.html`, du retour à l’accueil, des zones tactiles
+  et des icônes PNG 180 × 180, 192 × 192 et 512 × 512.
+- SDK Supabase réel dans Chromium, avec réponses HTTP simulées. Connexion
+  demandée, refus du code e-mail incorrect, acceptation du code de test,
+  persistance après navigation et rechargement, puis déconnexion et nouvelle
+  demande de connexion. Le code quotidien est demandé uniquement pour la
+  session photographe. Les requêtes au projet de production ont été bloquées
+  durant ces tests.
+- Les tests Chromium du QR, du parcours Événements à six chiffres et de la
+  recherche toujours désactivée passent. Aucune inscription de service worker
+  n’est détectée dans le contexte de test.
+- L’installation via le menu iOS, le mode standalone sur un iPhone réel et la
+  livraison du code e-mail sur Supabase hébergé restent à vérifier. WebKit
+  Playwright ne démarrait pas dans l’environnement Linux, faute de bibliothèques
+  système.
+
+## Essai sur iPhone
+
+1. Servir la branche V10 sur un hôte HTTPS **isolé**, à la racine du domaine.
+   Pour tester la connexion, configurer uniquement le projet Supabase de
+   validation et le compte photographe de test comme indiqué dans le
+   [compte rendu sécurité](V10-compte-rendu-securite.md).
+2. Dans le modèle d’e-mail « Magic Link » de Supabase **de validation**, ajouter
+   le code `{{ .Token }}` au message si le modèle envoie uniquement un lien.
+   Cela permet de saisir le code dans la PWA si iOS ouvre le lien dans Safari,
+   où la session peut être distincte.
+3. Ouvrir `https://<hôte-de-validation>/accueil.html` dans Safari.
+   Choisir **Partager → Sur l’écran d’accueil → Ajouter**. Si iOS propose
+   « Ouvrir comme app web », laisser l’option activée.
+4. Lancer **L’Œil de Chris** depuis son icône. Choisir **Photographe**, demander
+   l’e-mail, puis saisir le code e-mail dans l’app. Revenir à l’accueil,
+   fermer et rouvrir l’icône, vérifier la connexion, puis se déconnecter et
+   vérifier que le code quotidien disparaît.
+5. Choisir **Invité** depuis l’icône. Scanner aussi le QR dans un navigateur
+   sans session et vérifier qu’il ouvre directement Photos spontanées et
+   Événements, sans installation ni compte invité. Pour tester Événements sans
+   joindre Supabase production, utiliser les réponses simulées du test local.
+
+## Reproduire l’émulation
+
+Depuis la racine, avec `playwright-core` disponible pour Node et Chromium installé,
+lancer `python3 -m http.server 8766 --bind 127.0.0.1` dans un terminal. Dans un
+second terminal, exécuter :
+
+```sh
+curl -fsSLo /tmp/v10-supabase.js https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js
+curl -fsSLo /tmp/v10-qrcode.js https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js
+V10_SDK_JS=/tmp/v10-supabase.js V10_QR_JS=/tmp/v10-qrcode.js node tests/v10-pwa.cjs
+node tests/v10-chrome.cjs
+```

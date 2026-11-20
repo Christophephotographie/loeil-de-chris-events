@@ -99,3 +99,6 @@ restent désactivés.
 
 La recette de sécurité, la configuration du WAF et du Cron ainsi que le parcours
 de vérification dans Chrome sont détaillés dans le [compte rendu](docs/V10-compte-rendu-securite.md).
+
+Pour installer la V10 depuis Safari sur un iPhone, utiliser la
+[procédure PWA et le rapport de tests](docs/V10-PWA-tests.md).

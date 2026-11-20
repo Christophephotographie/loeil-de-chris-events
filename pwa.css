@@ -1,0 +1,79 @@
+.pwa-launch {
+  margin: 0;
+  color-scheme: dark;
+  background: #121212;
+  color: #fbf6ea;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.pwa-launch main {
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: calc(24px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right))
+    calc(24px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+}
+
+.pwa-launch img {
+  border: 1px solid #4e4432;
+  border-radius: 25px;
+}
+
+.pwa-launch h1 {
+  margin: 18px 0 28px;
+  font: 500 clamp(2.1rem, 7vw, 3.2rem) / 1.08 Georgia, serif;
+  text-align: center;
+}
+
+.pwa-launch nav {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 20rem);
+}
+
+.pwa-launch a {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  padding: 10px 16px;
+  border: 1px solid #d5c08b;
+  border-radius: 12px;
+  color: #17140f;
+  background: #d5c08b;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pwa-launch a + a {
+  color: #f5ead2;
+  background: #202020;
+  border-color: #64583e;
+}
+
+.pwa-launch a:focus-visible,
+.pwa-home-link:focus-visible {
+  outline: 2px solid #fff4ce;
+  outline-offset: 4px;
+}
+
+.pwa-return {
+  padding: calc(4px + env(safe-area-inset-top)) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+.pwa-home-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #e6d5ad;
+  text-underline-offset: 4px;
+}
+
+body.pwa-shell main {
+  padding-right: max(20px, env(safe-area-inset-right));
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  padding-left: max(20px, env(safe-area-inset-left));
+}
