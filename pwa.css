@@ -1,37 +1,56 @@
 .pwa-launch {
   margin: 0;
   color-scheme: dark;
-  background: #121212;
-  color: #fbf6ea;
+  background: #080808;
+  color: #fff;
   font-family: system-ui, -apple-system, sans-serif;
 }
 
 .pwa-launch main {
   box-sizing: border-box;
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  padding: calc(24px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right))
-    calc(24px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+  max-width: 850px;
+  margin: auto;
+  padding: env(safe-area-inset-top) max(18px, env(safe-area-inset-right))
+    calc(20px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
 }
 
-.pwa-launch img {
-  border: 1px solid #4e4432;
-  border-radius: 25px;
+.pwa-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 24px 0;
+  text-align: center;
+}
+
+.pwa-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to bottom, #0008 0%, transparent 30%, #08080833 62%, #080808 100%),
+    url("./assets/loeil-v91-hero.jpg") center 42% / cover no-repeat;
 }
 
 .pwa-launch h1 {
-  margin: 18px 0 28px;
-  font: 500 clamp(2.1rem, 7vw, 3.2rem) / 1.08 Georgia, serif;
-  text-align: center;
+  margin: 0;
+  font: bold clamp(19px, 5vw, 43px) Georgia, serif;
+  text-shadow: 0 1px 5px #000;
+}
+
+.pwa-slogan {
+  margin: 12px 0 clamp(190px, 63vw, 340px);
+  padding: 0 8px;
+  font: italic 16px Georgia, serif;
+  text-shadow: 0 1px 5px #000;
 }
 
 .pwa-launch nav {
   display: grid;
-  gap: 12px;
-  width: min(100%, 20rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 4vw, 28px);
+  max-width: 500px;
+  margin: 0 auto;
 }
 
 .pwa-launch a {
@@ -39,19 +58,18 @@
   display: grid;
   place-items: center;
   min-height: 52px;
-  padding: 10px 16px;
-  border: 1px solid #d5c08b;
-  border-radius: 12px;
-  color: #17140f;
-  background: #d5c08b;
+  padding: 10px 5px;
+  border-radius: 10px;
+  color: #fff;
+  background: #294c63;
+  font-size: 15px;
   font-weight: 700;
   text-decoration: none;
 }
 
 .pwa-launch a + a {
-  color: #f5ead2;
-  background: #202020;
-  border-color: #64583e;
+  color: #171717;
+  background: #bfa36b;
 }
 
 .pwa-launch a:focus-visible,

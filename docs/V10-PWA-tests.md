@@ -61,3 +61,15 @@ curl -fsSLo /tmp/v10-qrcode.js https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcod
 V10_SDK_JS=/tmp/v10-supabase.js V10_QR_JS=/tmp/v10-qrcode.js node tests/v10-pwa.cjs
 node tests/v10-chrome.cjs
 ```
+
+## Restauration de l’identité V9.1
+
+La photographie de fond est reprise à l’identique depuis l’accueil V9.1.
+Le point d’entrée PWA retrouve le titre et le slogan en Georgia, l’ambiance
+sombre et les boutons bleu et doré. Les tests Chromium en profil iPhone et
+les tests du parcours invité ont été relancés. Le ZIP inclut la photographie,
+les icônes et le manifest. Aucun déploiement n’a été réalisé.
+
+[Télécharger le ZIP de validation](../validation/loeil-v10-validation.zip).
+Ce paquet sert à tester l’installation et la navigation. Le raccordement à un
+Supabase isolé suit la [procédure HTTPS](V10-validation-HTTPS.md).
