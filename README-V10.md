@@ -105,3 +105,6 @@ Pour installer la V10 depuis Safari sur un iPhone, utiliser la
 
 Pour préparer un hôte HTTPS indépendant destiné à l’essai sur un vrai iPhone,
 voir [la procédure de validation et de génération du ZIP](docs/V10-validation-HTTPS.md).
+
+La clôture manuelle et la fenêtre d’accès de 168 heures sont couvertes dans
+[la recette Événements V10](docs/V10-recette-evenements.md).

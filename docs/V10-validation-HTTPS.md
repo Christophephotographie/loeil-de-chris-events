@@ -82,11 +82,14 @@ sécurité. Ajouter alors `--access-url
 https://<passerelle-isolee>/spontaneous-access` à la commande de génération.
 La recherche reste désactivée.
 
-La validation réelle d’un code Événements à six chiffres nécessite un backend
-Événements de test avec ses fonctions `guest-access` et `guest-gallery`, ses
-tables et des données fictives. Ces fonctions existantes ne sont pas livrées
-dans ce dépôt. Si un backend isolé est disponible, ajouter ensemble
-`--events-url`, `--events-key` et `--events-owner` avec les valeurs de test.
-Le backend public reste utilisé par la V9.1 et n’est jamais appelé par ce ZIP.
+Pour tester un véritable code Événements à six chiffres, appliquer aussi la
+migration de clôture et publier les fonctions `guest-access` et `guest-gallery`
+sur le projet isolé, comme indiqué dans [la recette Événements](V10-recette-evenements.md).
+Ajouter ensemble `--events-url`, `--events-key` et `--events-owner` avec l’URL
+isolée, sa clé publiable et l’identifiant du photographe de test. Le backend
+public reste utilisé par la V9.1 et n’est jamais appelé par ce ZIP.
+
+Pour afficher l’icône Instagram, ajouter `--instagram-url` suivi de l’adresse
+HTTPS confirmée du profil. Sans cette valeur, l’icône reste masquée.
 
 Sources officielles : [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) · [Envoi d’e-mails Supabase](https://supabase.com/docs/guides/auth/auth-smtp).

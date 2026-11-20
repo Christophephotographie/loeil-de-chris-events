@@ -50,7 +50,16 @@
   <p id="spontaneousAvailability">Recherche indisponible tant que la reconnaissance faciale n’est pas opérationnelle.</p>
   </div>
 </div>
-<div id="eventAccessForm" class="hidden"><label for="guestCode">Code d’accès à 6 chiffres</label><input id="guestCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000"><button id="verifyGuestCode">Vérifier mon code</button><p id="guestCodeStatus" role="status" aria-live="polite"></p></div><div id="guestChoices" class="hidden"><h2 id="guestEventName"></h2><button id="explore" style="background:#294c63;color:white">Explorer la galerie</button><button id="selfie" disabled style="background:#365b48;color:white">Retrouver mes photos (à venir)</button></div><div id="guestGallery" class="hidden"><p id="guestGalleryStatus" role="status"></p><div class="grid" id="guestGrid"></div><button id="prevPage">Précédent</button><button id="nextPage">Suivant</button></div><footer class="foot9">L’Œil de Chris © 2026 — Photographie</footer></section><section id="adminLogin"><p><button type="button" onclick="window.location.href='/'">Accueil invité</button></p><h2>Connexion photographe</h2><input id="email" type="email" placeholder="Adresse e-mail" style="padding:12px;width:100%"><button id="login">Recevoir un lien de connexion</button><button id="logout">Déconnexion</button><p id="authStatus"></p></section><div class="tabs" id="adminTabs"><button id="adminTab">Photographe</button><button id="galleryTab" class="secondary">Mes photos</button></div><section id="eventWorkspace" class="hidden"><h2>Gestion des événements</h2><p class="note">Les nouveaux événements sont enregistrés dans Supabase. Les anciennes fiches locales peuvent être importées avec le bouton ci-dessous. Seules les photos publiées sont accessibles aux invités.</p><div id="eventState" role="status" aria-live="polite"></div><p id="syncStatus" class="note">Connexion à Supabase en attente…</p><button id="importEvents" class="secondary hidden">Importer mes anciens événements locaux</button><button id="startEvent">Démarrer un nouvel événement</button><button id="finishEvent" class="secondary">Terminer l’événement</button><label for="eventCity">Ville</label><input id="eventCity" type="text" value="Marseille"><label for="eventName">Nom</label><input id="eventName" type="text" value="Mon événement"><label for="eventDate">Date</label><input id="eventDate" type="date"><p id="eventNumber"></p><p id="eventAccess"></p><label for="mode">Publication</label><select id="mode"><option value="auto">Automatique</option><option value="manual">Manuelle</option></select><h2>Importer les photos</h2><p id="uploadDestination" class="note"></p><p>Dans Canon Camera Connect, enregistre d'abord les JPEG dans Photos sur ton iPhone.</p><label class="pick">Choisir des photos sur l’iPhone<input id="photos" type="file" accept="image/*,.jpg,.jpeg,.heic,.heif,.png" multiple></label><div id="status" role="status" aria-live="polite">Aucune photo importée.</div><p class="note">Les nouvelles photos sont classées automatiquement. Les anciennes photos restent dans « Photos non classées » sans être déplacées. Seules les photos publiées sont accessibles aux invités.</p><label for="photoFilter">Afficher les photos</label><select id="photoFilter"><option value="all">Toutes les photos</option><option value="spontaneous">Photos spontanées</option><option value="legacy">Photos non classées (anciennes)</option></select><p id="publicationStatus" role="status"></p><button id="selectAll" class="secondary">Tout sélectionner</button><button id="publishSelected">Publier la sélection</button><button id="withdrawSelected" class="secondary">Retirer de la galerie</button><div id="manage" class="grid"></div></section><section id="gallery" class="hidden"><p>Photos enregistrées dans ton stockage privé Supabase, visibles uniquement depuis ton compte photographe.</p><p id="galleryCategory"></p><h2 id="galleryTitle">Mon événement</h2><p id="galleryDate"></p><p id="empty">Aucune photo publiée pour le moment.</p><div id="galleryGrid" class="grid"></div><button id="back" class="secondary">Retour au photographe</button></section><section id="spontaneousAdmin" hidden>
+<div id="eventAccessForm" class="hidden"><label for="guestCode">Code d’accès à 6 chiffres</label><input id="guestCode" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000"><button id="verifyGuestCode">Vérifier mon code</button><p id="guestCodeStatus" role="status" aria-live="polite"></p></div><div id="guestChoices" class="hidden"><h2 id="guestEventName"></h2><p id="guestAccessDeadline"></p><button id="explore" style="background:#294c63;color:white">Explorer la galerie</button><button id="selfie" disabled style="background:#365b48;color:white">Retrouver mes photos (à venir)</button></div><div id="guestGallery" class="hidden"><p id="galleryAccessDeadline"></p><p id="guestGalleryStatus" role="status"></p><div class="grid" id="guestGrid"></div><button id="prevPage">Précédent</button><button id="nextPage">Suivant</button></div><footer class="foot9">L’Œil de Chris © 2026 — Photographie <a class="instagram-link" aria-label="L’Œil de Chris sur Instagram" hidden><span aria-hidden="true"></span></a></footer></section><section id="adminLogin"><p><button type="button" onclick="window.location.href='/'">Accueil invité</button></p><h2>Connexion photographe</h2><input id="email" type="email" placeholder="Adresse e-mail" style="padding:12px;width:100%"><button id="login">Recevoir un lien de connexion</button><button id="logout">Déconnexion</button><p id="authStatus"></p></section><nav id="adminBackNav" class="admin-back" aria-label="Navigation photographe" hidden><a class="pwa-home-link" href="#">‹ Retour au menu</a></nav>
+<section id="photographerMenu" hidden>
+  <h2>Menu photographe</h2>
+  <div class="photographer-options">
+    <div><h3>Photos spontanées</h3><a class="pwa-home-link" href="#admin-photos">Ajouter et gérer les photos</a></div>
+    <div><h3>Événements</h3><a class="pwa-home-link" href="#admin-evenements">Créer et gérer les événements</a></div>
+  </div>
+</section>
+<div class="tabs" id="adminTabs"><button id="adminTab">Photographe</button><button id="galleryTab" class="secondary">Mes photos</button></div><section id="eventWorkspace" class="hidden"><h2>Gestion des événements</h2><p class="note">Les nouveaux événements sont enregistrés dans Supabase. Les anciennes fiches locales peuvent être importées avec le bouton ci-dessous. Seules les photos publiées sont accessibles aux invités.</p><div id="eventState" role="status" aria-live="polite"></div><p id="photographerEventCode"></p>
+<details><summary>Événements terminés</summary><ul id="finishedEvents"></ul></details><p id="syncStatus" class="note">Connexion à Supabase en attente…</p><button id="importEvents" class="secondary hidden">Importer mes anciens événements locaux</button><button id="startEvent">Créer un événement</button><button id="finishEvent" class="secondary">Terminer l’événement</button><label for="eventCity">Ville</label><input id="eventCity" type="text" value="Marseille"><label for="eventName">Nom</label><input id="eventName" type="text" value="Mon événement"><label for="eventDate">Date</label><input id="eventDate" type="date"><p id="eventNumber"></p><p id="eventAccess"></p><label for="mode">Publication</label><select id="mode"><option value="auto">Automatique</option><option value="manual">Manuelle</option></select><h2>Importer les photos</h2><p id="uploadDestination" class="note"></p><p>Dans Canon Camera Connect, enregistre d'abord les JPEG dans Photos sur ton iPhone.</p><label class="pick">Choisir des photos sur l’iPhone<input id="photos" type="file" accept="image/*,.jpg,.jpeg,.heic,.heif,.png" multiple></label><div id="status" role="status" aria-live="polite">Aucune photo importée.</div><p class="note">Les nouvelles photos sont classées automatiquement. Les anciennes photos restent dans « Photos non classées » sans être déplacées. Seules les photos publiées sont accessibles aux invités.</p><label for="photoFilter">Afficher les photos</label><select id="photoFilter"><option value="all">Toutes les photos</option><option value="spontaneous">Photos spontanées</option><option value="legacy">Photos non classées (anciennes)</option></select><p id="publicationStatus" role="status"></p><button id="selectAll" class="secondary">Tout sélectionner</button><button id="publishSelected">Publier la sélection</button><button id="withdrawSelected" class="secondary">Retirer de la galerie</button><div id="manage" class="grid"></div></section><section id="gallery" class="hidden"><p>Photos enregistrées dans ton stockage privé Supabase, visibles uniquement depuis ton compte photographe.</p><p id="galleryCategory"></p><h2 id="galleryTitle">Mon événement</h2><p id="galleryDate"></p><p id="empty">Aucune photo publiée pour le moment.</p><div id="galleryGrid" class="grid"></div><button id="back" class="secondary">Retour au photographe</button></section><section id="spontaneousAdmin" hidden>
   <h2>Photos spontanées</h2>
   <p id="spontaneousAdminStatus" role="status"></p>
   <p id="spontaneousDailyCode" role="status" hidden></p>
@@ -90,13 +99,13 @@ try {localRecords=JSON.parse(localStorage.getItem(eventStoreKey)||'[]');if(!Arra
 let importing=false;
 let eventRecords=[],activeEventId=null,eventsReady=false,busy=false;
 const validUser=()=>session?.user?.id===uid;
-const asLocal=r=>({id:r.id,city:r.city,date:r.event_date,number:r.event_number,name:r.name,mode:r.publication_mode==='manual'?'manual':'auto',status:r.status,startedAt:r.started_at,endedAt:r.finished_at});
+const asLocal=r=>({id:r.id,city:r.city,date:r.event_date,number:r.event_number,name:r.name,mode:r.publication_mode==='manual'?'manual':'auto',status:r.status,startedAt:r.started_at,endedAt:r.finished_at,accessExpiresAt:r.access_expires_at});
 const asRemote=r=>({id:r.id,photographer_id:uid,city:r.city,event_date:r.date,event_number:r.number,name:r.name||'Mon événement',publication_mode:r.mode==='manual'?'manual':'automatic',status:r.status,started_at:r.startedAt,finished_at:r.endedAt,access_expires_at:r.endedAt?new Date(new Date(r.endedAt).getTime()+7*86400000).toISOString():null});
 function showEvent(){
  const active=eventRecords.find(e=>e.id===activeEventId),last=active||eventRecords[eventRecords.length-1];
  $('eventState').textContent=active?'Événement en cours : '+active.name+' — '+active.city+' — '+active.date+' — N° '+active.number:last?'Dernier événement terminé : '+last.city+' — '+last.date+' — N° '+last.number:'Aucun événement enregistré dans Supabase.';
  $('eventNumber').textContent=last?'Numéro du dernier événement : '+last.number:'Le numéro sera attribué au démarrage.';
- $('eventAccess').textContent=last?.endedAt?'Fin : '+new Date(last.endedAt).toLocaleString('fr-FR')+'. Date théorique de fin d’accès : '+new Date(new Date(last.endedAt).getTime()+7*86400000).toLocaleString('fr-FR')+' .':'Accès invité par code événement.';
+ $('eventAccess').textContent=last?.endedAt?'Fin : '+new Date(last.endedAt).toLocaleString('fr-FR')+'. '+galleryDeadline(last.accessExpiresAt):'Accès invité par code événement.';
  if(active) $('mode').value=active.mode;
  $('mode').disabled=busy||!eventsReady||importing;
  $('photos').disabled=!eventsReady||!active||busy||importing;
@@ -108,17 +117,30 @@ function showEvent(){
  $('importEvents').disabled=busy;
  $('uploadDestination').textContent=active?'Destination des prochains imports : '+active.city+' — '+active.date+' — N° '+active.number:'Démarre un événement pour importer ici. Pour les photos spontanées, utilise l’espace dédié.';
  updatePhotoFilters();
+ $('finishedEvents').replaceChildren(...eventRecords.filter(e=>e.status==='finished').map(event=>{
+  const row=document.createElement('li'),button=document.createElement('button');
+  button.type='button';button.textContent=event.name+' — '+event.date;
+  button.onclick=()=>{$('photoFilter').value=event.id;selectedTab='gallery';render();};
+  row.append(button);return row;
+ }));
 }
 async function refreshEvents(){
  eventsReady=false;showEvent();
+ $('photographerEventCode').textContent='';
  if(!validUser()){eventRecords=[];activeEventId=null;$('syncStatus').textContent='Connecte-toi pour synchroniser les événements.';showEvent();return}
  const {data,error}=await client.from('events').select('*').eq('photographer_id',uid).order('started_at',{ascending:true});
+ if(!validUser())return;
  if(error){$('syncStatus').textContent='Erreur Supabase : '+error.message;showEvent();return}
  eventRecords=(data||[]).map(asLocal);
  activeEventId=eventRecords.find(e=>e.status==='active')?.id||null;
  eventsReady=true;
  $('syncStatus').textContent=eventRecords.length+' événement(s) enregistré(s) dans Supabase.'+(localRecords.some(e=>!eventRecords.some(r=>r.id===e.id))?' Des événements locaux peuvent être importés.':'');
  showEvent();
+ if(activeEventId){
+  const id=activeEventId;
+  const {data:code}=await client.rpc('v10_event_code',{target:id});
+  if(activeEventId===id&&validUser()&&code)$('photographerEventCode').textContent='Code de l’événement · '+code;
+ }
 }
 $('mode').onchange=async()=>{
  const active=eventRecords.find(e=>e.id===activeEventId);if(!active||!validUser()||busy||importing)return;
@@ -140,10 +162,10 @@ $('startEvent').onclick=async()=>{
 $('finishEvent').onclick=async()=>{
  const record=eventRecords.find(e=>e.id===activeEventId);
  if(!record||!eventsReady||busy||importing||!validUser())return;
- if(!confirm('Terminer cet événement ? Les photos Supabase ne seront pas supprimées.'))return;
+ if(!confirm('Terminer définitivement cet événement ? Aucun nouvel ajout ne sera possible. Les photos seront conservées et la galerie restera accessible aux invités pendant 168 heures.'))return;
  busy=true;showEvent();
- const endedAt=new Date().toISOString();
- const {error}=await client.from('events').update({status:'finished',finished_at:endedAt,access_expires_at:new Date(Date.now()+7*86400000).toISOString()}).eq('id',record.id).eq('photographer_id',uid);
+ const {error}=await client.from('events').update({status:'finished'})
+  .eq('id',record.id).eq('photographer_id',uid).eq('status','active').select('id').single();
  busy=false;
  if(error){$('syncStatus').textContent='Clôture impossible : '+error.message;showEvent();return}
  await refreshEvents();await loadPhotos();
@@ -166,7 +188,8 @@ const guestUrl=location.origin+'/';
 $('guestLink').href=guestUrl;
 try{new QRCode($('qr'),{text:guestUrl,width:210,height:210,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='QR indisponible : '+guestUrl}
 let guestToken=null,guestPage=0,guestModeVersion=0;
-let currentGuestView=null;
+let currentGuestView=null, guestExpiresAt=null,guestExpiryTimer;
+const guestBlobs=new Set();
 const guestViews={
   '':{panel:'.pwa-hero',title:''},
   '#guestOptions':{panel:'#guestOptions',title:'Retrouvez vos photos',parent:''},
@@ -178,6 +201,32 @@ const guestViews={
 const fromPwa=new URLSearchParams(location.search).get('pwa')==='invite';
 const isEventResult=view=>view==='#evenement'||view==='#galerie-evenement';
 
+function galleryDeadline(value){
+ if(!value||!Number.isFinite(Date.parse(value)))return '';
+ return 'Cette galerie est accessible jusqu’au '+new Intl.DateTimeFormat('fr-FR',{
+  day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit',timeZone:'Europe/Paris'
+ }).format(new Date(value))+' (heure de Paris).';
+}
+function watchGuestDeadline(){
+ clearTimeout(guestExpiryTimer);
+ const deadline=Date.parse(guestExpiresAt);
+ if(!Number.isFinite(deadline)||!isEventResult(currentGuestView))return;
+ const delay=deadline-Date.now();
+ if(delay>0){guestExpiryTimer=setTimeout(watchGuestDeadline,delay);return;}
+ clearGuestPhotos();
+ $('explore').disabled=true;
+ $('prevPage').disabled=$('nextPage').disabled=true;
+ const message='La période d’accès à cette galerie est terminée.';
+ $('guestAccessDeadline').textContent=message;
+ $('galleryAccessDeadline').textContent=message;
+ $('guestGalleryStatus').textContent='';
+}
+function clearGuestPhotos(){
+ for(const url of guestBlobs)URL.revokeObjectURL(url);
+ guestBlobs.clear();
+ $('guestGrid').replaceChildren();
+}
+
 function renderGuestView(focus=false){
   let view=Object.hasOwn(guestViews,location.hash)?location.hash:'';
   if(isEventResult(view)&&!guestToken){
@@ -188,8 +237,12 @@ function renderGuestView(focus=false){
   const previous=currentGuestView;
   currentGuestView=view;
   guestModeVersion++;
-  if(!isEventResult(view))guestToken=null;
-  $('guestGrid').replaceChildren();
+  if(!isEventResult(view)){guestToken=null;guestExpiresAt=null;}
+  clearGuestPhotos();
+  $('guestAccessDeadline').textContent=galleryDeadline(guestExpiresAt);
+  $('galleryAccessDeadline').textContent=galleryDeadline(guestExpiresAt);
+  $('explore').disabled=false;
+  watchGuestDeadline();
   $('guestMessage').textContent='';
   $('guestCodeStatus').textContent='';
   $('verifyGuestCode').disabled=false;
@@ -229,6 +282,7 @@ function initGuestNavigation(){
   $('guestBack').onclick=()=>{
     const parent=guestViews[currentGuestView].parent;
     if(history.state?.guestParent===parent)history.back();
+    else if(parent===''&&fromPwa)location.assign('./accueil.html');
     else openGuestView(parent,true);
   };
   $('guestHomeLink').onclick=event=>{
@@ -242,51 +296,73 @@ function initGuestNavigation(){
   window.addEventListener('pagehide',()=>{
     guestToken=null;
     guestModeVersion++;
-    $('guestGrid').replaceChildren();
+    clearGuestPhotos();
   });
   window.addEventListener('pageshow',event=>{
     if(event.persisted)renderGuestView();
   });
   window.addEventListener('popstate',()=>renderGuestView(true));
   window.addEventListener('hashchange',()=>renderGuestView(true));
+  if(fromPwa&&!location.hash)history.replaceState(null,'',location.pathname+location.search+'#guestOptions');
   renderGuestView(Boolean(location.hash));
 }
-async function getGuestPage(page){const r=await fetch('https://pvebijcqrecvqsfsmrep.supabase.co/functions/v1/guest-gallery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({guest_token:guestToken,page})});const j=await r.json();if(!r.ok||!j.valid)throw Error('Accès indisponible ou expiré. Saisissez de nouveau votre code.');return j;}
+async function requestGuestGallery(payload){
+ const response=await fetch('https://pvebijcqrecvqsfsmrep.supabase.co/functions/v1/guest-gallery',{
+  method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+  body:JSON.stringify({guest_token:guestToken,...payload})
+ });
+ if(!response.ok){
+  if(response.status===410)throw Error('La période d’accès à cette galerie est terminée.');
+  const body=await response.json().catch(()=>({}));
+  throw Error(body.error||'Accès indisponible ou expiré. Saisissez de nouveau votre code.');
+ }
+ return response;
+}
 async function showGuestPage(page){
- const version=guestModeVersion;
- const status=$('guestGalleryStatus');
- $('guestGrid').replaceChildren();
+ const version=guestModeVersion,status=$('guestGalleryStatus');
+ clearGuestPhotos();
  status.textContent='Chargement…';
  $('prevPage').disabled=$('nextPage').disabled=true;
  try{
-  const data=await getGuestPage(page);
+  const data=await (await requestGuestGallery({page})).json();
   if(version!==guestModeVersion)return;
+  if(!data.valid)throw Error(data.error||'Accès indisponible ou expiré.');
   guestPage=page;
+  guestExpiresAt=data.access_expires_at||null;
+  $('galleryAccessDeadline').textContent=galleryDeadline(guestExpiresAt);
   for(const photo of data.photos){
    const figure=document.createElement('figure'),preview=document.createElement('img'),download=document.createElement('button');
-   preview.src=photo.preview_url;
    preview.alt='Photo événement';
    download.textContent='Télécharger';
+   const display=async()=>{
+    const blob=await (await requestGuestGallery({photo_id:photo.id})).blob();
+    if(version!==guestModeVersion||!figure.isConnected)return;
+    const url=URL.createObjectURL(blob);
+    guestBlobs.add(url);
+    preview.src=url;
+   };
    download.onclick=async()=>{
     download.disabled=true;
     try{
-     const fresh=await getGuestPage(page);
+     const blob=await (await requestGuestGallery({photo_id:photo.id})).blob();
      if(version!==guestModeVersion)return;
-     const available=fresh.photos.find(item=>item.id===photo.id);
-     if(!available)throw Error('Photo indisponible');
-     const link=document.createElement('a');
-     link.href=available.download_url;
+     const url=URL.createObjectURL(blob),link=document.createElement('a');
+     link.href=url;
+     link.download='loeil-de-chris.jpg';
      link.click();
+     setTimeout(()=>URL.revokeObjectURL(url),1000);
     }catch(error){
      if(version===guestModeVersion)status.textContent=error.message;
     }finally{download.disabled=false}
    };
    figure.append(preview,download);
    $('guestGrid').append(figure);
+   void display().catch(error=>{if(version===guestModeVersion)status.textContent=error.message});
   }
   status.textContent=data.photos.length?'Photos de votre événement':'Aucune photo publiée pour le moment.';
   $('prevPage').disabled=page===0;
   $('nextPage').disabled=!data.has_more;
+  watchGuestDeadline();
  }catch(error){
   if(version===guestModeVersion)status.textContent=error.message;
  }
@@ -304,7 +380,7 @@ $('verifyGuestCode').onclick=async()=>{
   const res=await fetch('https://pvebijcqrecvqsfsmrep.supabase.co/functions/v1/guest-access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
   const result=await res.json();
   if(version!==guestModeVersion)return;
-  if(res.ok&&result.valid&&result.event){guestToken=result.guest_token; $('guestEventName').textContent=result.event.event_name; openGuestView('#evenement')}
+  if(res.ok&&result.valid&&result.event){guestToken=result.guest_token; guestExpiresAt=result.event.access_expires_at||null; $('guestEventName').textContent=result.event.event_name; openGuestView('#evenement')}
   else{status.textContent=result.error||'Code non reconnu. Réessayez.'}
  }catch(e){if(version===guestModeVersion)status.textContent='Connexion impossible. Réessayez dans quelques instants.'}
  finally{if(version===guestModeVersion)button.disabled=false}
@@ -324,7 +400,7 @@ function updatePhotoFilters(){
  sel.value=[...sel.options].some(o=>o.value===previous)?previous:'all';
 }
 function filteredPhotos(){const v=$('photoFilter').value;return v==='all'?items:items.filter(i=>i.category===v)}
-let selectedTab="photographer";
+let selectedTab="photographer",spontaneousOwner=false;
 let selected=new Set(), publishing=false;
 const eligible=x=>x.record&&x.record.optimized_path===uid+'/'+x.record.event_id+'/'+x.record.id+'.jpg';
 function updateSelection(){const n=filteredPhotos().filter(x=>eligible(x)&&selected.has(x.record.id)).length;$('selectAll').disabled=publishing||importing||!validUser();$('publishSelected').disabled=publishing||importing||!n||!validUser();$('withdrawSelected').disabled=$('publishSelected').disabled;}
@@ -333,7 +409,15 @@ async function changePublication(target){if(!validUser()||publishing||importing)
 $('publishSelected').onclick=()=>changePublication('published');$('withdrawSelected').onclick=()=>changePublication('withdrawn');
 function render(){
  const ok=validUser(),shown=filteredPhotos();
- $('eventWorkspace').classList.toggle('hidden',!ok||!adminView||selectedTab==='gallery'); $('gallery').classList.toggle('hidden',!ok||!adminView||selectedTab!=='gallery');
+ const eventScreen=location.hash==='#admin-evenements';
+ const spontaneousScreen=location.hash==='#admin-photos';
+ const authenticated=ok||spontaneousOwner;
+ $('photographerMenu').hidden=!adminView||!authenticated||eventScreen||spontaneousScreen;
+ $('adminBackNav').hidden=!adminView||!eventScreen&&!spontaneousScreen;
+ $('adminLogin').classList.toggle('hidden',!adminView||spontaneousScreen||authenticated&&!eventScreen);
+ $('adminTabs').classList.toggle('hidden',!adminView||!eventScreen||!ok);
+ $('eventWorkspace').classList.toggle('hidden',!ok||!adminView||!eventScreen||selectedTab==='gallery');
+ $('gallery').classList.toggle('hidden',!ok||!adminView||!eventScreen||selectedTab!=='gallery');
  $('authStatus').textContent=ok?'Compte photographe connecté. — '+(selectedTab==='gallery'?'Mes photos':'Gestion des événements'):session?'Compte non autorisé.':'Connecte-toi pour envoyer des photos.';
  $('manage').replaceChildren(...shown.map(x=>card(x,true)));
  $('galleryGrid').replaceChildren(...shown.map(x=>card(x,false)));
@@ -341,7 +425,7 @@ function render(){
  $('empty').style.display=shown.length?'none':'block';
  $('galleryTitle').textContent=$('photoFilter').selectedOptions[0]?.textContent||'Mes photos';
  $('galleryDate').textContent=shown.length+' photo(s) dans cette catégorie.';
- $('galleryCategory').textContent='Classement automatique ; seules les photos publiées sont accessibles aux invités.'; if(ok&&adminView&&selectedTab==='photographer'){requestAnimationFrame(()=>{const el=$('eventWorkspace'); if(!el.getClientRects().length){$('authStatus').textContent='Compte photographe connecté — panneau masqué par le navigateur ou une règle CSS.';}});}
+ $('galleryCategory').textContent='Classement automatique ; seules les photos publiées sont accessibles aux invités.'; if(ok&&adminView&&eventScreen&&selectedTab==='photographer'){requestAnimationFrame(()=>{const el=$('eventWorkspace'); if(!el.getClientRects().length){$('authStatus').textContent='Compte photographe connecté — panneau masqué par le navigateur ou une règle CSS.';}});}
 }
 function card(x,manage=false){const f=document.createElement('figure'),im=document.createElement('img');im.src=x.url;im.alt=x.name;f.append(im);const c=document.createElement('figcaption');c.textContent=x.name+' — '+x.label;f.append(c);const status=document.createElement('p');status.textContent=x.record?({pending:'En attente',published:'Publiée',withdrawn:'Retirée'}[x.record.status]||x.record.status)+(eligible(x)?'':' — fichier optimisé indisponible'):'Non enregistrée dans la galerie';f.append(status);if(manage&&eligible(x)){const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.style.width='auto';check.checked=selected.has(x.record.id);check.disabled=publishing;check.onchange=()=>{if(check.checked)selected.add(x.record.id);else selected.delete(x.record.id);updateSelection();};label.append(check,document.createTextNode(' Sélectionner'));f.append(label);}return f}
 async function loadPhotos(){
@@ -402,9 +486,13 @@ $('photos').onchange=async e=>{if(!validUser()||!eventsReady||importing)return;c
  await loadPhotos();$('status').textContent=n+' importée(s), '+p+' publiée(s). '+(active?.mode==='manual'?'Mode manuel : photos en attente. ':'')+errors.join(' | ');
  }catch(err){$('status').textContent='Erreur : '+err.message;}finally{importing=false;e.target.value='';showEvent();updateSelection();}};
 if(!adminView){$('gallery').classList.add('hidden');$('eventWorkspace').classList.add('hidden')}
+if(adminView){
+ window.addEventListener('hashchange',()=>{selectedTab='photographer';render();});
+ document.addEventListener('spontaneous:auth',event=>{spontaneousOwner=event.detail.authorized;render();});
+}
 const {data,error:sessionError}=await client.auth.getSession();session=data.session;
-function syncAdmin(){render();if(adminView&&validUser())refreshEvents().then(loadPhotos).catch(e=>{$('syncStatus').textContent='Erreur : '+e.message});}
+function syncAdmin(){render();if(adminView){document.body.dataset.eventsOwner=String(validUser());document.dispatchEvent(new CustomEvent('events:auth',{detail:{authorized:validUser()}}));}if(adminView&&validUser())refreshEvents().then(loadPhotos).catch(e=>{$('syncStatus').textContent='Erreur : '+e.message});}
 client.auth.onAuthStateChange((_,s)=>{session=s;setTimeout(syncAdmin,0)});
 syncAdmin();if(sessionError&&adminView)$('authStatus').textContent=sessionError.message;
 })();
-</script><script src="./spontaneous-config.js" defer></script><script src="./spontaneous.js" defer></script></body></html>
+</script><script src="./spontaneous-config.js" defer></script><script src="./spontaneous.js" defer></script><script src="./site-links.js" defer></script></body></html>

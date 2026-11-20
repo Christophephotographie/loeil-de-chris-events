@@ -178,6 +178,17 @@
   }
 
   let photographer = null;
+  let eventOwner = document.body.dataset.eventsOwner === 'true';
+  function updateAdminVisibility() {
+    const view = location.hash;
+    adminPanel.hidden = view === '#admin-evenements' ||
+      (view !== '#admin-photos' && (Boolean(photographer) || eventOwner));
+  }
+  document.addEventListener('events:auth', event => {
+    eventOwner = event.detail.authorized;
+    updateAdminVisibility();
+  });
+  window.addEventListener('hashchange', updateAdminVisibility);
   let signedIn = false;
   let busy = false;
   let adminLoad = 0;
@@ -421,6 +432,8 @@
       $('spontaneousRows').replaceChildren();
     }
     photographer = next;
+    updateAdminVisibility();
+    document.dispatchEvent(new CustomEvent('spontaneous:auth', { detail: { authorized: Boolean(next) } }));
     if (session && !photographer) adminStatus.textContent = 'Compte sans accès à cet espace.';
     signedIn = Boolean(session);
     setTimeout(() => {

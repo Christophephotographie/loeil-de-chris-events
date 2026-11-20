@@ -117,8 +117,8 @@ const mockUser = {
       assert.ok((await guestLink.boundingBox()).height >= 44);
     }
     await page.getByRole('link',{ name:'Invité',exact:true }).click();
-    assert.match(page.url(), /pwa=invite/);
-    await page.getByRole('link',{ name:'Invité', exact:true }).click();
+    assert.match(page.url(), /pwa=invite#guestOptions/);
+    await page.locator('.pwa-hero').waitFor({state:'hidden'});
     await page.getByRole('button',{ name:'Événements' }).click();
     await page.locator('#guestCode').fill('654');
     await page.locator('#guestBack').click();
@@ -139,11 +139,17 @@ const mockUser = {
     await page.locator('#spontaneousEmailCode').fill('123456');
     await page.locator('#spontaneousVerifyEmail').click();
     const code = page.getByText('Code du jour · 0042',{exact:true});
+    await page.getByRole('heading',{name:'Menu photographe'}).waitFor();
+    assert.equal(await page.locator('#spontaneousManage').isVisible(),false);
+    await page.getByRole('link',{name:'Ajouter et gérer les photos'}).click();
     await code.waitFor();
     assert.ok(!page.url().includes('123456'));
     assert.equal(await page.locator('#spontaneousEmailCode').inputValue(),'');
     await page.getByRole('link',{ name:'Accueil',exact:true }).click();
     await page.getByRole('link',{ name:'Photographe',exact:true }).click();
+    await page.getByRole('heading',{name:'Menu photographe'}).waitFor();
+    assert.equal(await page.locator('#spontaneousManage').isVisible(),false);
+    await page.getByRole('link',{name:'Ajouter et gérer les photos'}).click();
     await code.waitFor();
     await page.reload();
     await code.waitFor();

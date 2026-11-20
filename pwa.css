@@ -307,3 +307,70 @@ body.pwa-shell main {
 .pwa-hero[hidden] {
   display: none;
 }
+
+.pwa-brand {
+  top: -17px;
+}
+
+.photographer-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+
+.photographer-options > div {
+  padding: 1rem;
+  border: 1px solid #594a32;
+  border-radius: 12px;
+}
+
+.admin-back {
+  margin: .7rem 0;
+}
+
+.social-footer {
+  text-align: center;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.social-footer:not(:has(.instagram-link:not([hidden]))) {
+  display: none;
+}
+
+.instagram-link:not([hidden]) {
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  vertical-align: middle;
+  color: #d7a856;
+}
+
+.instagram-link > span {
+  position: relative;
+  display: grid;
+  width: 19px;
+  height: 19px;
+  place-items: center;
+  border: 1.5px solid currentColor;
+  border-radius: 5px;
+}
+
+.instagram-link > span::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.instagram-link > span::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: currentColor;
+}

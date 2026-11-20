@@ -60,7 +60,8 @@ end $$;
 rollback;
 SQL
 done
-echo 'Fresh install, upgrade, retained photos and PIN, timezone and RPC permissions OK'
+pg -d fresh < tests/v10-event-closure.sql
+echo 'Fresh install, upgrade, event closure, 168h, photo retention, timezone and RPC permissions OK'
 node tests/v10-access.mjs
 attempts=$(seq 10 | xargs -P 10 -I @ docker exec "$V10_TEST_CONTAINER" psql -XqAt -U postgres -d fresh -v ON_ERROR_STOP=1 -c "select spontaneous_daily_access((select case when pin='0000' then '0001' else '0000' end from spontaneous_private.daily_access),repeat('9',64))->>'status'" | sort)
 test "$(printf '%s\n' "$attempts" | awk '/^invalid$/{n++} END{print n+0}')" -eq 4

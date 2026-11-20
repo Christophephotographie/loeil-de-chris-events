@@ -15,7 +15,7 @@ PRODUCTION_REF = "pvebijcqrecvqsfsmrep"
 PRODUCTION_URL = f"https://{PRODUCTION_REF}.supabase.co"
 DISABLED_EVENTS = "https://events-disabled.invalid"
 ASSETS = (
-    "accueil.html", "manifest.webmanifest", "pwa.css", "spontaneous.js",
+    "accueil.html", "manifest.webmanifest", "pwa.css", "spontaneous.js", "site-links.js",
     "assets/marseille-vieux-port.jpg", "assets/allura-latin.woff2", "assets/allura-OFL.txt", "assets/apple-touch-icon.png", "assets/pwa-192.png", "assets/pwa-512.png",
 )
 
@@ -101,11 +101,18 @@ def build(args):
     )
 
     # Only this allowlist reaches Pages. Repository docs, SQL and secrets stay out.
+    public_config = f"window.spontaneousConfig = {json.dumps(config)};\n"
+    if args.instagram_url:
+        instagram = urlsplit(args.instagram_url)
+        if (instagram.scheme != "https" or instagram.netloc not in ("instagram.com", "www.instagram.com")
+                or instagram.query or instagram.fragment or not re.fullmatch(r"/[A-Za-z0-9._]+/?", instagram.path)):
+            raise ValueError("Indiquez l’URL HTTPS du profil Instagram, sans paramètres.")
+        public_config += f"window.loeilInstagramUrl = {json.dumps(args.instagram_url)};\n"
     with ZipFile(args.output, mode="x", compression=ZIP_DEFLATED) as archive:
         for asset in ASSETS:
             archive.write(ROOT / asset, asset)
         archive.writestr("index.html", source)
-        archive.writestr("spontaneous-config.js", f"window.spontaneousConfig = {json.dumps(config)};\n")
+        archive.writestr("spontaneous-config.js", public_config)
         archive.writestr("_headers", "/*\n  X-Robots-Tag: noindex, nofollow\n  Referrer-Policy: no-referrer\n")
         archive.writestr("_redirects", "/photographe /index.html?admin=1 302\n")
 
@@ -119,6 +126,7 @@ def main():
     parser.add_argument("--events-url")
     parser.add_argument("--events-key")
     parser.add_argument("--events-owner")
+    parser.add_argument("--instagram-url")
     try:
         build(parser.parse_args())
     except (OSError, ValueError) as error:
