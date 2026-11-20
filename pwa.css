@@ -1,3 +1,11 @@
+@font-face {
+  font-family: Allura;
+  src: url("./assets/allura-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
 .pwa-launch {
   margin: 0;
   color-scheme: dark;
@@ -17,17 +25,16 @@ body.pwa-shell.guest main {
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: 1fr auto .85fr auto .62fr;
+  justify-items: center;
   align-items: center;
-  justify-content: flex-end;
   min-height: 100vh;
   min-height: 100svh;
-  padding: calc(3.5rem + env(safe-area-inset-top))
+  padding: calc(1.5rem + env(safe-area-inset-top))
     max(1.25rem, env(safe-area-inset-right))
-    calc(clamp(2rem, 7vh, 4rem) + env(safe-area-inset-bottom))
+    calc(1.5rem + env(safe-area-inset-bottom))
     max(1.25rem, env(safe-area-inset-left));
-  overflow: hidden;
   text-align: center;
   background: #080808;
   color: #fff;
@@ -42,90 +49,147 @@ body.pwa-shell.guest main {
 }
 
 .pwa-hero::before {
-  background: url("./assets/loeil-v91-hero.jpg") center 43% / cover no-repeat;
+  background: url("./assets/marseille-vieux-port.jpg") center 43% / cover no-repeat;
   filter: grayscale(1);
 }
 
 .pwa-hero::after {
-  background: linear-gradient(to bottom, #08080822 0%, #08080811 22%,
-    #080808b8 60%, #080808f5 82%, #080808 100%);
+  background: linear-gradient(to bottom, #08080822 0%, #08080800 23%,
+    #0808085e 42%, #08080816 57%, #0808083b 72%, #080808f0 100%);
+}
+
+.pwa-brand {
+  position: relative;
+  grid-row: 2;
+  width: min(100%, 48rem);
+  padding: clamp(1.25rem, 4vw, 2.5rem) 0;
+  background: radial-gradient(ellipse at center, #050505a8 0%, #05050572 45%, #05050500 72%);
+}
+
+.pwa-brand::before,
+.pwa-brand::after {
+  content: "";
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  height: clamp(.8rem, 4vw, 1.5rem);
+  border: 2px solid #d7a856;
+  pointer-events: none;
+  mask: linear-gradient(to right, #000 13%, transparent 13%, transparent 87%, #000 87%);
+}
+
+.pwa-brand::before {
+  top: 0;
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+}
+
+.pwa-brand::after {
+  bottom: 0;
+  border-top: 0;
+  border-radius: 0 0 7px 7px;
 }
 
 .pwa-hero h1 {
   margin: 0;
-  font: normal clamp(2.4rem, 9.5vw, 5.5rem) / 1.03 Georgia, serif;
-  text-wrap: balance;
-  text-shadow: 0 2px 16px #000;
+  color: #fff;
+  font: normal clamp(2rem, 10.5vw, 6rem) / 1 Georgia, serif;
+  text-shadow: 0 2px 12px #000;
 }
 
-.pwa-hero h1::after {
-  content: "";
-  display: block;
-  width: 2.5rem;
-  height: 1px;
-  margin: 1.2rem auto 0;
-  background: #bfa36b;
+.pwa-hero h1 em {
+  color: #e2b666;
+  font: normal 1.43em / .85 Allura, Georgia, cursive;
 }
 
 .pwa-hero .pwa-slogan {
-  margin: .9rem 0 1.75rem;
-  color: #f0ece6;
-  font: italic clamp(1rem, 2.8vw, 1.3rem) / 1.4 Georgia, serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  margin: .7rem 0 0;
+  color: #fff;
+  font: 450 clamp(.69rem, 2.7vw, 1.15rem) / 1.5 system-ui, -apple-system, sans-serif;
+  letter-spacing: .075em;
   text-shadow: 0 2px 8px #000;
+}
+
+.pwa-slogan::before,
+.pwa-slogan::after {
+  content: "";
+  flex: 0 1 clamp(.8rem, 6vw, 3rem);
+  height: 1px;
+  background: #d7a856;
 }
 
 .pwa-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(.6rem, 3vw, 1.25rem);
-  width: min(100%, 31rem);
+  gap: clamp(.7rem, 3vw, 1.4rem);
+  width: min(78vw, 28rem);
+  margin-inline: auto;
+}
+
+.pwa-hero .pwa-actions {
+  grid-row: 4;
 }
 
 .pwa-actions a,
 .pwa-actions button {
   box-sizing: border-box;
   display: grid;
-  place-items: center;
-  min-height: 3.5rem;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-height: clamp(3.15rem, 11vw, 4.35rem);
   margin: 0;
-  padding: .6rem .5rem;
-  border: 1px solid #eee8dd;
+  padding: .65rem 1.3rem;
+  border: 1.5px solid #f1ece3;
   border-radius: 999px;
-  color: #151515;
-  background: #f5f2ed;
-  font: 650 .95rem / 1.2 system-ui, -apple-system, sans-serif;
+  color: #fff;
+  background: #0c0c0cd9;
+  font: 650 clamp(1rem, 4vw, 1.45rem) / 1.2 system-ui, -apple-system, sans-serif;
   text-decoration: none;
 }
 
-.pwa-actions > :last-child {
-  border-color: #bfa36b;
-  background: #161411;
-  color: #f1dec0;
+.pwa-actions a::before,
+.pwa-actions button::before {
+  content: "";
+}
+
+.pwa-actions a::after,
+.pwa-actions button::after {
+  content: "";
+  justify-self: end;
+  width: .55em;
+  height: .55em;
+  border-right: 2px solid currentColor;
+  border-top: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.pwa-launch .pwa-actions a:first-child {
+  border-color: #e2bb75;
+  background: linear-gradient(112deg, #cb9650, #eac780 53%, #cb9650);
+  color: #17110a;
 }
 
 .pwa-actions > :focus-visible,
-.pwa-home-link:focus-visible {
+.pwa-home-link:focus-visible,
+.guest-options:focus-visible {
   outline: 2px solid #ffedba;
   outline-offset: 4px;
 }
 
-@media (max-width: 360px) {
-  .pwa-actions {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (orientation: landscape) and (max-height: 500px) {
   .pwa-hero {
-    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+    grid-template-rows: .8fr auto .45fr auto .3fr;
   }
 
   .pwa-hero h1 {
     font-size: clamp(2rem, 7vw, 3.5rem);
   }
 
-  .pwa-hero .pwa-slogan {
-    margin-bottom: .9rem;
+  .pwa-actions {
+    gap: .55rem;
   }
 }
 
@@ -134,6 +198,17 @@ body.pwa-shell.guest main {
   margin-inline: auto;
   max-width: 850px;
   padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+}
+
+.guest-options {
+  padding-block: 2rem 1.5rem;
+  scroll-margin-top: 1rem;
+}
+
+.guest-options h2 {
+  margin: 0 0 1.25rem;
+  color: #f5f2ed;
+  font: normal clamp(1.65rem, 6vw, 2.35rem) / 1.1 Georgia, serif;
 }
 
 .guest #guestHome > #eventAccessForm,

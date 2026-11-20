@@ -16,7 +16,7 @@ PRODUCTION_URL = f"https://{PRODUCTION_REF}.supabase.co"
 DISABLED_EVENTS = "https://events-disabled.invalid"
 ASSETS = (
     "accueil.html", "manifest.webmanifest", "pwa.css", "spontaneous.js",
-    "assets/loeil-v91-hero.jpg", "assets/apple-touch-icon.png", "assets/pwa-192.png", "assets/pwa-512.png",
+    "assets/marseille-vieux-port.jpg", "assets/allura-latin.woff2", "assets/allura-OFL.txt", "assets/apple-touch-icon.png", "assets/pwa-192.png", "assets/pwa-512.png",
 )
 
 

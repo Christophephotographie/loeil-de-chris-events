@@ -6,9 +6,17 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
 <link rel="stylesheet" href="./pwa.css">
 </head><body class="pwa-shell"><main><nav id="pwaReturn" class="pwa-return" aria-label="Accueil" hidden><a class="pwa-home-link" href="./accueil.html">Accueil de l’application</a></nav><header><h1>L’Œil de Chris <span style="color:#d5c08b">Events</span></h1><p>V10 — espace photographe</p></header><section id="guestHome"><div class="pwa-hero">
-  <h1>L’Œil de Chris</h1>
-  <p class="pwa-slogan">Retrouvez vos photos.</p>
-  <div class="pwa-actions" role="group" aria-label="Accès invité">
+  <div class="pwa-brand">
+  <h1>L’Œil de <em>Chris</em></h1>
+  <p class="pwa-slogan">Photographies de Marseille et d’ailleurs</p>
+</div>
+  <nav class="pwa-actions" aria-label="Accès invité">
+    <a href="#guestOptions">Invité</a>
+  </nav>
+</div>
+<div id="guestOptions" class="guest-options" role="group" aria-labelledby="guestOptionsTitle" tabindex="-1">
+  <h2 id="guestOptionsTitle">Retrouvez vos photos</h2>
+  <div class="pwa-actions">
     <button id="spontaneous" type="button">Photos spontanées</button>
     <button id="eventGuest" type="button">Événements</button>
   </div>

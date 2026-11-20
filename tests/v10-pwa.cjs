@@ -70,10 +70,18 @@ const mockUser = {
     });
     const guestPhoto = await readHeroPhoto();
     assert.equal(guestPhoto.filter, 'grayscale(1)');
-    assert.equal(guestPhoto.width, 1254);
+    assert.equal(new URL(guestPhoto.url).pathname, '/assets/marseille-vieux-port.jpg');
+    assert.equal(guestPhoto.width, 900);
     if (process.env.V10_GUEST_SCREENSHOT) {
       await page.screenshot({ path:process.env.V10_GUEST_SCREENSHOT, scale:'css' });
     }
+
+    const qrActions = page.locator('.pwa-hero .pwa-actions');
+    assert.equal(await qrActions.getByRole('link').count(), 1);
+    await qrActions.getByRole('link', { name:'Invité', exact:true }).click();
+    assert.equal(new URL(page.url()).hash, '#guestOptions');
+    await page.getByRole('heading', { name:'Retrouvez vos photos' }).waitFor();
+    assert.ok(await page.evaluate(() => scrollY > 0));
 
     const manifest = await (await page.request.get(origin + '/manifest.webmanifest')).json();
     assert.equal(manifest.display, 'standalone');
@@ -90,6 +98,8 @@ const mockUser = {
     const photographerLink = page.getByRole('link', { name:'Photographe', exact:true });
     await photographerLink.waitFor();
     assert.deepEqual(await readHeroPhoto(), guestPhoto);
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.evaluate(() => document.fonts.check('20px Allura')), true);
     await page.keyboard.press('Tab');
     assert.equal(await photographerLink.evaluate((link) => document.activeElement === link), true);
     await page.keyboard.press('Tab');

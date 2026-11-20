@@ -65,15 +65,18 @@ node tests/v10-chrome.cjs
 
 ## Accueils photographiques
 
-L’accueil de la PWA et la racine invitée affichent la même photographie du
-projet en noir et blanc, avec une typographie Georgia et des touches dorées.
-La racine issue du QR ouvre directement Photos spontanées et Événements.
-Le lien de retour à la PWA apparaît dans le parcours lancé depuis l’icône
-et dans l’administration. Les routes et contrôles d’autorisation existants sont
-conservés. Les tests Chromium ont vérifié la même photographie sur les deux
-parcours, la navigation clavier, les cibles tactiles, la connexion simulée
-et les événements à six chiffres. Le rendu Safari sur un iPhone physique
-reste à vérifier.
+Les deux accueils reprennent la maquette marseillaise fournie. Le fond noir
+et blanc a été reconstitué à partir de cette image en retirant les éléments
+d’interface. Le titre, la signature dorée et les boutons sont rendus en HTML
+et CSS. Allura est hébergée localement avec sa licence.
+
+L’accueil PWA présente Photographe et Invité. À la racine, le QR présente
+uniquement Invité. Ce lien conduit aux deux parcours Photos spontanées et
+Événements, dans la même page. Les routes et contrôles d’autorisation existants
+sont conservés. Chromium en profil iPhone a vérifié les deux accueils,
+le lien Invité, le clavier, le mode paysage, la connexion simulée et les
+événements à six chiffres. Le lancement depuis l’icône sous Safari sur
+un iPhone physique reste à vérifier.
 
 [Télécharger le ZIP de validation](../validation/loeil-v10-validation.zip).
 Ce paquet sert à tester l’installation et la navigation. Le raccordement à un
