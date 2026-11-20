@@ -88,7 +88,7 @@
       const { response, data } = await dailyAccess({ action: 'verify', pin });
       if (attempt !== accessAttempt) return;
       if (response.status === 429) {
-        accessStatus.textContent = 'Tentatives bloquées. Réessayez dans ' +
+        accessStatus.textContent = 'Trop de tentatives depuis ce réseau. Réessayez dans ' +
           Math.max(1, Math.ceil(data.retry_after / 60)) + ' min.';
         return;
       }

@@ -33,24 +33,48 @@ const headers = {
   "Cache-Control": "no-store",
 };
 
+async function settings(env) {
+  if (!env.SPONTANEOUS_INGRESS_KEY || env.SPONTANEOUS_INGRESS_KEY.length < 32) throw Error();
+  const target = new URL("/functions/v1/spontaneous-access", env.SUPABASE_URL);
+  if (target.protocol !== "https:") throw Error();
+  const key = await crypto.subtle.importKey("raw", encoder.encode(env.SPONTANEOUS_INGRESS_KEY),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return { target, key };
+}
+
 export default {
+  async scheduled(_event, env) {
+    const { target, key } = await settings(env);
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const signature = await sign(key, "purge-v1:" + timestamp);
+    const response = await fetch(target, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Spontaneous-Timestamp": timestamp,
+        "X-Spontaneous-Signature": signature,
+      },
+      body: JSON.stringify({ action: "purge" }),
+      redirect: "error",
+    });
+    if (!response.ok) throw Error("Purge of visitor fingerprints failed");
+  },
+
   async fetch(request, env) {
-    if (new URL(request.url).pathname !== "/spontaneous-access") {
+    const url = new URL(request.url);
+    if (url.protocol !== "https:" || url.host !== env.GATEWAY_HOST ||
+        url.pathname !== "/spontaneous-access") {
       return new Response(null, { status: 404, headers });
     }
+    if (request.headers.has("CF-Worker")) return new Response(null, { status: 403, headers });
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (request.method !== "POST") return new Response(null, { status: 405, headers });
 
     try {
       // Cloudflare sets this header at the trusted ingress. Never honor X-Forwarded-For.
       const network = networkAddress(request.headers.get("CF-Connecting-IP") ?? "");
-      if (!network || !env.SPONTANEOUS_INGRESS_KEY || env.SPONTANEOUS_INGRESS_KEY.length < 32) {
-        return new Response(null, { status: 503, headers });
-      }
-      const target = new URL("/functions/v1/spontaneous-access", env.SUPABASE_URL);
-      if (target.protocol !== "https:") return new Response(null, { status: 503, headers });
-      const key = await crypto.subtle.importKey("raw", encoder.encode(env.SPONTANEOUS_INGRESS_KEY),
-        { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+      if (!network) return new Response(null, { status: 503, headers });
+      const { target, key } = await settings(env);
       const fingerprint = await sign(key, "visitor-v1:" + network);
       const timestamp = String(Math.floor(Date.now() / 1000));
       const signature = await sign(key, "ingress-v1:" + timestamp + ":" + fingerprint);

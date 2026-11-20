@@ -96,3 +96,6 @@ distribuée sur plusieurs réseaux peut obtenir de nouveaux essais. Le code
 commun à quatre chiffres a 10 000 valeurs possibles. La validation du code
 ouvre uniquement la capture locale. La recherche et l’accès invité aux photos
 restent désactivés.
+
+La recette de sécurité, la configuration du WAF et du Cron ainsi que le parcours
+de vérification dans Chrome sont détaillés dans le [compte rendu](docs/V10-compte-rendu-securite.md).

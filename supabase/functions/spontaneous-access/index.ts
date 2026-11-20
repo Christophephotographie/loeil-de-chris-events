@@ -37,22 +37,19 @@ async function readPayload(request: Request) {
 
 const encoder = new TextEncoder();
 
-async function trustedVisitor(request: Request) {
-  const fingerprint = request.headers.get("X-Spontaneous-Visitor") ?? "";
+async function verifyIngress(request: Request, scope: string, fingerprint = "") {
   const timestamp = request.headers.get("X-Spontaneous-Timestamp") ?? "";
   const signature = request.headers.get("X-Spontaneous-Signature") ?? "";
   const key = Deno.env.get("SPONTANEOUS_INGRESS_KEY");
-  if (!key || key.length < 32 ||
-      !/^[0-9a-f]{64}$/.test(fingerprint) || !/^[0-9a-f]{64}$/.test(signature) ||
+  if (!key || key.length < 32 || !/^[0-9a-f]{64}$/.test(signature) ||
       !/^[0-9]{10}$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > 60) {
-    return null;
+    return false;
   }
   const signingKey = await crypto.subtle.importKey("raw", encoder.encode(key),
     { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
   const bytes = Uint8Array.from(signature.match(/../g)!, (byte) => parseInt(byte, 16));
-  const valid = await crypto.subtle.verify("HMAC", signingKey, bytes,
-    encoder.encode("ingress-v1:" + timestamp + ":" + fingerprint));
-  return valid ? fingerprint : null;
+  const message = scope + ":" + timestamp + (fingerprint ? ":" + fingerprint : "");
+  return crypto.subtle.verify("HMAC", signingKey, bytes, encoder.encode(message));
 }
 
 Deno.serve(async (request) => {
@@ -70,6 +67,13 @@ Deno.serve(async (request) => {
   }
 
   try {
+    if (body.action === "purge" && Object.keys(body).length === 1) {
+      if (!await verifyIngress(request, "purge-v1")) return json({ error: "Accès refusé" }, 403);
+      const { error } = await db.rpc("purge_spontaneous_visitor_limits");
+      if (error) return json({ error: "Purge indisponible" }, 503);
+      return new Response(null, { status: 204, headers });
+    }
+
     if (body.action === "photographer" && Object.keys(body).length === 1) {
       const token = /^Bearer (\S+)$/i.exec(request.headers.get("Authorization") ?? "")?.[1];
       if (!token) return json({ error: "Connexion requise" }, 401);
@@ -88,8 +92,10 @@ Deno.serve(async (request) => {
       return json({ error: "Saisissez exactement quatre chiffres" }, 400);
     }
 
-    const visitor = await trustedVisitor(request);
-    if (!visitor) return json({ error: "Vérification du code indisponible" }, 503);
+    const visitor = request.headers.get("X-Spontaneous-Visitor") ?? "";
+    if (!/^[0-9a-f]{64}$/.test(visitor) || !await verifyIngress(request, "ingress-v1", visitor)) {
+      return json({ error: "Vérification du code indisponible" }, 503);
+    }
 
     const { data, error } = await db.rpc("spontaneous_daily_access", {
       candidate: body.pin, visitor_key: visitor,
