@@ -5,8 +5,8 @@ son code à six chiffres et ses fonctions existantes.
 
 ## Parcours visiteur
 
-Dans « Photos spontanées », cocher le consentement, activer la caméra, puis prendre
-le selfie en direct depuis une origine HTTPS ou localhost. La caméra s’arrête à
+Dans « Photos spontanées », faire valider le code du jour, cocher le consentement,
+activer la caméra, puis prendre le selfie en direct depuis une origine HTTPS ou localhost. La caméra s’arrête à
 la capture. Le selfie est conservé en mémoire dans le navigateur et peut être
 effacé manuellement. Le retrait du consentement, le changement de parcours, le
 masquage et la fermeture de la page effacent aussi la capture.
@@ -43,7 +43,28 @@ et les objets importés sont conservés. Si l’ancienne fonction a été déplo
 cette instance, la remplacer aussi par la version qui renvoie le statut 503.
 
 Dans `spontaneous-config.js`, renseigner l’URL de l’instance isolée et sa clé
-publiable pour l’espace photographe. Créer un compte Auth de test, lui attribuer
+publiable pour les parcours Photos spontanées. Créer un compte Auth de test, lui attribuer
 `app_metadata.spontaneous_photographer = true` par un accès privilégié et
 autoriser l’URL de retour dans Auth. Isoler ou simuler les appels V9.1 pendant
 les tests. La configuration V10 est vide par défaut.
+
+## Code du jour
+
+L’espace photographe affiche le code commun à quatre chiffres après
+authentification. Le visiteur doit le faire valider avant d’accéder au
+consentement et à la caméra. La validation expire à minuit, heure de Paris.
+Le serveur calcule la date courante dans le fuseau `Europe/Paris` et génère le
+code du jour à la première demande. Deux codes successifs sont distincts.
+
+Cinq codes incorrects sur une fenêtre de 15 minutes déclenchent un blocage
+collectif de 15 minutes, appliqué à toutes les nouvelles validations visiteur.
+Ce compteur serveur évite de collecter des identifiants ou des adresses IP.
+Le blocage touche donc aussi les visiteurs qui disposent du bon code. Le
+photographe connecté conserve l’accès à l’affichage du code.
+
+En validation isolée, appliquer la migration du code du jour et servir
+`spontaneous-access` en plus de `spontaneous-gallery`. Le point d’entrée
+`spontaneous-access` est joignable par les visiteurs, mais seul un compte
+photographe vérifié par Supabase Auth peut lire le code. Un code valide
+déverrouille la capture locale. La recherche et l’accès invité aux photos restent
+désactivés.

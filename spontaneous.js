@@ -1,5 +1,28 @@
 (() => {
   const $ = (id) => document.getElementById(id);
+  const config = window.spontaneousConfig;
+  const accessForm = $('spontaneousAccess');
+  const accessStatus = $('spontaneousAccessStatus');
+  const pinInput = $('spontaneousPin');
+  const selfiePanel = $('spontaneousSelfie');
+  let accessAttempt = 0;
+  let accessDeadline = 0;
+  let accessWallDeadline = 0;
+  let accessTimer;
+
+  async function dailyAccess(payload, token) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const response = await fetch(new URL('/functions/v1/spontaneous-access', config.url), {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+      credentials: 'omit',
+      cache: 'no-store'
+    });
+    return { response, data: await response.json() };
+  }
+
   const table = 'spontaneous_photos';
   const originals = 'spontaneous-originals';
   const downloads = 'spontaneous-downloads';
@@ -30,26 +53,88 @@
     clearSelfie();
   }
 
+  function lockAccess(message = '') {
+    accessAttempt += 1;
+    clearTimeout(accessTimer);
+    accessDeadline = accessWallDeadline = 0;
+    accessForm.hidden = false;
+    accessForm.querySelector('button').disabled = false;
+    pinInput.value = '';
+    accessStatus.textContent = message;
+    selfiePanel.hidden = true;
+    resetVisitor();
+  }
+
+  function hasAccess() {
+    return performance.now() < accessDeadline && Date.now() < accessWallDeadline;
+  }
+
+  accessForm.onsubmit = async (event) => {
+    event.preventDefault();
+    if (!config) {
+      accessStatus.textContent = 'La vérification du code est indisponible.';
+      return;
+    }
+    const attempt = ++accessAttempt;
+    const sentAt = performance.now();
+    const sentWall = Date.now();
+    const button = accessForm.querySelector('button');
+    button.disabled = true;
+    const pin = pinInput.value;
+    pinInput.value = '';
+    accessStatus.textContent = 'Vérification…';
+    try {
+      const { response, data } = await dailyAccess({ action: 'verify', pin });
+      if (attempt !== accessAttempt) return;
+      if (response.status === 429) {
+        accessStatus.textContent = 'Tentatives bloquées. Réessayez dans ' +
+          Math.max(1, Math.ceil(data.retry_after / 60)) + ' min.';
+        return;
+      }
+      if (!response.ok || !Number.isFinite(data.valid_for_ms)) {
+        accessStatus.textContent = response.status === 403
+          ? 'Code incorrect.' : 'La vérification du code est indisponible.';
+        return;
+      }
+      accessDeadline = sentAt + data.valid_for_ms;
+      accessWallDeadline = sentWall + data.valid_for_ms;
+      if (!hasAccess()) {
+        lockAccess('Le code a expiré. Saisissez le nouveau code du jour.');
+        return;
+      }
+      accessStatus.textContent = '';
+      accessForm.hidden = true;
+      selfiePanel.hidden = false;
+      consent.focus();
+      accessTimer = setTimeout(() => lockAccess('Saisissez le nouveau code du jour.'),
+        accessDeadline - performance.now());
+    } catch {
+      if (attempt === accessAttempt) accessStatus.textContent = 'La vérification du code est indisponible.';
+    } finally {
+      if (attempt === accessAttempt) button.disabled = false;
+    }
+  };
+
   $('spontaneous').addEventListener('click', () => {
     $('guestMessage').textContent = '';
     guest.hidden = false;
-    consent.focus();
+    (hasAccess() ? consent : pinInput).focus();
   });
   $('eventGuest').addEventListener('click', () => {
     guest.hidden = true;
-    resetVisitor();
+    lockAccess();
   });
   consent.onchange = clearSelfie;
   $('spontaneousClear').onclick = clearSelfie;
   $('spontaneousCamera').onclick = async () => {
-    if (!consent.checked) return;
+    if (!hasAccess() || !consent.checked) return;
     clearSelfie();
     const attempt = cameraAttempt;
     $('spontaneousCamera').disabled = true;
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw Error();
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-      if (attempt !== cameraAttempt || !consent.checked) {
+      if (attempt !== cameraAttempt || !hasAccess() || !consent.checked) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
@@ -64,7 +149,7 @@
     }
   };
   $('spontaneousTake').onclick = () => {
-    if (!consent.checked || !video.videoWidth) return;
+    if (!hasAccess() || !consent.checked || !video.srcObject || !video.videoWidth) return;
     canvas.width = Math.min(640, video.videoWidth);
     canvas.height = Math.round(canvas.width * video.videoHeight / video.videoWidth);
     canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -76,15 +161,15 @@
     $('spontaneousCamera').disabled = false;
     status.textContent = 'Selfie capturé sur cet appareil.';
   };
-  window.addEventListener('pagehide', resetVisitor);
+  window.addEventListener('pagehide', () => lockAccess());
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) resetVisitor();
+    else if (!selfiePanel.hidden && !hasAccess()) lockAccess('Saisissez le nouveau code du jour.');
   });
 
   if (!$('spontaneousAdmin') || !(location.pathname.replace(/\/$/, '') === '/photographe' ||
       new URLSearchParams(location.search).has('admin'))) return;
 
-  const config = window.spontaneousConfig;
   const backend = config && window.supabase.createClient(config.url, config.key, {
     auth: { storageKey: 'loeil-spontaneous-auth', flowType: 'pkce' }
   });
@@ -277,6 +362,32 @@
     });
   };
 
+  const dailyCode = $('spontaneousDailyCode');
+  let codeRefresh;
+  let codeRequest = 0;
+
+  async function showDailyCode(session) {
+    clearTimeout(codeRefresh);
+    const attempt = ++codeRequest;
+    dailyCode.textContent = '';
+    dailyCode.hidden = !photographer;
+    if (!photographer || !session) return;
+
+    const sentAt = performance.now();
+    try {
+      const { response, data } = await dailyAccess({ action: 'photographer' }, session.access_token);
+      if (attempt !== codeRequest) return;
+      if (!response.ok || !Number.isFinite(data.valid_for_ms) || !/^[0-9]{4}$/.test(data.pin)) throw Error();
+      const remaining = data.valid_for_ms - (performance.now() - sentAt);
+      if (remaining > 0) dailyCode.textContent = 'Code du jour · ' + data.pin;
+      codeRefresh = setTimeout(() => showDailyCode(session), Math.max(1000, remaining));
+    } catch {
+      if (attempt !== codeRequest) return;
+      dailyCode.textContent = 'Code du jour indisponible.';
+      codeRefresh = setTimeout(() => showDailyCode(session), 30000);
+    }
+  }
+
   backend.auth.onAuthStateChange((_event, session) => {
     const next = session?.user?.app_metadata?.spontaneous_photographer === true ? session.user.id : null;
     if (next !== photographer) {
@@ -286,6 +397,9 @@
     photographer = next;
     if (session && !photographer) adminStatus.textContent = 'Compte sans accès à cet espace.';
     signedIn = Boolean(session);
-    setTimeout(loadAdmin, 0);
+    setTimeout(() => {
+      void showDailyCode(session);
+      void loadAdmin();
+    }, 0);
   });
 })();
