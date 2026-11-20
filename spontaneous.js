@@ -13,7 +13,8 @@
   async function dailyAccess(payload, token) {
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = 'Bearer ' + token;
-    const response = await fetch(new URL('/functions/v1/spontaneous-access', config.url), {
+    const endpoint = token ? new URL('/functions/v1/spontaneous-access', config.url) : config.accessUrl;
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers,
       body: JSON.stringify(payload),
@@ -71,7 +72,7 @@
 
   accessForm.onsubmit = async (event) => {
     event.preventDefault();
-    if (!config) {
+    if (!config?.accessUrl) {
       accessStatus.textContent = 'La vérification du code est indisponible.';
       return;
     }

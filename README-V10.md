@@ -56,15 +56,43 @@ consentement et à la caméra. La validation expire à minuit, heure de Paris.
 Le serveur calcule la date courante dans le fuseau `Europe/Paris` et génère le
 code du jour à la première demande. Deux codes successifs sont distincts.
 
-Cinq codes incorrects sur une fenêtre de 15 minutes déclenchent un blocage
-collectif de 15 minutes, appliqué à toutes les nouvelles validations visiteur.
-Ce compteur serveur évite de collecter des identifiants ou des adresses IP.
-Le blocage touche donc aussi les visiteurs qui disposent du bon code. Le
-photographe connecté conserve l’accès à l’affichage du code.
+Cinq codes incorrects en 15 minutes bloquent pendant 15 minutes l’empreinte
+réseau du visiteur. Les autres empreintes continuent à fonctionner. PostgreSQL
+sérialise les tentatives par empreinte, y compris pour des requêtes simultanées.
+Les compteurs survivent aux changements de session, aux nouveaux navigateurs
+et aux suppressions de cookies. Les empreintes expirées sont supprimées par
+lots lors des validations suivantes.
 
-En validation isolée, appliquer la migration du code du jour et servir
-`spontaneous-access` en plus de `spontaneous-gallery`. Le point d’entrée
-`spontaneous-access` est joignable par les visiteurs, mais seul un compte
-photographe vérifié par Supabase Auth peut lire le code. Un code valide
-déverrouille la capture locale. La recherche et l’accès invité aux photos restent
-désactivés.
+### Passerelle de validation isolée
+
+Appliquer la migration `20261120213744_spontaneous_visitor_limits.sql` et
+servir la nouvelle fonction `spontaneous-access` sur l’instance de validation.
+La migration retire l’ancien RPC à compteur collectif. Conserver
+`spontaneous-gallery` qui renvoie une indisponibilité.
+
+Le fichier `ingress/spontaneous-access-worker.js` est une passerelle Cloudflare
+Worker pour le point d’entrée public `/spontaneous-access`. Configurer son
+`SUPABASE_URL` avec l’instance isolée et définir le même secret serveur
+`SPONTANEOUS_INGRESS_KEY` sur la passerelle et dans les secrets de la fonction
+Edge. Utiliser une valeur aléatoire d’au moins 32 caractères. Renseigner
+`accessUrl` dans `spontaneous-config.js` avec l’URL HTTPS de la passerelle de
+validation. La clé publiable et l’URL Supabase continuent de servir à
+l’espace photographe.
+
+La passerelle prend l’adresse fournie par l’entrée Cloudflare et transmet
+uniquement une empreinte HMAC accompagnée d’une signature horodatée.
+Déployer la passerelle sur une route dont Cloudflare maîtrise l’en-tête
+`CF-Connecting-IP`, avec les requêtes de Workers de la même zone limitées
+aux composants de confiance. La fonction Edge refuse les vérifications sans
+signature valide ou avec signature expirée. Elle ne lit le code du jour que
+pour un compte photographe vérifié par Supabase Auth.
+
+### Limites du contrôle
+
+Pour des visiteurs anonymes, l’identité réseau correspond à une adresse IPv4
+ou à un préfixe IPv6 /64. Des personnes qui partagent cette adresse ou ce
+préfixe partagent le blocage. Une personne qui change de réseau ou une attaque
+distribuée sur plusieurs réseaux peut obtenir de nouveaux essais. Le code
+commun à quatre chiffres a 10 000 valeurs possibles. La validation du code
+ouvre uniquement la capture locale. La recherche et l’accès invité aux photos
+restent désactivés.

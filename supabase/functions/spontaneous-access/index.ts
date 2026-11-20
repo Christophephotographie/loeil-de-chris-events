@@ -35,6 +35,26 @@ async function readPayload(request: Request) {
   return JSON.parse(new TextDecoder().decode(bytes.subarray(0, length)));
 }
 
+const encoder = new TextEncoder();
+
+async function trustedVisitor(request: Request) {
+  const fingerprint = request.headers.get("X-Spontaneous-Visitor") ?? "";
+  const timestamp = request.headers.get("X-Spontaneous-Timestamp") ?? "";
+  const signature = request.headers.get("X-Spontaneous-Signature") ?? "";
+  const key = Deno.env.get("SPONTANEOUS_INGRESS_KEY");
+  if (!key || key.length < 32 ||
+      !/^[0-9a-f]{64}$/.test(fingerprint) || !/^[0-9a-f]{64}$/.test(signature) ||
+      !/^[0-9]{10}$/.test(timestamp) || Math.abs(Date.now() / 1000 - Number(timestamp)) > 60) {
+    return null;
+  }
+  const signingKey = await crypto.subtle.importKey("raw", encoder.encode(key),
+    { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  const bytes = Uint8Array.from(signature.match(/../g)!, (byte) => parseInt(byte, 16));
+  const valid = await crypto.subtle.verify("HMAC", signingKey, bytes,
+    encoder.encode("ingress-v1:" + timestamp + ":" + fingerprint));
+  return valid ? fingerprint : null;
+}
+
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (request.method !== "POST") return json({ error: "Méthode non autorisée" }, 405);
@@ -58,7 +78,7 @@ Deno.serve(async (request) => {
       if (data.user.app_metadata.spontaneous_photographer !== true) {
         return json({ error: "Accès photographe requis" }, 403);
       }
-      const result = await db.rpc("spontaneous_daily_access", { candidate: null });
+      const result = await db.rpc("spontaneous_daily_access", { candidate: null, visitor_key: null });
       if (result.error || !result.data) return json({ error: "Service indisponible" }, 503);
       return json({ pin: result.data.pin, valid_for_ms: result.data.valid_for_ms }, 200);
     }
@@ -68,8 +88,14 @@ Deno.serve(async (request) => {
       return json({ error: "Saisissez exactement quatre chiffres" }, 400);
     }
 
-    const { data, error } = await db.rpc("spontaneous_daily_access", { candidate: body.pin });
+    const visitor = await trustedVisitor(request);
+    if (!visitor) return json({ error: "Vérification du code indisponible" }, 503);
+
+    const { data, error } = await db.rpc("spontaneous_daily_access", {
+      candidate: body.pin, visitor_key: visitor,
+    });
     if (error || !data) return json({ error: "Service indisponible" }, 503);
+    if (data.status === "expired") return json({ error: "Le code du jour a expiré" }, 403);
     if (data.status === "valid") return json({ valid_for_ms: data.valid_for_ms }, 200);
     if (data.status === "blocked") return json({ retry_after: data.retry_after }, 429, data.retry_after);
     return json({ error: "Code incorrect" }, 403);
