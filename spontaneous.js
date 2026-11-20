@@ -1,24 +1,16 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const config = window.spontaneousConfig;
-  const backend = config && window.supabase.createClient(config.url, config.key, {
-    auth: { storageKey: 'loeil-spontaneous-auth', flowType: 'pkce' }
-  });
   const table = 'spontaneous_photos';
   const originals = 'spontaneous-originals';
   const downloads = 'spontaneous-downloads';
   const maxFiles = 100;
   const maxFileSize = 50 * 1024 * 1024;
-  const codePattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const guest = $('spontaneousGuest');
   const status = $('spontaneousStatus');
   const video = $('spontaneousVideo');
   const canvas = $('spontaneousCapture');
   const consent = $('spontaneousConsent');
   let cameraAttempt = 0;
-  let searchAttempt = 0;
-  let galleryCode = '';
-  let expiryTimers = [];
 
   function clearSelfie() {
     cameraAttempt += 1;
@@ -29,36 +21,25 @@
     canvas.hidden = true;
     $('spontaneousTake').disabled = true;
     $('spontaneousCamera').disabled = !consent.checked;
+    $('spontaneousClear').disabled = true;
+    status.textContent = '';
   }
 
-  function clearGallery() {
-    searchAttempt += 1;
-    galleryCode = '';
-    expiryTimers.forEach(clearTimeout);
-    expiryTimers = [];
-    $('spontaneousResults').replaceChildren();
+  function resetVisitor() {
+    consent.checked = false;
+    clearSelfie();
   }
 
   $('spontaneous').addEventListener('click', () => {
     $('guestMessage').textContent = '';
     guest.hidden = false;
-    $('spontaneousCode').focus();
+    consent.focus();
   });
   $('eventGuest').addEventListener('click', () => {
     guest.hidden = true;
-    consent.checked = false;
-    $('spontaneousCode').value = '';
-    clearSelfie();
-    clearGallery();
-    status.textContent = '';
+    resetVisitor();
   });
   consent.onchange = clearSelfie;
-  consent.closest('details').addEventListener('toggle', (event) => {
-    if (!event.currentTarget.open) {
-      consent.checked = false;
-      clearSelfie();
-    }
-  });
   $('spontaneousClear').onclick = clearSelfie;
   $('spontaneousCamera').onclick = async () => {
     if (!consent.checked) return;
@@ -75,11 +56,11 @@
       video.srcObject = stream;
       video.hidden = false;
       $('spontaneousTake').disabled = false;
-      status.textContent = '';
+      $('spontaneousClear').disabled = false;
     } catch {
       if (attempt !== cameraAttempt) return;
       clearSelfie();
-      status.textContent = 'Caméra indisponible. Vérifiez les permissions ou utilisez votre code.';
+      status.textContent = 'Caméra indisponible. Vérifiez les permissions de votre navigateur.';
     }
   };
   $('spontaneousTake').onclick = () => {
@@ -93,125 +74,20 @@
     video.hidden = true;
     $('spontaneousTake').disabled = true;
     $('spontaneousCamera').disabled = false;
-    status.textContent = 'Selfie capturé sur cet appareil. Il sera effacé à la recherche.';
+    status.textContent = 'Selfie capturé sur cet appareil.';
   };
-  function resetVisitor() {
-    consent.checked = false;
-    clearSelfie();
-    clearGallery();
-    $('spontaneousCode').value = '';
-    status.textContent = '';
-  }
   window.addEventListener('pagehide', resetVisitor);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) clearSelfie();
+    if (document.hidden) resetVisitor();
   });
-
-  async function galleryRequest(code, id) {
-    const response = await fetch(new URL('/functions/v1/spontaneous-gallery', config.url), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, id }),
-      cache: 'no-store',
-      credentials: 'omit'
-    });
-    if (!response.ok) throw Error(response.status === 404 ? 'Cette photo est indisponible.' : 'La galerie est temporairement indisponible.');
-    return response;
-  }
-
-  function showPhoto(photo, attempt) {
-    const card = document.createElement('figure');
-    const caption = document.createElement('figcaption');
-    caption.textContent = 'Disponible jusqu’au ' + new Date(photo.expires_at).toLocaleString('fr-FR');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = 'Télécharger gratuitement';
-    button.onclick = async () => {
-      button.disabled = true;
-      try {
-        const response = await galleryRequest(galleryCode, photo.id);
-        const blob = await response.blob();
-        if (attempt !== searchAttempt || !card.isConnected) return;
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'loeil-de-chris-' + photo.id + '.jpg';
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      } catch (error) {
-        if (attempt === searchAttempt) status.textContent = error.message;
-      } finally {
-        button.disabled = false;
-      }
-    };
-    const preview = document.createElement('button');
-    preview.type = 'button';
-    preview.className = 'secondary';
-    preview.textContent = 'Afficher la photo';
-    let previewUrl;
-    preview.onclick = async () => {
-      preview.disabled = true;
-      try {
-        const response = await galleryRequest(galleryCode, photo.id);
-        const blob = await response.blob();
-        if (attempt !== searchAttempt || !card.isConnected) return;
-        if (previewUrl) URL.revokeObjectURL(previewUrl);
-        const image = document.createElement('img');
-        image.alt = 'Photo de votre galerie';
-        const url = URL.createObjectURL(blob);
-        previewUrl = url;
-        image.onload = image.onerror = () => URL.revokeObjectURL(url);
-        image.src = url;
-        preview.replaceWith(image);
-      } catch (error) {
-        if (attempt === searchAttempt) status.textContent = error.message;
-      } finally {
-        preview.disabled = false;
-      }
-    };
-    card.append(caption, preview, button);
-    const delay = Date.parse(photo.expires_at) - Date.now();
-    if (delay <= 0) return;
-    $('spontaneousResults').append(card);
-    expiryTimers.push(setTimeout(() => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      card.remove();
-      if (!$('spontaneousResults').children.length) status.textContent = 'Les photos de cette galerie ont expiré.';
-    }, delay));
-  }
-
-  $('spontaneousSearch').onsubmit = async (event) => {
-    event.preventDefault();
-    clearSelfie();
-    clearGallery();
-    if (!backend) {
-      status.textContent = 'La galerie Photos spontanées est en préparation.';
-      return;
-    }
-    const code = $('spontaneousCode').value.trim();
-    $('spontaneousCode').value = '';
-    if (!codePattern.test(code)) {
-      status.textContent = 'Saisissez le code privé remis par le photographe.';
-      return;
-    }
-    const attempt = searchAttempt;
-    status.textContent = 'Recherche des photos prises dans les dernières 24 heures…';
-    try {
-      const response = await galleryRequest(code);
-      const { photos } = await response.json();
-      if (attempt !== searchAttempt) return;
-      galleryCode = code;
-      photos.forEach((photo) => showPhoto(photo, attempt));
-      status.textContent = $('spontaneousResults').children.length
-        ? 'Votre galerie personnelle'
-        : 'Aucune photo publiée et disponible pour ce code.';
-    } catch (error) {
-      if (attempt === searchAttempt) status.textContent = error.message;
-    }
-  };
 
   if (!$('spontaneousAdmin') || !(location.pathname.replace(/\/$/, '') === '/photographe' ||
       new URLSearchParams(location.search).has('admin'))) return;
+
+  const config = window.spontaneousConfig;
+  const backend = config && window.supabase.createClient(config.url, config.key, {
+    auth: { storageKey: 'loeil-spontaneous-auth', flowType: 'pkce' }
+  });
 
   const adminPanel = $('spontaneousAdmin');
   const adminStatus = $('spontaneousAdminStatus');
@@ -289,9 +165,7 @@
     const expired = deadline <= Date.now();
     label.textContent = row.filename + ' · ' + (expired && row.status === 'published' ? 'Expirée' : names[row.status]) +
       ' · jusqu’au ' + new Date(deadline).toLocaleString('fr-FR');
-    const code = document.createElement('code');
-    code.textContent = row.gallery_code;
-    entry.append(label, 'Code privé ', code, document.createElement('br'));
+    entry.append(label);
     const addAction = (label, fn) => {
       const button = document.createElement('button');
       button.type = 'button';
@@ -333,7 +207,7 @@
     try {
       const from = pageSize * adminPage;
       const rows = requireSuccess(await backend.from(table)
-        .select('id,photographer_id,filename,status,taken_at,gallery_code')
+        .select('id,photographer_id,filename,status,taken_at')
         .order('created_at', { ascending: false }).order('id').range(from, from + pageSize));
       if (attempt !== adminLoad) return;
       if (!rows.length && adminPage > 0) {
@@ -377,7 +251,6 @@
     }
     const owner = photographer;
     void runAdmin(async () => {
-      const code = crypto.randomUUID();
       let imported = 0;
       const failed = [];
       for (const file of files) {
@@ -387,7 +260,7 @@
         try {
           const derivative = await makeDownload(file);
           requireSuccess(await backend.from(table).insert({
-            id, gallery_code: code, photographer_id: owner, filename: file.name, taken_at: taken.toISOString()
+            id, photographer_id: owner, filename: file.name, taken_at: taken.toISOString()
           }));
           requireSuccess(await backend.storage.from(originals).upload(prefix, file, { contentType: file.type }));
           requireSuccess(await backend.storage.from(downloads).upload(prefix + '.jpg', derivative, { contentType: 'image/jpeg' }));

@@ -1,7 +1,6 @@
 create table public.spontaneous_photos (
   id uuid primary key,
   photographer_id uuid not null references auth.users(id),
-  gallery_code uuid not null,
   filename text not null check (char_length(filename) between 1 and 255),
   taken_at timestamptz not null,
   created_at timestamptz not null default statement_timestamp(),
@@ -12,16 +11,11 @@ create table public.spontaneous_photos (
 
 create index spontaneous_photos_owner_created
   on public.spontaneous_photos (photographer_id, created_at desc, id);
-create index spontaneous_photos_published_gallery
-  on public.spontaneous_photos (gallery_code, taken_at desc, id)
-  where status = 'published';
-
 alter table public.spontaneous_photos enable row level security;
 revoke all on public.spontaneous_photos from public, anon, authenticated;
 grant select, delete on public.spontaneous_photos to authenticated;
-grant insert (id, photographer_id, gallery_code, filename, taken_at),
+grant insert (id, photographer_id, filename, taken_at),
   update (status) on public.spontaneous_photos to authenticated;
-grant select on public.spontaneous_photos to service_role;
 
 create policy spontaneous_owner_read on public.spontaneous_photos
   for select to authenticated using (
@@ -136,19 +130,3 @@ $$;
 revoke all on function public.spontaneous_validate_transition() from public, anon, authenticated;
 create trigger spontaneous_validate_transition before update on public.spontaneous_photos
   for each row execute function public.spontaneous_validate_transition();
-
-create function public.spontaneous_available(gallery uuid, photo uuid default null)
-returns table (id uuid, photographer_id uuid, expires_at timestamptz)
-language sql stable security invoker set search_path = '' as $$
-  select p.id, p.photographer_id, p.taken_at + interval '24 hours'
-  from public.spontaneous_photos p
-  where p.gallery_code = gallery
-    and p.status = 'published'
-    and p.taken_at <= statement_timestamp()
-    and p.taken_at > statement_timestamp() - interval '24 hours'
-    and (photo is null or p.id = photo)
-  order by p.taken_at desc, p.id
-  limit 100;
-$$;
-revoke all on function public.spontaneous_available(uuid, uuid) from public, anon, authenticated;
-grant execute on function public.spontaneous_available(uuid, uuid) to service_role;
