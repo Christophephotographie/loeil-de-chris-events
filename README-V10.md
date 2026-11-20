@@ -102,3 +102,6 @@ de vérification dans Chrome sont détaillés dans le [compte rendu](docs/V10-co
 
 Pour installer la V10 depuis Safari sur un iPhone, utiliser la
 [procédure PWA et le rapport de tests](docs/V10-PWA-tests.md).
+
+Pour préparer un hôte HTTPS indépendant destiné à l’essai sur un vrai iPhone,
+voir [la procédure de validation et de génération du ZIP](docs/V10-validation-HTTPS.md).
