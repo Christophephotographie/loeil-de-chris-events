@@ -6,7 +6,8 @@ qui ouvre le parcours invité dans le navigateur. Les anciens accès directs
 `/?admin=1` et `/photographe` sont conservés. Aucun service worker ni stockage
 hors ligne n’est ajouté.
 
-![Aperçu de l’accueil PWA dans Chromium en profil iPhone](V10-PWA-apercu.png)
+[Aperçu de l’accueil PWA en profil iPhone](V10-PWA-apercu.png) ·
+[Aperçu de l’accueil invité par QR en profil iPhone](V10-QR-apercu.png).
 
 ## Tests exécutés
 
@@ -62,13 +63,17 @@ V10_SDK_JS=/tmp/v10-supabase.js V10_QR_JS=/tmp/v10-qrcode.js node tests/v10-pwa.
 node tests/v10-chrome.cjs
 ```
 
-## Restauration de l’identité V9.1
+## Accueils photographiques
 
-La photographie de fond est reprise à l’identique depuis l’accueil V9.1.
-Le point d’entrée PWA retrouve le titre et le slogan en Georgia, l’ambiance
-sombre et les boutons bleu et doré. Les tests Chromium en profil iPhone et
-les tests du parcours invité ont été relancés. Le ZIP inclut la photographie,
-les icônes et le manifest. Aucun déploiement n’a été réalisé.
+L’accueil de la PWA et la racine invitée affichent la même photographie du
+projet en noir et blanc, avec une typographie Georgia et des touches dorées.
+La racine issue du QR ouvre directement Photos spontanées et Événements.
+Le lien de retour à la PWA apparaît dans le parcours lancé depuis l’icône
+et dans l’administration. Les routes et contrôles d’autorisation existants sont
+conservés. Les tests Chromium ont vérifié la même photographie sur les deux
+parcours, la navigation clavier, les cibles tactiles, la connexion simulée
+et les événements à six chiffres. Le rendu Safari sur un iPhone physique
+reste à vérifier.
 
 [Télécharger le ZIP de validation](../validation/loeil-v10-validation.zip).
 Ce paquet sert à tester l’installation et la navigation. Le raccordement à un

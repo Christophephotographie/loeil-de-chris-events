@@ -15,6 +15,11 @@ Python 3, créer un premier paquet pour tester l’installation et la navigation
 python3 scripts/build-v10-validation.py loeil-v10-validation.zip
 ```
 
+Si ce nom existe déjà, choisir un nouveau fichier, par exemple
+`loeil-v10-validation-v2.zip`. Le générateur refuse d’écraser une archive.
+Pour mettre à jour le ZIP suivi dans le dépôt, générer sous un nouveau nom,
+le vérifier, puis remplacer `validation/loeil-v10-validation.zip`.
+
 Le ZIP contient uniquement les fichiers publics de la PWA. Le générateur
 retire les références au Supabase de production, limite les connexions réseau
 aux hôtes configurés et refuse les clés secrètes. Sans Supabase de validation,

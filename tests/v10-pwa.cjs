@@ -59,6 +59,21 @@ const mockUser = {
     await page.goto(origin);
     await page.getByRole('button', { name:'Photos spontanées' }).waitFor();
     assert.equal(await page.getByRole('link', { name:'Photographe', exact:true }).count(), 0);
+    assert.equal(await page.locator('#pwaReturn').isVisible(), false);
+    const readHeroPhoto = () => page.locator('.pwa-hero').evaluate(async (hero) => {
+      const style = getComputedStyle(hero, '::before');
+      const url = style.backgroundImage.match(/url\("([^"]+)"\)/)[1];
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return { url, filter:style.filter, width:image.naturalWidth };
+    });
+    const guestPhoto = await readHeroPhoto();
+    assert.equal(guestPhoto.filter, 'grayscale(1)');
+    assert.equal(guestPhoto.width, 1254);
+    if (process.env.V10_GUEST_SCREENSHOT) {
+      await page.screenshot({ path:process.env.V10_GUEST_SCREENSHOT, scale:'css' });
+    }
 
     const manifest = await (await page.request.get(origin + '/manifest.webmanifest')).json();
     assert.equal(manifest.display, 'standalone');
@@ -72,16 +87,27 @@ const mockUser = {
     }
 
     await page.goto(new URL(manifest.start_url, origin).href);
-    await page.getByRole('link', { name:'Photographe', exact:true }).waitFor();
+    const photographerLink = page.getByRole('link', { name:'Photographe', exact:true });
+    await photographerLink.waitFor();
+    assert.deepEqual(await readHeroPhoto(), guestPhoto);
+    await page.keyboard.press('Tab');
+    assert.equal(await photographerLink.evaluate((link) => document.activeElement === link), true);
+    await page.keyboard.press('Tab');
+    assert.equal(await page.getByRole('link', { name:'Invité', exact:true })
+      .evaluate((link) => document.activeElement === link), true);
+    await page.locator('h1').click();
     if (process.env.V10_SCREENSHOT) {
       await page.screenshot({ path:process.env.V10_SCREENSHOT, scale:'css' });
     }
     for (const viewport of [{ width:390, height:664 }, { width:664, height:390 }]) {
       await page.setViewportSize(viewport);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      assert.ok(await page.getByRole('link',{ name:'Invité', exact:true }).isVisible());
+      const guestLink = page.getByRole('link',{ name:'Invité', exact:true });
+      assert.ok(await guestLink.isVisible());
+      assert.ok((await guestLink.boundingBox()).height >= 44);
     }
     await page.getByRole('link',{ name:'Invité',exact:true }).click();
+    assert.match(page.url(), /pwa=invite/);
     await page.getByRole('button',{ name:'Événements' }).waitFor();
     await page.getByRole('link',{ name:'Accueil de l’application' }).click();
     await page.getByRole('link',{ name:'Photographe',exact:true }).click();
