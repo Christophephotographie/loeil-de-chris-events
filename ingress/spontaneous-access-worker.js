@@ -73,7 +73,7 @@ export default {
     try {
       // Cloudflare sets this header at the trusted ingress. Never honor X-Forwarded-For.
       const network = networkAddress(request.headers.get("CF-Connecting-IP") ?? "");
-      if (!network) return new Response(null, { status: 503, headers });
+      if (!network) return new Response(null, { status: 503, headers: { ...headers, "X-V10-Diagnostic": "network" } });
       const { target, key } = await settings(env);
       const fingerprint = await sign(key, "visitor-v1:" + network);
       const timestamp = String(Math.floor(Date.now() / 1000));
@@ -90,7 +90,7 @@ export default {
         redirect: "error",
       });
     } catch {
-      return new Response(null, { status: 503, headers });
+      return new Response(null, { status: 503, headers: { ...headers, "X-V10-Diagnostic": "configuration-or-upstream" } });
     }
   },
 };
