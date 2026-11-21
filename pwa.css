@@ -374,3 +374,71 @@ body.pwa-shell main {
   border-radius: 50%;
   background: currentColor;
 }
+
+.code-entry {
+  --code-gap: clamp(5px, 2vw, 9px);
+  --code-width: 49px;
+  --code-height: 70px;
+  --code-count: 4;
+  position: relative;
+  width: min(100%, calc(var(--code-width) * var(--code-count) + var(--code-gap) * (var(--code-count) - 1)));
+  margin-block: .45rem .7rem;
+}
+
+.code-entry-6 {
+  --code-width: 43px;
+  --code-height: 65px;
+  --code-count: 6;
+}
+
+.code-entry-slots {
+  display: grid;
+  grid-template-columns: repeat(var(--code-count), minmax(0, 1fr));
+  gap: var(--code-gap);
+  pointer-events: none;
+}
+
+.code-entry-slots span {
+  display: grid;
+  place-items: center;
+  height: var(--code-height);
+  border: 1px solid #ad8950;
+  border-radius: 7px;
+  background: #12100e;
+  color: #fff7e8;
+  font: 650 clamp(1.1rem, 5vw, 1.55rem) / 1 system-ui, -apple-system, sans-serif;
+}
+
+.code-entry input[data-code-entry] {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+  font-size: 18px;
+}
+
+.code-entry input[data-code-entry]::selection {
+  background: transparent;
+}
+
+.code-entry input[data-code-entry]:focus {
+  outline: none;
+}
+
+.code-entry-slots .code-entry-current {
+  background: #261e13;
+  border-color: #f0ca81;
+  box-shadow: 0 0 0 1px #f0ca81;
+}
+
+@media (max-width: 360px) {
+  .code-entry-6 { --code-height: 62px; }
+}

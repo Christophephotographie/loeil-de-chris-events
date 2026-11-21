@@ -60,6 +60,7 @@
     accessForm.hidden = false;
     accessForm.querySelector('button').disabled = false;
     pinInput.value = '';
+    pinInput.dispatchEvent(new Event('input'));
     accessStatus.textContent = message;
     selfiePanel.hidden = true;
     resetVisitor();
@@ -82,6 +83,7 @@
     button.disabled = true;
     const pin = pinInput.value;
     pinInput.value = '';
+    pinInput.dispatchEvent(new Event('input'));
     accessStatus.textContent = 'Vérification…';
     try {
       const { response, data } = await dailyAccess({ action: 'verify', pin });
