@@ -1,0 +1,70 @@
+const assert = require('node:assert/strict');
+const { chromium, devices } = require('playwright-core');
+
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROME_BIN || '/usr/bin/chromium',args:['--no-sandbox']});
+  try {
+    const profiles = [devices['iPhone 13'],devices['Pixel 7'],{viewport:{width:1100,height:900}},
+      {viewport:{width:320,height:760},isMobile:true,hasTouch:true}];
+    for (const profile of profiles) {
+      const page = await browser.newPage(profile);
+      const submissions = [];
+      await page.route('https://cdn.jsdelivr.net/**', route => route.fulfill({
+        contentType:'application/javascript',
+        path:route.request().url().includes('supabase-js')?process.env.V10_SDK_JS:process.env.V10_QR_JS
+      }));
+      await page.route('**/spontaneous-config.js', route => route.fulfill({
+        contentType:'application/javascript',
+        body:"window.spontaneousConfig={url:'https://validation.invalid',key:'test',accessUrl:'https://validation.invalid/spontaneous-access'};"
+      }));
+      const respond = async route => {
+        const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST,OPTIONS'};
+        if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+        submissions.push(route.request().postDataJSON());
+        return route.fulfill({status:403,json:{error:'Code incorrect.'},headers});
+      };
+      await page.route('https://pvebijcqrecvqsfsmrep.supabase.co/**',route=>
+        route.request().url().endsWith('/guest-access')?respond(route):route.abort());
+      await page.route('https://validation.invalid/spontaneous-access', respond);
+      for (const [hash,id,count] of [['#photos-spontanees','spontaneousPin',4],['#evenements','guestCode',6]]) {
+        await page.goto('http://127.0.0.1:8766/'+hash);
+        const input=page.locator('#'+id), entry=input.locator('..');
+        await entry.waitFor();
+        const stats=await entry.evaluate(node=>{
+          const bounds=node.getBoundingClientRect();
+          const cell=node.querySelector('.code-entry-slots span').getBoundingClientRect();
+          const footer=document.querySelector('#guestHome .foot9').getBoundingClientRect();
+          const layout=document.getElementById('guestHome').getBoundingClientRect();
+          const controls=[...document.querySelectorAll('#guestNav button,#guestNav a')].map(el=>el.getBoundingClientRect().height);
+          return {center:bounds.left+bounds.width/2, viewport:innerWidth, portrait:cell.height>cell.width,
+            footer:footer.bottom,form:bounds.bottom,layout:layout.height, height:innerHeight, controls,
+            background:getComputedStyle(document.getElementById('guestHome')).backgroundImage,
+            overflow:document.documentElement.scrollWidth>innerWidth};
+        });
+        assert.ok(Math.abs(stats.center-stats.viewport/2)<1);
+        assert.ok(stats.portrait&&stats.controls.every(h=>h>=44)&&!stats.overflow);
+        assert.ok(stats.layout>=stats.height-1&&stats.footer>stats.form);
+        assert.match(stats.background,/marseille-vieux-port\.jpg/);
+        assert.equal(await input.getAttribute('inputmode'),'text');
+        assert.equal(await entry.locator('.code-entry-slots span').count(),count);
+        await input.pressSequentially('a2b');
+        assert.equal(await input.inputValue(),'A2B');
+        await input.press('Backspace');
+        assert.equal(await input.inputValue(),'A2');
+        await input.evaluate(el=>{
+          el.select();
+          const clipboard=new DataTransfer();
+          clipboard.setData('text','ab-23 cd');
+          el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:clipboard,bubbles:true,cancelable:true}));
+        });
+        await page.waitForFunction(() => document.querySelector('#guestCodeStatus')?.textContent==='Code incorrect.' ||
+          document.querySelector('#spontaneousAccessStatus')?.textContent==='Code incorrect.');
+      }
+      assert.deepEqual(submissions,[{action:'verify',pin:'AB23'},{code:'AB23CD'}]);
+      await page.close();
+    }
+    console.log('iPhone, Pixel, ordinateur et 320 px : Marseille, centrage, pied, tactile, saisie, collage et requête unique OK');
+  } finally {
+    await browser.close();
+  }
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -50,7 +50,7 @@ assert.equal(calls.length,0);
 const admin=await edge({action:'photographer'},{Authorization:'Bearer photographer'});
 assert.equal(admin.headers.get('Cache-Control'), 'no-store');
 const {pin}=await admin.json();
-assert.match(pin,/^[0-9]{4}$/);
+assert.match(pin,/^[A-Z0-9]{4}$/);
 const adminViaProxy = await worker.fetch(make('https://worker.invalid/spontaneous-access',
   {action:'photographer'}, {'CF-Connecting-IP':'203.0.113.8',Authorization:'Bearer photographer'}),env);
 assert.equal(adminViaProxy.status,401);

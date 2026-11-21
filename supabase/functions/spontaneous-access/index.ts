@@ -88,8 +88,8 @@ Deno.serve(async (request) => {
     }
 
     if (body.action !== "verify" || Object.keys(body).length !== 2 ||
-        typeof body.pin !== "string" || !/^[0-9]{4}$/.test(body.pin)) {
-      return json({ error: "Saisissez exactement quatre chiffres" }, 400);
+        typeof body.pin !== "string" || !/^[A-Z0-9]{4}$/.test(body.pin)) {
+      return json({ error: "Saisissez exactement quatre caractères" }, 400);
     }
 
     const visitor = request.headers.get("X-Spontaneous-Visitor") ?? "";

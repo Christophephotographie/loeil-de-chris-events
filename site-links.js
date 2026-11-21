@@ -11,6 +11,8 @@
       !/^\/[A-Za-z0-9._]+\/?$/.test(url.pathname)) return;
   for (const link of document.querySelectorAll('.instagram-link')) {
     link.href = url.href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
     link.hidden = false;
   }
 })();

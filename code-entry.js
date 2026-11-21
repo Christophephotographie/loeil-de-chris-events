@@ -30,6 +30,7 @@
       });
     }
 
+    let completed = '';
     function onInput(event) {
       if (event.isComposing) return;
       const value = normalize(input.value).slice(0, length);
@@ -40,8 +41,14 @@
         input.setSelectionRange(start, end);
       }
       refresh();
+      if (value.length !== length) completed = '';
+      else if (value !== completed) {
+        completed = value;
+        input.dispatchEvent(new CustomEvent('code:complete'));
+      }
     }
 
+    input.addEventListener('code:reset', () => { completed = ''; });
     input.addEventListener('input', onInput);
     input.addEventListener('compositionend', onInput);
     input.addEventListener('change', onInput);

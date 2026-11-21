@@ -20,7 +20,7 @@ sed '/^create role /d' tests/v10-postgres-fixture.sql | pg -d upgrade
 for migration in supabase/migrations/*.sql; do
   pg -d fresh < "$migration"
   case "$migration" in
-    *20261120213744*|*20261120214702*) ;;
+    *20261120213744*|*20261120214702*|*20261121003716*) ;;
     *) pg -d upgrade < "$migration" ;;
   esac
 done
@@ -33,6 +33,7 @@ select paris_day,pin from spontaneous_private.daily_access;
 SQL
 pg -d upgrade < supabase/migrations/20261120213744_spontaneous_visitor_limits.sql
 pg -d upgrade < supabase/migrations/20261120214702_purge_spontaneous_visitor_limits.sql
+pg -d upgrade < supabase/migrations/20261121003716_v10_alphanumeric_codes.sql
 pg -d upgrade <<'SQL'
 do $$ begin
  assert exists(select from public.spontaneous_photos where filename='preserved.jpg');
@@ -55,6 +56,7 @@ begin
  assert spontaneous_daily_access(old_pin,visitor)->>'status' = 'invalid';
  next_pin := spontaneous_daily_access(null,null)->>'pin';
  assert next_pin <> old_pin;
+ assert next_pin ~ '^[A-HJ-NP-Z2-9]{4}$';
  assert spontaneous_daily_access(next_pin,visitor)->>'status' = 'valid';
 end $$;
 rollback;

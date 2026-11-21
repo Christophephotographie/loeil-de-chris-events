@@ -96,3 +96,25 @@ effacés à la sortie de ce parcours. Les tests Chromium couvrent les deux
 destinations d’Accueil, le retour natif et la marche avant, la conservation de
 la saisie, ainsi que la chaîne Invité → Événements → Retour → Photos spontanées
 → Accueil → Photographe. Le geste de retour Safari reste à vérifier sur iPhone.
+
+## Écrans de codes et menu photographe
+
+Le fond des deux écrans reprend le fichier `assets/marseille-vieux-port.jpg`.
+Les cases centrées restent des champs natifs alphanumériques. À la dernière
+case, un seul envoi est déclenché. Le serveur utilise un alphabet sans
+O, 0, I ni 1 pour les nouveaux codes. Un code du jour déjà émis reste valide
+jusqu’à minuit à Paris. Les codes numériques Événements restent acceptés.
+
+Le menu photographe authentifié sépare Photos spontanées, création d’un
+événement, événements en cours et événements terminés. Le QR permanent a
+sa propre rubrique. Sans backend Événements isolé, le ZIP indique que
+ces écrans restent à configurer. L’icône Instagram suit la configuration
+du compte et ouvre le profil dans un autre onglet.
+
+Les tests Chromium avec réponses simulées couvrent `tests/v10-code-layout.cjs`
+(profils iPhone, Pixel, ordinateur et 320 px), `tests/v10-pwa.cjs`,
+`tests/v10-chrome.cjs` et `tests/v10-events.cjs`. `tests/v10-recette.sh`
+exécute PostgreSQL local pour les migrations, les codes numériques
+historiques, la rotation, le blocage et la limite de 168 heures. Le clavier
+natif et le rendu Safari sur un iPhone réel ainsi que Supabase Auth, Storage
+et Edge hébergés restent à valider.

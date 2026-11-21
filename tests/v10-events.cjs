@@ -41,7 +41,7 @@ const state = {event:null,photos:[],uploads:0,expired:false};
         }
         return json(state.event?[state.event]:[]);
       }
-      if(path.endsWith('/rpc/v10_event_code'))return json('123456');
+      if(path.endsWith('/rpc/v10_event_code'))return json('AB2345');
       if(path.endsWith('/rest/v1/photos')){
         if(method==='POST'){
           state.photos.push(request.postDataJSON());
@@ -76,10 +76,11 @@ const state = {event:null,photos:[],uploads:0,expired:false};
     await page.goto(origin+'/?admin=1');
     await page.getByRole('heading',{name:'Menu photographe'}).waitFor();
     assert.equal(await page.locator('#eventWorkspace').isVisible(),false);
-    await page.getByRole('link',{name:'Créer et gérer les événements'}).click();
+    assert.equal(await page.locator('#qrSection').isVisible(),false);
+    await page.getByRole('link',{name:'Créer un événement',exact:true}).click();
     await page.locator('#eventName').fill('Recette');
     await page.locator('#startEvent').click();
-    await page.getByText('Code de l’événement · 123456',{exact:true}).waitFor();
+    await page.getByText('Code de l’événement · AB2345',{exact:true}).waitFor();
     const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=8;return c.toDataURL().split(',')[1];});
     await page.locator('#photos').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
     await page.getByText(/1 importée\(s\), 1 publiée/).waitFor();
@@ -92,10 +93,17 @@ const state = {event:null,photos:[],uploads:0,expired:false};
     await page.getByText(/Dernier événement terminé/).waitFor();
     assert.equal(await page.locator('#photos').isDisabled(),true);
     assert.equal(state.photos.length,1);
+    await page.locator('#adminBackNav a').click();
+    await page.getByRole('link',{name:'Événements terminés',exact:true}).click();
+    await page.locator('#finishedEvents button').first().waitFor();
+    assert.equal(await page.locator('#photos').isVisible(),false);
+    await page.locator('#adminBackNav a').click();
+    await page.getByRole('link',{name:'QR code invité',exact:true}).click();
+    await page.locator('#qrSection').waitFor();
 
     await page.goto(origin+'/#evenements');
     await page.locator('#guestCode').fill('123456');
-    await page.locator('#verifyGuestCode').click();
+
     await page.locator('#guestAccessDeadline').getByText(/Cette galerie est accessible jusqu/).waitFor();
     await page.locator('#explore').click();
     const download=page.getByRole('button',{name:'Télécharger',exact:true});
@@ -107,7 +115,7 @@ const state = {event:null,photos:[],uploads:0,expired:false};
     await page.locator('#guestGalleryStatus').filter({hasText:'La période d’accès à cette galerie est terminée.'}).waitFor();
     await page.goto(origin+'/#evenements');
     await page.locator('#guestCode').fill('123456');
-    await page.locator('#verifyGuestCode').click();
+
     await page.locator('#guestCodeStatus').filter({hasText:'La période d’accès à cette galerie est terminée.'}).waitFor();
     console.log('Chromium simulé : menu, création, import, confirmation, date limite, téléchargement et refus 410 OK');
   } finally {

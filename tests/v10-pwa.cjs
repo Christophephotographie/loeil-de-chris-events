@@ -47,7 +47,7 @@ const mockUser = {
         assert.deepEqual(route.request().postDataJSON(), { action:'photographer' });
         if (route.request().headers().authorization !== 'Bearer mock-access') return json({}, 401);
         authorizedRequests += 1;
-        return json({ pin:'0042', valid_for_ms:60000 });
+        return json({ pin:'AB42', valid_for_ms:60000 });
       }
       if (pathname.startsWith('/rest/v1/')) return json([]);
       return json({}, 404);
@@ -138,7 +138,7 @@ const mockUser = {
     await page.getByText('Code de connexion invalide ou expiré.').waitFor();
     await page.locator('#spontaneousEmailCode').fill('123456');
     await page.locator('#spontaneousVerifyEmail').click();
-    const code = page.getByText('Code du jour · 0042',{exact:true});
+    const code = page.getByText('Code du jour · AB42',{exact:true});
     await page.getByRole('heading',{name:'Menu photographe'}).waitFor();
     assert.equal(await page.locator('#spontaneousManage').isVisible(),false);
     await page.getByRole('link',{name:'Ajouter et gérer les photos'}).click();

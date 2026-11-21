@@ -72,6 +72,8 @@
 
   accessForm.onsubmit = async (event) => {
     event.preventDefault();
+    const button = accessForm.querySelector('button');
+    if (button.disabled || $('spontaneousGuest').hidden || !/^[A-Z0-9]{4}$/.test(pinInput.value)) return;
     if (!config?.accessUrl) {
       accessStatus.textContent = 'La vérification du code est indisponible.';
       return;
@@ -79,7 +81,6 @@
     const attempt = ++accessAttempt;
     const sentAt = performance.now();
     const sentWall = Date.now();
-    const button = accessForm.querySelector('button');
     button.disabled = true;
     const pin = pinInput.value;
     pinInput.value = '';
@@ -117,6 +118,7 @@
     }
   };
 
+  pinInput.addEventListener('code:complete', () => accessForm.requestSubmit());
   document.addEventListener('guest:viewchange', ({detail}) => {
     if (detail.previous === '#photos-spontanees') lockAccess();
   });
@@ -173,17 +175,12 @@
   const adminPanel = $('spontaneousAdmin');
   const adminStatus = $('spontaneousAdminStatus');
   const manage = $('spontaneousManage');
-  adminPanel.hidden = false;
-  if (!backend) {
-    adminStatus.textContent = 'Espace de validation à configurer.';
-    return;
-  }
 
   let photographer = null;
   let eventOwner = document.body.dataset.eventsOwner === 'true';
   function updateAdminVisibility() {
     const view = location.hash;
-    adminPanel.hidden = view === '#admin-evenements' ||
+    adminPanel.hidden = view.startsWith('#admin-evenement') || view === '#admin-qr' ||
       (view !== '#admin-photos' && (Boolean(photographer) || eventOwner));
   }
   document.addEventListener('events:auth', event => {
@@ -191,6 +188,11 @@
     updateAdminVisibility();
   });
   window.addEventListener('hashchange', updateAdminVisibility);
+  updateAdminVisibility();
+  if (!backend) {
+    adminStatus.textContent = 'Espace de validation à configurer.';
+    return;
+  }
   let signedIn = false;
   let busy = false;
   let adminLoad = 0;
@@ -415,7 +417,7 @@
     try {
       const { response, data } = await dailyAccess({ action: 'photographer' }, session.access_token);
       if (attempt !== codeRequest) return;
-      if (!response.ok || !Number.isFinite(data.valid_for_ms) || !/^[0-9]{4}$/.test(data.pin)) throw Error();
+      if (!response.ok || !Number.isFinite(data.valid_for_ms) || !/^[A-Z0-9]{4}$/.test(data.pin)) throw Error();
       const remaining = data.valid_for_ms - (performance.now() - sentAt);
       if (remaining > 0) dailyCode.textContent = 'Code du jour · ' + data.pin;
       codeRefresh = setTimeout(() => showDailyCode(session), Math.max(1000, remaining));

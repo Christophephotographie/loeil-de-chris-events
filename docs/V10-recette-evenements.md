@@ -80,3 +80,10 @@ jusqu’à configuration d’une URL confirmée. Les Photos spontanées restent
 limitées au parcours autorisé existant, la recherche et le téléchargement
 individuel demeurent désactivés tant qu’aucun mécanisme d’autorisation
 individuelle n’est validé.
+
+Les codes nouvellement générés par la migration
+`20261121003716_v10_alphanumeric_codes.sql` comptent six caractères sans O,
+0, I ni 1. Les codes numériques de six chiffres déjà enregistrés conservent
+leur valeur. Pour un projet isolé, appliquer cette migration avant de servir
+les Edge Functions mises à jour. Les codes du jour Photos spontanées suivent
+le même alphabet à la rotation de minuit, heure de Paris.

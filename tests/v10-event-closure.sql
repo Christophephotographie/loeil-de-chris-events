@@ -14,7 +14,7 @@ insert into public.photos(id,event_id,storage_path,optimized_path,status)
 values ('31000000-0000-4000-8000-000000000001','21000000-0000-4000-8000-000000000001','fixture.jpg',
  '11000000-0000-4000-8000-000000000001/21000000-0000-4000-8000-000000000001/31000000-0000-4000-8000-000000000001.jpg','published');
 do $$ begin
- assert public.v10_event_code('21000000-0000-4000-8000-000000000001') ~ '^[0-9]{6}$';
+ assert public.v10_event_code('21000000-0000-4000-8000-000000000001') ~ '^[A-HJ-NP-Z2-9]{6}$';
  assert (select status from public.events where name='Recette V10')='active';
 end $$;
 
@@ -50,6 +50,14 @@ begin
  credential:=(result->>'guest_token')::uuid;
  assert jsonb_array_length(public.v10_event_guest_gallery(credential,null,0)->'photos')=1;
  assert jsonb_array_length(public.v10_event_guest_gallery(credential,'31000000-0000-4000-8000-000000000002',0)->'photos')=0;
+end $$;
+reset role;
+-- Keep a legacy numeric code valid alongside the new alphanumeric generator.
+update spontaneous_private.event_codes set code='001234'
+ where event_id='21000000-0000-4000-8000-000000000001';
+set local role service_role;
+do $$ begin
+ assert (public.v10_event_guest_access('001234')->>'valid')::boolean;
 end $$;
 reset role;
 -- Age the fixture without invoking the irreversible closure transition.

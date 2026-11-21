@@ -102,6 +102,7 @@ def build(args):
 
     # Only this allowlist reaches Pages. Repository docs, SQL and secrets stay out.
     public_config = f"window.spontaneousConfig = {json.dumps(config)};\n"
+    public_config += f"window.loeilValidationEvents = {json.dumps(events_url != DISABLED_EVENTS)};\n"
     if args.instagram_url:
         instagram = urlsplit(args.instagram_url)
         if (instagram.scheme != "https" or instagram.netloc not in ("instagram.com", "www.instagram.com")
