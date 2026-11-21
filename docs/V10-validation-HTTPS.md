@@ -10,7 +10,8 @@ Le dépôt, le site et le projet Supabase sont ceux de la V10 de test.
 1. Vérifier dans Cloudflare que `loeil-de-chris-v10-test` est un projet Direct
    Upload. Si le projet utilise encore `main` comme branche de publication
    Cloudflare, le workflow la règle sur `v10-photos-spontanees` après avoir
-   vérifié le projet et son secret chiffré. Le workflow s’arrête sur un projet
+   vérifié le projet. La publication exige également le secret chiffré dans
+   l’environnement Production de ce projet de test. Le workflow s’arrête sur un projet
    relié à GitHub ou une autre branche de publication.
 2. Dans GitHub, créer l’environnement `v10-pages-test`, limiter ses déploiements
    à `v10-photos-spontanees` et renseigner ses secrets `CLOUDFLARE_ACCOUNT_ID` et

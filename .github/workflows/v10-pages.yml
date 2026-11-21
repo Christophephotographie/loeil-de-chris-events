@@ -61,15 +61,21 @@ jobs:
                   elif .result.production_branch == "main" then "main"
                   else "unexpected" end
                 ),
-                encrypted_production_ingress: (
-                  .result.deployment_configs.production.env_vars.SPONTANEOUS_INGRESS_KEY.type == "secret_text"
+                production_ingress: (
+                  .result.deployment_configs.production.env_vars.SPONTANEOUS_INGRESS_KEY |
+                  if .type == "secret_text" then "encrypted"
+                  elif . == null then "missing"
+                  else "not_encrypted" end
+                ),
+                encrypted_preview_ingress: (
+                  .result.deployment_configs.preview.env_vars.SPONTANEOUS_INGRESS_KEY.type == "secret_text"
                 )
               }'
           }
           check_project() {
             jq -e '.api_success and .project_matches and .subdomain_matches
-              and .direct_upload and .encrypted_production_ingress' >/dev/null <<<"$1" || {
-              echo "::error::The dedicated test project or its encrypted production ingress binding failed verification."
+              and .direct_upload' >/dev/null <<<"$1" || {
+              echo "::error::The dedicated Direct Upload test project failed verification."
               return 1
             }
           }
@@ -88,6 +94,10 @@ jobs:
           fi
           jq -e '.publication_branch == "v10"' >/dev/null <<<"$project_state" || {
             echo "::error::Cloudflare Pages is not configured to publish the V10 test branch."
+            exit 1
+          }
+          jq -e '.production_ingress == "encrypted"' >/dev/null <<<"$project_state" || {
+            echo "::error::Set SPONTANEOUS_INGRESS_KEY as an encrypted secret in the Production environment of the dedicated Pages test project."
             exit 1
           }
           npx --yes wrangler@4.166.0 pages deploy dist --project-name "$PROJECT" --branch "$BRANCH" --commit-hash "$GITHUB_SHA"
