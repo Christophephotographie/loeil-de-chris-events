@@ -92,7 +92,9 @@ const patchPhoto = body => rest('photos?id=eq.'+photo,{method:'PATCH',token:owne
   headers:{Prefer:'return=representation'},body}).then(r=>r.json());
 await object(optimized,{method:'PUT',token:owner.token,body:jpeg,status:[200,201]});
 await object(original,{method:'PUT',token:owner.token,body:jpeg,status:[400,403,404]});
-assert.equal((await patchPhoto({status:'published',published_at:new Date().toISOString()}))[0].status,'published');
+const published = (await patchPhoto({status:'published',published_at:new Date().toISOString(),published_version:'enhanced'}))[0];
+assert.equal(published.status,'published');
+assert.equal(published.published_version,'enhanced');
 await object(optimized,{method:'PUT',token:owner.token,body:jpeg,status:[400,403,404]});
 assert.deepEqual((await gallery(ticket).then(r=>r.json())).photos,[{id:photo}]);
 const download = await gallery(ticket,{photo_id:photo});
@@ -131,8 +133,8 @@ const spontaneous = await Promise.all([0, 25].map(async age => {
       ...(age ? {taken_at:new Date(Date.now()-age*3600000).toISOString()} : {})
     }}).then(r=>r.json());
   if (!age) assert.equal(imported[0].taken_at,imported[0].created_at);
-  const setStatus = (next,status=200) => rest(row,{method:'PATCH',token:owner.token,status,
-    headers:{Prefer:'return=representation'},body:{status:next}});
+  const setStatus = (next,status=200,extra={}) => rest(row,{method:'PATCH',token:owner.token,status,
+    headers:{Prefer:'return=representation'},body:{status:next,...extra}});
   await setStatus('draft',400);
   await object('spontaneous-originals/'+originalPath,{method:'POST',token:owner.token,body:jpeg,status:[200,201]});
   await object('spontaneous-downloads/'+derivativePath,{method:'POST',token:owner.token,body:jpeg,status:[200,201]});
@@ -140,7 +142,9 @@ const spontaneous = await Promise.all([0, 25].map(async age => {
   if (age < 24) {
     await object('spontaneous-downloads/'+derivativePath,{method:'PUT',token:owner.token,body:jpeg,status:[200,201]});
     await object('spontaneous-originals/'+originalPath,{method:'PUT',token:owner.token,body:jpeg,status:[400,403,404]});
-    assert.equal((await setStatus('published').then(r=>r.json()))[0].status,'published');
+    const published=(await setStatus('published',200,{published_version:'enhanced'}).then(r=>r.json()))[0];
+    assert.equal(published.status,'published');
+    assert.equal(published.published_version,'enhanced');
     await object('spontaneous-downloads/'+derivativePath,{method:'PUT',token:owner.token,body:jpeg,status:[400,403,404]});
     assert.equal((await setStatus('withdrawn').then(r=>r.json()))[0].status,'withdrawn');
     await setStatus('published',400);

@@ -189,8 +189,8 @@
     return result.data;
   }
 
-  async function changeState(id, from, to) {
-    requireSuccess(await backend.from(table).update({ status: to }).eq('id', id)
+  async function changeState(id, from, to, attributes={}) {
+    requireSuccess(await backend.from(table).update({ status: to, ...attributes }).eq('id', id)
       .eq('status', from).select('id').single());
   }
 
@@ -222,14 +222,11 @@
   const workspace=window.photoWorkspace;
   const selected=new Set(), versions=new Map();
   let photoRows=[];
-  const publishButton=$('publishInstantSelection'), withdrawButton=$('withdrawInstantSelection');
-  const selectDrafts=$('selectInstantDrafts');
+  const publishButton=$('publishInstantSelection');
   const photoGrid=workspace.grid($('spontaneousRows'),{selected,versions,changed:updateSelection});
   const editable=row=>row.status==='draft'&&Date.parse(row.taken_at)+86400000>Date.now();
   function updateSelection(){
-    selectDrafts.disabled=busy||!photoRows.some(editable);
     publishButton.disabled=busy||!photoRows.some(row=>selected.has(row.id)&&editable(row));
-    withdrawButton.disabled=busy||!photoRows.some(row=>selected.has(row.id)&&row.status==='published');
   }
   async function original(row){
     const data=requireSuccess(await backend.storage.from(originals).download(row.photographer_id+'/'+row.id));
@@ -241,23 +238,23 @@
     const expired=Date.parse(row.taken_at)+86400000<=Date.now();
     return {
       id:row.id,name:row.filename,status:expired&&row.status==='published'?'Expirée':statuses[row.status],
-      editable:editable(row),removable:row.status==='published',group:row.status,
+      editable:editable(row),published:row.status==='published',publishedVersion:row.published_version,group:row.status,
       thumbnail:['draft','published','withdrawn'].includes(row.status)
         ? async()=>requireSuccess(await backend.storage.from(downloads).download(key)) : null,
       original:()=>original(row),
       chosen:message=>{adminStatus.textContent=message;},
       action:row.status==='withdrawn'&&!expired?{label:'Remettre en brouillon',run:()=>{
         void runAdmin(async()=>{await changeState(row.id,'withdrawn','draft');return 'Photo remise en brouillon.';});
-      }}:null,
+      }}:row.status==='published'?{label:'Retirer',run:()=>publishSelection('withdrawn',row)}:null,
       deleteAction:{label:row.status==='deleting'?'Terminer la suppression':'Supprimer',run:()=>{
         if(!confirm('Supprimer définitivement cette photo et son original ?'))return;
         void runAdmin(async()=>{await removePhoto(row);versions.delete(row.id);return 'Photo supprimée.';});
       }}
     };
   }
-  function publishSelection(target){
+  function publishSelection(target,photo=null){
     if(busy||!photographer)return;
-    const rows=photoRows.filter(row=>selected.has(row.id)&&(target==='published'?editable(row):row.status==='published'));
+    const rows=target==='published'?photoRows.filter(row=>selected.has(row.id)&&editable(row)):[photo].filter(row=>row?.status==='published');
     const batch=rows.map(row=>({...row,name:row.filename}));
     if(!workspace.confirmBatch(batch,target,versions,adminStatus))return;
     const owner=photographer;
@@ -268,22 +265,15 @@
           const blob=version.blob||await workspace.jpeg(await original(row));
           requireSuccess(await backend.storage.from(downloads).update(owner+'/'+row.id+'.jpg',blob,{contentType:'image/jpeg'}));
         }
-        await changeState(row.id,row.status,target);
+        const attributes=target==='published'?{
+          published_version:version?(version.blob?'enhanced':'original'):row.published_version??null
+        }:{};
+        await changeState(row.id,row.status,target,attributes);
       },
       onSuccess:id=>{selected.delete(id);versions.delete(id);}
     }));
   }
-  selectDrafts.onclick=()=>{
-    const ids=photoRows.filter(editable).map(row=>row.id);
-    const alreadySelected=ids.every(id=>selected.has(id));
-    for(const id of ids){
-      if(alreadySelected)selected.delete(id);
-      else selected.add(id);
-    }
-    photoGrid.render(photoRows.map(photoCard));
-  };
   publishButton.onclick=()=>publishSelection('published');
-  withdrawButton.onclick=()=>publishSelection('withdrawn');
   updateSelection();
 
   async function loadAdmin() {
@@ -296,7 +286,7 @@
     try {
       const from = pageSize * adminPage;
       const rows = requireSuccess(await backend.from(table)
-        .select('id,photographer_id,filename,status,taken_at')
+        .select('id,photographer_id,filename,status,taken_at,published_version')
         .order('created_at', { ascending: false }).order('id').range(from, from + pageSize));
       if (attempt !== adminLoad) return;
       if (!rows.length && adminPage > 0) {

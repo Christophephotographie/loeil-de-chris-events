@@ -65,7 +65,7 @@ const mockUser = {
           return json(null,201);
         }
         if (route.request().method() === 'PATCH') {
-          importedPhoto.status=route.request().postDataJSON().status;
+          Object.assign(importedPhoto,route.request().postDataJSON());
           return json({id:importedPhoto.id});
         }
         return json(importedPhoto?[importedPhoto]:[]);
@@ -245,9 +245,19 @@ const mockUser = {
     page.once('dialog',dialog=>dialog.accept());
     await publish.click();
     await row.getByText('Publiée',{exact:true}).waitFor();
-    await row.getByRole('checkbox').check();
+    assert.equal(await row.getByRole('checkbox').count(),0);
     assert.ok(await publish.isDisabled());
-    assert.ok(await page.locator('#withdrawInstantSelection').isEnabled());
+    assert.equal(importedPhoto.published_version,'enhanced');
+    await row.getByRole('button',{name:'Agrandir recette.png'}).click();
+    await dialog.getByText('Version publiée',{exact:true}).waitFor();
+    await dialog.getByRole('img',{name:'Après',exact:true}).waitFor();
+    assert.equal(await dialog.getByRole('img',{name:'Avant',exact:true}).count(),0);
+    await dialog.getByRole('button',{name:'Comparer avec l’original'}).click();
+    await dialog.getByRole('img',{name:'Avant',exact:true}).waitFor();
+    await dialog.getByRole('button',{name:'Fermer',exact:true}).click();
+    page.once('dialog',d=>d.accept());
+    await row.getByRole('button',{name:'Retirer',exact:true}).click();
+    await row.getByText('Retirée',{exact:true}).waitFor();
 
     assert.equal(await pin.inputValue(),'');
     assert.ok(!page.url().includes('039581'));

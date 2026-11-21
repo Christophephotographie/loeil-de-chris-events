@@ -230,13 +230,22 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await page.locator('#publicationStatus').filter({hasText:'1 photo(s) publiée(s)'}).waitFor();
     assert.equal(manual.status,'published');
     assert.ok(Number.isFinite(Date.parse(manual.published_at)));
+    assert.equal(manual.published_version,'enhanced');
+    assert.equal(await manualCard.getByRole('checkbox').count(),0);
+    await manualCard.getByRole('button',{name:/^Agrandir/}).click();
+    await comparison.getByText('Version publiée',{exact:true}).waitFor();
+    await comparison.getByRole('img',{name:'Après',exact:true}).waitFor();
+    assert.equal(await comparison.getByRole('img',{name:'Avant',exact:true}).count(),0);
+    await comparison.getByRole('button',{name:'Comparer avec l’original'}).click();
+    await comparison.getByRole('img',{name:'Avant',exact:true}).waitFor();
+    await comparison.getByRole('button',{name:'Fermer',exact:true}).click();
+
     console.log('4. Photographe : publication confirmée et horodatée.');
     await expectPhoto();
     console.log('5. Invité : JPEG publié visible et décodable.');
 
-    await selectManual();
     page.once('dialog',dialog=>dialog.accept());
-    await page.locator('#withdrawSelected').click();
+    await manualCard.getByRole('button',{name:'Retirer',exact:true}).click();
     await page.locator('#publicationStatus').filter({hasText:'1 photo(s) retirée(s)'}).waitFor();
     assert.equal(manual.status,'withdrawn');
     console.log('6. Photographe : retrait confirmé.');
@@ -254,14 +263,20 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     assert.equal(state.photos.length,2);
     assert.equal(state.photos[1].status,'pending');
     await expectEmpty();
+    await manualCard.getByRole('button',{name:/^Agrandir/}).click();
+    await comparison.getByRole('button',{name:'✨ Sublimer avec IA'}).click();
+    await comparison.getByText('Après',{exact:true}).waitFor();
+    await comparison.getByRole('button',{name:'Conserver l’original',exact:true}).click();
     await selectManual();
     page.once('dialog',dialog=>dialog.accept());
     await page.locator('#publishSelected').click();
     await page.locator('#publicationStatus').filter({hasText:'1 photo(s) publiée(s)'}).waitFor();
     await expectPhoto();
-    await selectManual();
+    assert.equal(manual.published_version,'original');
     assert.ok(await page.locator('#publishSelected').isDisabled());
-    assert.ok(await page.locator('#withdrawSelected').isEnabled());
+    await manualCard.getByRole('button',{name:/^Agrandir/}).click();
+    await comparison.getByRole('img',{name:'Avant',exact:true}).waitFor();
+    await comparison.getByRole('button',{name:'Fermer',exact:true}).click();
     console.log('8. Les deux imports restent en brouillon. Une photo publiée ne peut pas être publiée à nouveau.');
     page.once('dialog',async dialog=>{assert.match(dialog.message(),/définitivement/);await dialog.dismiss();});
     await page.locator('#finishEvent').click();
@@ -285,7 +300,12 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await verifyModeChange();
 
     await openGallery();
-    const download=visitor.getByRole('button',{name:'Télécharger',exact:true});
+    await visitor.getByRole('button',{name:'Agrandir la photo',exact:true}).tap();
+    const guestPreview=visitor.locator('.photo-preview-dialog');
+    await guestPreview.getByRole('img').waitFor();
+    await guestPreview.getByRole('button',{name:'Fermer',exact:true}).click();
+    await visitor.getByRole('button',{name:'Agrandir la photo',exact:true}).click();
+    const download=guestPreview.getByRole('button',{name:'Télécharger',exact:true});
     await download.waitFor();
     const [file]=await Promise.all([visitor.waitForEvent('download'),download.click()]);
     assert.equal(file.suggestedFilename(),'loeil-de-chris.jpg');
@@ -293,6 +313,7 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await download.click();
     await visitor.locator('#guestGalleryStatus').filter({hasText:'La période d’accès à cette galerie est terminée.'}).waitFor();
     assert.equal(await visitor.locator('#guestGrid img').count(),0);
+    assert.equal(await guestPreview.isVisible(),false);
     assert.equal(await visitor.locator('#nextPage').isDisabled(),true);
     await visitor.goto(origin+'/');
     await visitor.goto(origin+'/#evenements');

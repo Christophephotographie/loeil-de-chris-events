@@ -78,7 +78,7 @@
 <section id="eventWorkspace" class="hidden"><h2 id="eventWorkspaceTitle">Gestion des événements</h2><nav id="eventTools" class="event-tools" aria-label="Outils événements"><a class="pwa-home-link" href="#admin-galerie">Mes photos</a><a id="eventQrLink" class="pwa-home-link" href="#admin-qr">QR code invité</a></nav><p class="note">Les nouveaux événements sont enregistrés dans Supabase. Les anciennes fiches locales peuvent être importées avec le bouton ci-dessous. Seules les photos publiées sont accessibles aux invités.</p><div id="eventState" role="status" aria-live="polite"></div><p id="photographerEventCode"></p>
 <div id="eventFinished" hidden><ul id="finishedEvents"></ul></div><p id="syncStatus" class="note">Connexion à Supabase en attente…</p><button id="importEvents" class="secondary hidden">Importer mes anciens événements locaux</button><div id="eventMode"><p id="eventNumber"></p><p id="eventAccess"></p></div><div id="eventCreate" hidden><button id="startEvent">Créer un événement</button><label for="eventCity">Ville</label><input id="eventCity" type="text" value="Marseille"><label for="eventName">Nom</label><input id="eventName" type="text" value="Mon événement"><label for="eventDate">Date</label><input id="eventDate" type="date"></div><div id="eventActive" hidden><button id="finishEvent" class="secondary">Terminer l’événement</button><h2>Importer les photos en brouillon</h2><p id="uploadDestination" class="note"></p><p>Dans Canon Camera Connect, enregistre d'abord les JPEG dans Photos sur ton iPhone.</p><form id="eventPhotoImport" class="photo-import">
 <label class="instant-file-picker" for="photos"><span>Choisir les photos</span><input id="photos" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple required></label>
-<button type="submit">Importer les photos en brouillon</button></form><div id="status" role="status" aria-live="polite">Aucune photo importée.</div><p class="note">Les nouvelles photos sont classées automatiquement. Les anciennes photos restent dans « Photos non classées » sans être déplacées. Seules les photos publiées sont accessibles aux invités.</p><label for="photoFilter">Afficher les photos</label><select id="photoFilter"><option value="all">Toutes les photos</option><option value="spontaneous">Photos spontanées</option><option value="legacy">Photos non classées (anciennes)</option></select><div class="photo-batch-controls" aria-label="Actions sur la sélection"><button id="selectAll" class="secondary">Sélectionner les brouillons</button><button id="publishSelected">Publier la sélection</button><button id="withdrawSelected" class="secondary">Retirer la sélection</button><p id="publicationStatus" role="status"></p></div><div id="manage" class="photo-grid"></div></div></section><section id="gallery" class="hidden"><p>Photos enregistrées dans ton stockage privé Supabase, visibles uniquement depuis ton compte photographe.</p><p id="galleryCategory"></p><h2 id="galleryTitle">Mon événement</h2><p id="galleryDate"></p><p id="empty">Aucune photo publiée pour le moment.</p><div id="galleryGrid" class="photo-grid"></div><button id="back" class="secondary">Retour au photographe</button></section><section id="spontaneousAdmin" hidden>
+<button type="submit">Importer les photos en brouillon</button></form><div id="status" role="status" aria-live="polite">Aucune photo importée.</div><p class="note">Les nouvelles photos sont classées automatiquement. Les anciennes photos restent dans « Photos non classées » sans être déplacées. Seules les photos publiées sont accessibles aux invités.</p><label for="photoFilter">Afficher les photos</label><select id="photoFilter"><option value="all">Toutes les photos</option><option value="spontaneous">Photos spontanées</option><option value="legacy">Photos non classées (anciennes)</option></select><div class="photo-batch-controls" aria-label="Actions sur la sélection"><button id="publishSelected">Publier la sélection</button><p id="publicationStatus" role="status"></p></div><div id="manage" class="photo-grid"></div></div></section><section id="gallery" class="hidden"><p>Photos enregistrées dans ton stockage privé Supabase, visibles uniquement depuis ton compte photographe.</p><p id="galleryCategory"></p><h2 id="galleryTitle">Mon événement</h2><p id="galleryDate"></p><p id="empty">Aucune photo publiée pour le moment.</p><div id="galleryGrid" class="photo-grid"></div><button id="back" class="secondary">Retour au photographe</button></section><section id="spontaneousAdmin" hidden>
   <h2>Photos instantanées</h2>
   <p id="spontaneousAdminStatus" role="status"></p>
   <p id="spontaneousDailyCode" role="status" hidden></p>
@@ -92,9 +92,9 @@
       <button type="submit">Importer les photos en brouillon</button>
     </form>
     <div class="photo-batch-controls" aria-label="Actions sur la sélection">
-      <button type="button" id="selectInstantDrafts" class="secondary">Sélectionner les brouillons</button>
+
       <button type="button" id="publishInstantSelection">Publier la sélection</button>
-      <button type="button" id="withdrawInstantSelection" class="secondary">Retirer la sélection</button>
+
     </div>
     <ul id="spontaneousRows" class="photo-grid"></ul>
     <button id="spontaneousPrev" type="button" class="secondary" disabled>Page précédente</button>
@@ -251,6 +251,7 @@ function expireGuestGallery(){
  $('guestGalleryStatus').textContent=message;
 }
 function clearGuestPhotos(){
+ window.photoWorkspace.closePreview();
  for(const url of guestBlobs)URL.revokeObjectURL(url);
  guestBlobs.clear();
  $('guestGrid').replaceChildren();
@@ -368,6 +369,11 @@ async function showGuestPage(page){
   if(version!==guestModeVersion)return;
   for(const photo of data.photos){
    const figure=document.createElement('figure'),preview=document.createElement('img'),download=document.createElement('button');
+   const open=document.createElement('button');
+   open.type='button';open.className='guest-photo-open';open.setAttribute('aria-label','Agrandir la photo');
+   open.disabled=true;
+   open.append(preview);
+   let previewBlob;
    preview.alt='Photo événement';
    download.textContent='Télécharger';
    const display=async()=>{
@@ -375,23 +381,30 @@ async function showGuestPage(page){
     if(version!==guestModeVersion||!figure.isConnected)return;
     const url=URL.createObjectURL(blob);
     guestBlobs.add(url);
+    previewBlob=blob;
     preview.src=url;
+    open.disabled=false;
    };
+   async function save(){
+    const blob=await (await requestGuestGallery({photo_id:photo.id},version)).blob();
+    if(version!==guestModeVersion)return;
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;
+    link.download='loeil-de-chris.jpg';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+   }
    download.onclick=async()=>{
     download.disabled=true;
-    try{
-     const blob=await (await requestGuestGallery({photo_id:photo.id},version)).blob();
-     if(version!==guestModeVersion)return;
-     const url=URL.createObjectURL(blob),link=document.createElement('a');
-     link.href=url;
-     link.download='loeil-de-chris.jpg';
-     link.click();
-     setTimeout(()=>URL.revokeObjectURL(url),1000);
-    }catch(error){
-     if(version===guestModeVersion)status.textContent=error.message;
-    }finally{download.disabled=false}
+    try{await save();}
+    catch(error){if(version===guestModeVersion)status.textContent=error.message;}
+    finally{download.disabled=false;}
    };
-   figure.append(preview,download);
+   open.onclick=()=>{
+    if(version!==guestModeVersion||!previewBlob)return;
+    window.photoWorkspace.lightbox({name:'Photo de l’événement',load:()=>previewBlob,download:save});
+   };
+   figure.append(open,download);
    $('guestGrid').append(figure);
    void display().catch(error=>{if(version===guestModeVersion&&figure.isConnected)status.textContent=error.message});
   }
@@ -448,22 +461,14 @@ const eligible=x=>x.record&&x.record.optimized_path===uid+'/'+x.record.event_id+
 function updateSelection(){
  const rows=selectedEventPhotos();
  const unavailable=publishing||importing||!validUser();
- $('selectAll').disabled=unavailable||!workingPhotos().some(x=>eligible(x)&&x.record.status==='pending');
  $('publishSelected').disabled=unavailable||!rows.some(x=>x.record.status==='pending');
- $('withdrawSelected').disabled=unavailable||!rows.some(x=>x.record.status==='published');
 }
 function selectedEventPhotos(){
  return workingPhotos().filter(x=>eligible(x)&&selected.has(x.record.id));
 }
-$('selectAll').onclick=()=>{
- const rows=workingPhotos().filter(x=>eligible(x)&&x.record.status==='pending');
- const all=rows.every(x=>selected.has(x.record.id));
- for(const x of rows){if(all)selected.delete(x.record.id);else selected.add(x.record.id);}
- render();
-};
-async function changePublication(target){
+async function changePublication(target,item=null){
  if(!validUser()||publishing||importing)return;
- const rows=selectedEventPhotos().filter(x=>target==='published'?x.record.status==='pending':x.record.status==='published');
+ const rows=target==='published'?selectedEventPhotos().filter(x=>x.record.status==='pending'):[item].filter(x=>eligible(x)&&x.record.status==='published');
  const versions=eventVersions,status=$('publicationStatus');
  const batch=rows.map(item=>({...item,id:item.record.id}));
  if(!workspace.confirmBatch(batch,target,versions,status))return;
@@ -478,7 +483,8 @@ async function changePublication(target){
      const result=await client.storage.from('event-photos-optimized').update(record.optimized_path,blob,{contentType:'image/jpeg'});
      if(result.error)throw result.error;
     }
-    const patch=target==='published'?{status:target,published_at:new Date().toISOString()}:{status:target};
+    const patch=target==='published'?{status:target,published_at:new Date().toISOString(),
+     published_version:version?(version.blob?'enhanced':'original'):record.published_version??null}:{status:target};
     const {error}=await client.from('photos').update(patch).eq('id',record.id).eq('event_id',record.event_id).eq('status',record.status).select('id').single();
     if(error)throw error;
    },
@@ -505,8 +511,11 @@ function eventCard(item, manage=false){
   thumbnail:()=>eventThumbnail(item),original:()=>eventOriginal(item),
   editable:manage&&eligible(item)&&record.status==='pending',
   group:manage?record?.status:null,
-  action:manage&&eligible(item)&&record.status==='withdrawn'?{label:'Remettre en brouillon',run:()=>restoreEventDraft(record)}:null,
-  removable:manage&&eligible(item)&&record.status==='published',
+  action:manage&&eligible(item)?(
+   record.status==='withdrawn'?{label:'Remettre en brouillon',run:()=>restoreEventDraft(record)}:
+   record.status==='published'?{label:'Retirer',run:()=>changePublication('withdrawn',item)}:null
+  ):null,
+  published:record?.status==='published'&&eligible(item),publishedVersion:record?.published_version,
   chosen:message=>{$('publicationStatus').textContent=message;}
  };
 }
@@ -527,7 +536,7 @@ async function eventOriginal(item){
  if(error)throw error;
  return new File([data],item.name,{type:data.type});
 }
-$('publishSelected').onclick=()=>changePublication('published');$('withdrawSelected').onclick=()=>changePublication('withdrawn');
+$('publishSelected').onclick=()=>changePublication('published');
 function render(){
  const ok=validUser(),shown=filteredPhotos();
  const eventViews=['#admin-evenement-creer','#admin-evenements','#admin-evenements-termines'];
@@ -581,7 +590,7 @@ async function loadPhotos(){
  }));
  if(version!==loadVersion)return;
  const records=[];let recordError=null;
- for(let offset=0;;offset+=500){const {data,error}=await client.from('photos').select('id,event_id,storage_path,optimized_path,status').order('id').range(offset,offset+499);if(error){recordError=error.message;break;}records.push(...data);if(data.length<500)break;}
+ for(let offset=0;;offset+=500){const {data,error}=await client.from('photos').select('id,event_id,storage_path,optimized_path,status,published_version').order('id').range(offset,offset+499);if(error){recordError=error.message;break;}records.push(...data);if(data.length<500)break;}
  if(version!==loadVersion||!validUser())return;
  const byPath=new Map(records.map(r=>[r.storage_path,r]));items=results.flatMap(x=>x.photos).map(x=>({...x,record:byPath.get(x.path)}));
  if(recordError)$('publicationStatus').textContent='Statuts incomplets : '+recordError;

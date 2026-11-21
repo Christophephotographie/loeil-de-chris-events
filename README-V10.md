@@ -84,3 +84,10 @@ Le JPEG de diffusion est enregistré séparément et l’original reste intact.
 La retouche n’envoie aucun fichier à un service externe. Le décodeur HEIC de
 secours est servi par le site, avec son [texte de licence](assets/vendor/heic-to-LICENSE.txt)
 et son [code source versionné](https://github.com/hoppergee/heic-to/tree/v1.4.2).
+
+L’aperçu d’une photo publiée ouvre le JPEG de diffusion. Les nouvelles
+publications mémorisent la version choisie. Les anciennes restent visibles
+avec l’indication « choix historique non renseigné ». Lorsque le JPEG publié
+est sublimé ou de provenance inconnue, il peut être comparé à l’original.
+Dans la galerie invitée Événements, la vignette ouvre la photo par clic ou
+toucher. Le téléchargement effectue toujours le contrôle d’accès habituel.

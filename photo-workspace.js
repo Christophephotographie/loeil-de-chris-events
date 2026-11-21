@@ -177,6 +177,98 @@
   function closePreview(){
     activeDialog?.close();
   }
+  function lightbox({name,load,label,caption,original,download}){
+    closePreview();
+    const dialog=document.createElement('dialog');
+    dialog.className='photo-preview-dialog';
+    dialog.innerHTML='<header><h2></h2><form method="dialog"><button>Fermer</button></form></header><div class="photo-compare"></div><footer><p role="status"></p></footer>';
+    const heading=dialog.querySelector('h2'), comparison=dialog.querySelector('.photo-compare');
+    const footer=dialog.querySelector('footer'), status=footer.querySelector('[role=status]');
+    heading.textContent=name;
+    const urls=[];
+    let shown, compare;
+    function show(blob,text,first=false){
+      const figure=document.createElement('figure'),image=new Image();
+      const url=URL.createObjectURL(blob);
+      urls.push(url);
+      image.src=url;image.alt=text||name;
+      if(text){
+        const legend=document.createElement('figcaption');
+        legend.textContent=text;figure.append(legend);
+      }
+      figure.append(image);
+      if(first)comparison.prepend(figure);else comparison.append(figure);
+      return figure;
+    }
+    function action(text,run){
+      const button=document.createElement('button');
+      button.type='button';button.textContent=text;button.onclick=run;
+      footer.append(button);
+      return button;
+    }
+    if(caption){
+      const tag=document.createElement('p');
+      tag.className='published-photo-label';tag.textContent=caption;
+      heading.after(tag);
+    }
+    if(original){
+      let before;
+      compare=action('Comparer avec l’original',async()=>{
+        if(before){
+          before.remove();before=null;
+          URL.revokeObjectURL(urls.pop());
+          compare.textContent='Comparer avec l’original';
+          return;
+        }
+        if(!shown)return;
+        compare.disabled=true;
+        try{
+          const source=await original();
+          const display=['heic','heif'].includes(format(source))?await jpeg(source,Infinity):source;
+          if(!dialog.open)return;
+          before=show(display,'Avant',true);
+          compare.textContent='Afficher la version publiée';
+          status.textContent='';
+        }catch(error){status.textContent=explain(error);}
+        finally{compare.disabled=false;}
+      });
+      compare.disabled=true;
+    }
+    if(download){
+      const button=action('Télécharger',async()=>{
+        button.disabled=true;
+        try{await download();}
+        catch(error){status.textContent=explain(error);}
+        finally{button.disabled=false;}
+      });
+    }
+    dialog.addEventListener('close',()=>{
+      for(const url of urls)URL.revokeObjectURL(url);
+      if(activeDialog===dialog)activeDialog=null;
+      dialog.remove();
+    },{once:true});
+    activeDialog=dialog;
+    document.body.append(dialog);
+    dialog.showModal();
+    status.textContent='Chargement de la photo…';
+    Promise.resolve().then(load).then(blob=>{
+      if(!dialog.open)return;
+      shown=show(blob,label);
+      status.textContent='';
+      if(compare)compare.disabled=false;
+    }).catch(error=>{if(dialog.open)status.textContent=explain(error);});
+  }
+
+  function publishedPreview(photo){
+    const version=photo.publishedVersion;
+    lightbox({
+      name:photo.name,load:photo.thumbnail,
+      label:version==='enhanced'?'Après':version==='original'?'Avant':'JPEG publié',
+      caption:version?'Version publiée':'Version publiée · choix historique non renseigné',
+      original:version==='original'?null:photo.original
+    });
+  }
+
   function preview(photo, versions){
     closePreview();
     const dialog=document.createElement('dialog');
@@ -295,7 +387,7 @@
     }
     function render(photos){
       clear();
-      const ids=new Set(photos.filter(photo=>photo.editable||photo.removable).map(photo=>photo.id));
+      const ids=new Set(photos.filter(photo=>photo.editable).map(photo=>photo.id));
       for(const id of selected)if(!ids.has(id))selected.delete(id);
       const grouped=photos.some(photo=>photo.group);
       if(grouped)photos=[...photos].sort((a,b)=>groupOrder.indexOf(a.group)-groupOrder.indexOf(b.group));
@@ -319,7 +411,7 @@
           open.type='button';open.className='photo-thumbnail';open.setAttribute('aria-label','Agrandir '+photo.name);
           image.alt='Aperçu de '+photo.name;
           open.append(image);item.append(open);
-          open.onclick=()=>preview({...photo,chosen:message=>{
+          open.onclick=()=>photo.published?publishedPreview(photo):preview({...photo,chosen:message=>{
           caption.textContent=photo.status+versionLabel(versions.get(photo.id));
           photo.chosen?.(message);
         }},versions);
@@ -334,7 +426,7 @@
           observer.observe(open);
         }
         item.append(title,caption);
-        if(photo.editable||photo.removable){
+        if(photo.editable){
           const label=document.createElement('label'), input=document.createElement('input');
           input.type='checkbox';input.checked=selected.has(photo.id);
           item.classList.toggle('photo-selected',input.checked);
@@ -344,7 +436,8 @@
             changed();
           };
           input.setAttribute('aria-label','Sélectionner '+photo.name);
-          label.append(input,' Sélectionner');
+          label.className='photo-selection';
+          label.append(input);
           item.append(label);
         }
         for(const action of [photo.action,photo.deleteAction].filter(Boolean)){
@@ -381,5 +474,5 @@
     }
     return confirm((target==='published'?'Publier ':'Retirer ')+rows.length+' photo(s) ?');
   }
-  window.photoWorkspace={format,mime,jpeg,validate,bindImport,explain,grid,closePreview,publishBatch,confirmBatch};
+  window.photoWorkspace={format,mime,jpeg,validate,bindImport,explain,grid,closePreview,lightbox,publishBatch,confirmBatch};
 })();

@@ -673,7 +673,7 @@ body.pwa-shell:not(.guest) main > section p {
 .photo-preview-dialog h2 {overflow-wrap:anywhere;}
 .photo-preview-dialog [hidden] {display:none;}
 .photo-compare {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;}
-.photo-compare figure {margin:0;min-width:0;}
+.photo-compare figure {margin:0;min-width:0;background:transparent;}
 .photo-compare figure:only-child,.photo-compare-single figure {grid-column:1/-1;}
 .photo-compare img {display:block;width:100%;height:min(53vh,34rem);object-fit:contain;}
 .photo-compare figcaption {margin:.25rem 0;font-weight:650;}
@@ -704,7 +704,7 @@ body.pwa-shell:not(.guest) main > section p {
 .photo-preview-dialog > footer {bottom:0;padding:.3rem 0 max(.4rem,env(safe-area-inset-bottom));}
 .photo-preview-dialog > footer p:empty {display:none;}
 .photo-preview-dialog button {margin:.2rem;min-height:44px;padding:.35rem .7rem;}
-.photo-compare img {height:auto;max-height:min(53dvh,34rem);}
+.photo-compare img {aspect-ratio:auto;height:auto;max-height:min(53dvh,34rem);}
 @media (max-width:480px) {.photo-compare img {max-height:min(42dvh,20rem);}}
 
 .photo-batch-controls {
@@ -717,3 +717,38 @@ body.pwa-shell:not(.guest) main > section p {
 .photo-batch-controls button {min-height:44px;margin:0;padding:.45rem .65rem;}
 .photo-batch-controls p {width:100%;margin:.25rem 0;}
 .photo-batch-controls p:empty {display:none;}
+
+.photo-grid > :is(li,figure),
+#guestGrid figure {
+  background:transparent;
+}
+.photo-grid .photo-thumbnail,
+#guestGrid .guest-photo-open {
+  background:transparent;
+  border:0;
+  border-radius:0;
+  touch-action:manipulation;
+}
+#guestGrid .guest-photo-open {
+  display:block;
+  width:100%;
+  margin:0;
+  padding:0;
+}
+#guestGrid {gap:.75rem;}
+.photo-grid .photo-selection {width:44px;margin:0;}
+.photo-grid .photo-selection:focus-within {outline:2px solid #e0b872;}
+.photo-preview-dialog .published-photo-label {
+  grid-column:1/-1;
+  margin:0;
+  color:#f7e5bd;
+  font-size:.85rem;
+}
+.photo-preview-dialog:has(.published-photo-label) > header {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+}
+.photo-preview-dialog:has(.published-photo-label) header form {
+  grid-column:2;
+  grid-row:1;
+}
