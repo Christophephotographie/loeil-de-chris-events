@@ -7,7 +7,12 @@ function networkAddress(value) {
   }
 
   if (!value.includes(":") || !/^[0-9a-f:.]+$/i.test(value)) return null;
-  const host = new URL("http://[" + value + "]/").hostname.slice(1, -1);
+  let host;
+  try {
+    host = new URL("http://[" + value + "]/").hostname.slice(1, -1);
+  } catch {
+    return null;
+  }
   const [head, tail] = host.split("::");
   const parts = head ? head.split(":") : [];
   if (tail !== undefined) {
@@ -32,6 +37,10 @@ const headers = {
   "Access-Control-Allow-Headers": "content-type",
   "Cache-Control": "no-store",
 };
+
+function unavailable(stage) {
+  return new Response(null, { status: 503, headers: { ...headers, "X-V10-Diagnostic": stage } });
+}
 
 async function settings(env) {
   if (!env.SPONTANEOUS_INGRESS_KEY || env.SPONTANEOUS_INGRESS_KEY.length < 32) throw Error();
@@ -70,14 +79,19 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (request.method !== "POST") return new Response(null, { status: 405, headers });
 
+    // Cloudflare sets this header at the trusted ingress. Never honor X-Forwarded-For.
+    const network = networkAddress(request.headers.get("CF-Connecting-IP") ?? "");
+    if (!network) return unavailable("network");
+    let target, key, fingerprint, timestamp, signature;
     try {
-      // Cloudflare sets this header at the trusted ingress. Never honor X-Forwarded-For.
-      const network = networkAddress(request.headers.get("CF-Connecting-IP") ?? "");
-      if (!network) return new Response(null, { status: 503, headers: { ...headers, "X-V10-Diagnostic": "network" } });
-      const { target, key } = await settings(env);
-      const fingerprint = await sign(key, "visitor-v1:" + network);
-      const timestamp = String(Math.floor(Date.now() / 1000));
-      const signature = await sign(key, "ingress-v1:" + timestamp + ":" + fingerprint);
+      ({ target, key } = await settings(env));
+      fingerprint = await sign(key, "visitor-v1:" + network);
+      timestamp = String(Math.floor(Date.now() / 1000));
+      signature = await sign(key, "ingress-v1:" + timestamp + ":" + fingerprint);
+    } catch {
+      return unavailable("configuration");
+    }
+    try {
       return await fetch(target, {
         method: "POST",
         headers: {
@@ -90,7 +104,7 @@ export default {
         redirect: "error",
       });
     } catch {
-      return new Response(null, { status: 503, headers: { ...headers, "X-V10-Diagnostic": "configuration-or-upstream" } });
+      return unavailable("upstream");
     }
   },
 };

@@ -111,7 +111,7 @@ jobs:
                test "$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS "$SITE/spontaneous-access")" = 204; then
               # O is excluded from issued daily codes, including legacy numeric codes.
               # A single check reaches the signed verification and database path.
-              status=$(curl -sS -o "$RUNNER_TEMP/v10-gateway.json" -w '%{http_code}' \
+              status=$(curl -sS --max-time 20 -D "$RUNNER_TEMP/v10-gateway.headers" -o "$RUNNER_TEMP/v10-gateway.json" -w '%{http_code}' \
                 -H 'Content-Type: application/json' --data '{"action":"verify","pin":"OOOO"}' \
                 "$SITE/spontaneous-access")
               if { test "$status" = 403 && jq -e '.error == "Code incorrect"' "$RUNNER_TEMP/v10-gateway.json" >/dev/null; } ||
@@ -119,7 +119,15 @@ jobs:
                 echo "Published V10 assets match the build and Supabase accepted the signed gateway request (HTTP $status)."
                 exit 0
               fi
-              echo "::error::The published gateway did not complete signed verification (HTTP $status)."
+              stage=$(sed -nE 's/^[Xx]-[Vv]10-[Dd]iagnostic: (configuration|network|upstream)\r?$/\1/p' "$RUNNER_TEMP/v10-gateway.headers")
+              if test -z "$stage" && test "$status" = 503; then
+                if jq -e '.error == "Vérification du code indisponible"' "$RUNNER_TEMP/v10-gateway.json" >/dev/null 2>&1; then
+                  stage="edge-signature"
+                elif jq -e '.error == "Service indisponible"' "$RUNNER_TEMP/v10-gateway.json" >/dev/null 2>&1; then
+                  stage="edge-service"
+                fi
+              fi
+              echo "::error::The published gateway did not complete signed verification (HTTP $status, stage: ${stage:-unknown})."
               exit 1
             fi
             sleep 5
