@@ -56,7 +56,7 @@ export default {
     const { target, key } = await settings(env);
     const timestamp = String(Math.floor(Date.now() / 1000));
     const signature = await sign(key, "purge-v1:" + timestamp);
-    const response = await fetch(target, {
+    const response = await fetch(target.href, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -91,8 +91,29 @@ export default {
     } catch {
       return unavailable("configuration");
     }
+    // Supabase accepts at most 128 bytes. Forward a fixed-length body so
+    // the upstream request does not depend on the incoming request stream.
+    const reader = request.body?.getReader();
+    const buffer = new Uint8Array(128);
+    let length = 0;
+    if (reader) {
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (length + value.length > buffer.length) {
+            void reader.cancel().catch(() => {});
+            return new Response(null, { status: 413, headers });
+          }
+          buffer.set(value, length);
+          length += value.length;
+        }
+      } catch {
+        return new Response(null, { status: 400, headers });
+      }
+    }
     try {
-      return await fetch(target, {
+      return await fetch(target.href, {
         method: "POST",
         headers: {
           "Content-Type": request.headers.get("Content-Type") ?? "",
@@ -100,7 +121,7 @@ export default {
           "X-Spontaneous-Timestamp": timestamp,
           "X-Spontaneous-Signature": signature,
         },
-        body: request.body,
+        body: buffer.subarray(0, length),
         redirect: "error",
       });
     } catch {
