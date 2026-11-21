@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { chromium, devices } = require('playwright-core');
 
 const origin = 'http://127.0.0.1:8766';
-const project = 'pvebijcqrecvqsfsmrep';
+const project = 'kfmznlbaahvmvncbdbco';
 const owner = '9dcf30f9-c055-4ff8-8ac6-3a1bdbb54de5';
 const expiry = new Date(Date.now() + 3600000).toISOString();
 const state = {event:null,photos:[],uploads:0,expired:false};
@@ -12,7 +12,7 @@ const state = {event:null,photos:[],uploads:0,expired:false};
   try {
     const context = await browser.newContext({...devices['iPhone 13'],acceptDownloads:true});
     await context.addInitScript(({project,owner})=>{
-      localStorage.setItem('sb-'+project+'-auth-token',JSON.stringify({
+      localStorage.setItem('loeil-spontaneous-auth',JSON.stringify({
         access_token:'test-access',refresh_token:'test-refresh',expires_at:Math.floor(Date.now()/1000)+3600,
         user:{id:owner,app_metadata:{spontaneous_photographer:true}}
       }));
@@ -21,7 +21,11 @@ const state = {event:null,photos:[],uploads:0,expired:false};
       contentType:'application/javascript',
       path:route.request().url().includes('supabase-js')?process.env.V10_SDK_JS:process.env.V10_QR_JS
     }));
-    // Every call to the legacy URL is intercepted before it can reach any server.
+    // Keep the browser test independent of the remote V10 project.
+    await context.route('**/spontaneous-config.js', route => route.fulfill({
+      contentType: 'application/javascript',
+      body: `window.spontaneousConfig = {url:'https://${project}.supabase.co',key:'public-test'};`
+    }));
     await context.route('https://'+project+'.supabase.co/**', async route => {
       const request=route.request(), endpoint=new URL(request.url()), path=endpoint.pathname, method=request.method();
       const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'};
@@ -85,6 +89,7 @@ const state = {event:null,photos:[],uploads:0,expired:false};
     await page.locator('#photos').setInputFiles({name:'fixture.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
     await page.getByText(/1 importée\(s\), 1 publiée/).waitFor();
     assert.equal(state.uploads,2);
+    assert.match(state.photos[0].storage_path,/\.png$/);
     page.once('dialog',async dialog=>{assert.match(dialog.message(),/définitivement/);await dialog.dismiss();});
     await page.locator('#finishEvent').click();
     assert.equal(state.event.status,'active');
@@ -97,6 +102,9 @@ const state = {event:null,photos:[],uploads:0,expired:false};
     await page.getByRole('link',{name:'Événements terminés',exact:true}).click();
     await page.locator('#finishedEvents button').first().waitFor();
     assert.equal(await page.locator('#photos').isVisible(),false);
+    await page.locator('#finishedEvents button').first().click();
+    await page.locator('#gallery').waitFor();
+    assert.equal(await page.locator('#photoFilter').inputValue(),state.event.id);
     await page.locator('#adminBackNav a').click();
     await page.getByRole('link',{name:'QR code invité',exact:true}).click();
     await page.locator('#qrSection').waitFor();

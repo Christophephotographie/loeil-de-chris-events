@@ -168,31 +168,20 @@
   if (!$('spontaneousAdmin') || !(location.pathname.replace(/\/$/, '') === '/photographe' ||
       new URLSearchParams(location.search).has('admin'))) return;
 
-  const backend = config && window.supabase.createClient(config.url, config.key, {
-    auth: { storageKey: 'loeil-spontaneous-auth', flowType: 'pkce' }
-  });
-
+  const backend = window.loeilPhotographerClient;
   const adminPanel = $('spontaneousAdmin');
   const adminStatus = $('spontaneousAdminStatus');
+  const authStatus = $('authStatus');
   const manage = $('spontaneousManage');
 
   let photographer = null;
-  let eventOwner = document.body.dataset.eventsOwner === 'true';
   function updateAdminVisibility() {
-    const view = location.hash;
-    adminPanel.hidden = view.startsWith('#admin-evenement') || view === '#admin-qr' ||
-      (view !== '#admin-photos' && (Boolean(photographer) || eventOwner));
+    adminPanel.hidden = !photographer || location.hash !== '#admin-photos';
   }
-  document.addEventListener('events:auth', event => {
-    eventOwner = event.detail.authorized;
-    updateAdminVisibility();
-  });
   window.addEventListener('hashchange', updateAdminVisibility);
   updateAdminVisibility();
-  if (!backend) {
-    adminStatus.textContent = 'Espace de validation à configurer.';
-    return;
-  }
+  if (!backend) return;
+
   let signedIn = false;
   let busy = false;
   let adminLoad = 0;
@@ -326,7 +315,7 @@
       email: $('spontaneousEmail').value.trim(),
       options: { emailRedirectTo: redirect.href, shouldCreateUser: false }
     });
-    adminStatus.textContent = error
+    authStatus.textContent = error
       ? 'Envoi de l’e-mail de connexion indisponible.'
       : 'Ouvrez le lien reçu ou saisissez le code e-mail dans cette application.';
   };
@@ -336,7 +325,7 @@
     const token = input.value.trim();
     if (!email.reportValidity()) return;
     if (!/^[0-9]{6,10}$/.test(token)) {
-      adminStatus.textContent = 'Saisissez le code de connexion reçu par e-mail.';
+      authStatus.textContent = 'Saisissez le code de connexion reçu par e-mail.';
       input.focus();
       return;
     }
@@ -345,9 +334,9 @@
     input.value = '';
     try {
       const { error } = await backend.auth.verifyOtp({ email: email.value.trim(), token, type: 'email' });
-      adminStatus.textContent = error ? 'Code de connexion invalide ou expiré.' : '';
+      authStatus.textContent = error ? 'Code de connexion invalide ou expiré.' : '';
     } catch {
-      adminStatus.textContent = 'Connexion indisponible.';
+      authStatus.textContent = 'Connexion indisponible.';
     } finally {
       button.disabled = false;
     }
@@ -355,7 +344,7 @@
   $('spontaneousLogout').onclick = async () => {
     hideDailyCode();
     const { error } = await backend.auth.signOut({ scope: 'local' });
-    adminStatus.textContent = error ? error.message : '';
+    authStatus.textContent = error ? error.message : '';
   };
 
   $('spontaneousImport').onsubmit = (event) => {
@@ -437,8 +426,8 @@
     }
     photographer = next;
     updateAdminVisibility();
-    document.dispatchEvent(new CustomEvent('spontaneous:auth', { detail: { authorized: Boolean(next) } }));
-    if (session && !photographer) adminStatus.textContent = 'Compte sans accès à cet espace.';
+    if (session && !photographer) authStatus.textContent = 'Compte sans accès à cet espace.';
+    else authStatus.textContent = '';
     signedIn = Boolean(session);
     setTimeout(() => {
       void showDailyCode(session);

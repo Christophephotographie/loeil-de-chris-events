@@ -514,3 +514,12 @@ body.guest-code-screen #guestHome {
   padding: .35rem .65rem;
   font-size: .86rem;
 }
+
+body.pwa-shell:not(.guest),
+body.guest:not(.guest-code-screen):has(#guestOptions:not([hidden]), #guestChoices:not([hidden]), #guestGallery:not([hidden])) {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background:
+    linear-gradient(#171411d6, #171411ed),
+    url("./assets/marseille-vieux-port.jpg") center 43% / cover no-repeat;
+}

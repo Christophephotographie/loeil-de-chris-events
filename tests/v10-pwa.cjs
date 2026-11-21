@@ -15,7 +15,6 @@ const mockUser = {
   });
   try {
     const context = await browser.newContext(devices['iPhone 13']);
-    await context.route('https://pvebijcqrecvqsfsmrep.supabase.co/**', (route) => route.abort());
     await context.route('https://cdn.jsdelivr.net/**', (route) => route.fulfill({
       contentType: 'application/javascript',
       path: route.request().url().includes('supabase-js') ? process.env.V10_SDK_JS : process.env.V10_QR_JS

@@ -50,7 +50,17 @@
   <p id="spontaneousAvailability">Recherche indisponible tant que la reconnaissance faciale n’est pas opérationnelle.</p>
   </div>
 </div>
-<div id="eventAccessForm" class="hidden"><label for="guestCode">Saisissez le code de l’événement à 6 caractères</label><input id="guestCode" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" autocorrect="off" data-code-entry pattern="[A-Z0-9]{6}" maxlength="6" autocomplete="one-time-code"><button id="verifyGuestCode">Vérifier le code</button><p id="guestCodeStatus" role="status" aria-live="polite"></p></div><div id="guestChoices" class="hidden"><h2 id="guestEventName"></h2><p id="guestAccessDeadline"></p><button id="explore" style="background:#294c63;color:white">Explorer la galerie</button><button id="selfie" disabled style="background:#365b48;color:white">Retrouver mes photos (à venir)</button></div><div id="guestGallery" class="hidden"><p id="galleryAccessDeadline"></p><p id="guestGalleryStatus" role="status"></p><div class="grid" id="guestGrid"></div><button id="prevPage">Précédent</button><button id="nextPage">Suivant</button></div><footer class="foot9">L’Œil de Chris © 2026 — Photographie <a class="instagram-link" aria-label="L’Œil de Chris sur Instagram" hidden><span aria-hidden="true"></span></a></footer></section><section id="adminLogin"><p><button type="button" onclick="window.location.href='/'">Accueil invité</button></p><h2>Connexion photographe</h2><input id="email" type="email" placeholder="Adresse e-mail" style="padding:12px;width:100%"><button id="login">Recevoir un lien de connexion</button><button id="logout">Déconnexion</button><p id="authStatus"></p></section><nav id="adminBackNav" class="admin-back" aria-label="Navigation photographe" hidden><a class="pwa-home-link" href="#">‹ Retour au menu</a></nav>
+<div id="eventAccessForm" class="hidden"><label for="guestCode">Saisissez le code de l’événement à 6 caractères</label><input id="guestCode" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" autocorrect="off" data-code-entry pattern="[A-Z0-9]{6}" maxlength="6" autocomplete="one-time-code"><button id="verifyGuestCode">Vérifier le code</button><p id="guestCodeStatus" role="status" aria-live="polite"></p></div><div id="guestChoices" class="hidden"><h2 id="guestEventName"></h2><p id="guestAccessDeadline"></p><button id="explore" style="background:#294c63;color:white">Explorer la galerie</button><button id="selfie" disabled style="background:#365b48;color:white">Retrouver mes photos (à venir)</button></div><div id="guestGallery" class="hidden"><p id="galleryAccessDeadline"></p><p id="guestGalleryStatus" role="status"></p><div class="grid" id="guestGrid"></div><button id="prevPage">Précédent</button><button id="nextPage">Suivant</button></div><footer class="foot9">L’Œil de Chris © 2026 — Photographie <a class="instagram-link" aria-label="L’Œil de Chris sur Instagram" hidden><span aria-hidden="true"></span></a></footer></section><section id="adminLogin" hidden><h2 id="loginTitle">Connexion photographe</h2>
+  <form id="spontaneousLogin" hidden>
+    <label for="spontaneousEmail">Adresse e-mail</label>
+    <input id="spontaneousEmail" type="email" autocomplete="email" required>
+    <button type="submit">Recevoir un e-mail de connexion</button>
+    <label for="spontaneousEmailCode">Code de connexion reçu par e-mail</label>
+    <input id="spontaneousEmailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
+    <button id="spontaneousVerifyEmail" type="button" class="secondary">Valider le code e-mail</button>
+  </form>
+  <button id="spontaneousLogout" type="button" class="secondary" hidden>Se déconnecter</button>
+<p id="authStatus" role="status"></p></section><nav id="adminBackNav" class="admin-back" aria-label="Navigation photographe" hidden><a class="pwa-home-link" href="#">‹ Retour au menu</a></nav>
 <section id="photographerMenu" hidden>
   <h2>Menu photographe</h2>
   <div class="photographer-options">
@@ -58,24 +68,16 @@
     <div><a class="pwa-home-link" href="#admin-evenement-creer">Créer un événement</a></div>
     <div><a class="pwa-home-link" href="#admin-evenements">Événements en cours</a></div>
     <div><a class="pwa-home-link" href="#admin-evenements-termines">Événements terminés</a></div>
+    <div><a class="pwa-home-link" href="#admin-galerie">Mes photos</a></div>
   </div>
   <p><a class="pwa-home-link" href="#admin-qr">QR code invité</a></p>
 </section>
-<p id="eventsUnavailable" role="status" hidden>Configurez le backend Événements isolé pour tester cet écran.</p>
-<div class="tabs" id="adminTabs"><button id="adminTab">Photographe</button><button id="galleryTab" class="secondary">Mes photos</button></div><section id="eventWorkspace" class="hidden"><h2 id="eventWorkspaceTitle">Gestion des événements</h2><p class="note">Les nouveaux événements sont enregistrés dans Supabase. Les anciennes fiches locales peuvent être importées avec le bouton ci-dessous. Seules les photos publiées sont accessibles aux invités.</p><div id="eventState" role="status" aria-live="polite"></div><p id="photographerEventCode"></p>
+
+<section id="eventWorkspace" class="hidden"><h2 id="eventWorkspaceTitle">Gestion des événements</h2><p class="note">Les nouveaux événements sont enregistrés dans Supabase. Les anciennes fiches locales peuvent être importées avec le bouton ci-dessous. Seules les photos publiées sont accessibles aux invités.</p><div id="eventState" role="status" aria-live="polite"></div><p id="photographerEventCode"></p>
 <div id="eventFinished" hidden><ul id="finishedEvents"></ul></div><p id="syncStatus" class="note">Connexion à Supabase en attente…</p><button id="importEvents" class="secondary hidden">Importer mes anciens événements locaux</button><div id="eventMode"><p id="eventNumber"></p><p id="eventAccess"></p><label for="mode">Publication</label><select id="mode"><option value="auto">Automatique</option><option value="manual">Manuelle</option></select></div><div id="eventCreate" hidden><button id="startEvent">Créer un événement</button><label for="eventCity">Ville</label><input id="eventCity" type="text" value="Marseille"><label for="eventName">Nom</label><input id="eventName" type="text" value="Mon événement"><label for="eventDate">Date</label><input id="eventDate" type="date"></div><div id="eventActive" hidden><button id="finishEvent" class="secondary">Terminer l’événement</button><h2>Importer les photos</h2><p id="uploadDestination" class="note"></p><p>Dans Canon Camera Connect, enregistre d'abord les JPEG dans Photos sur ton iPhone.</p><label class="pick">Choisir des photos sur l’iPhone<input id="photos" type="file" accept="image/*,.jpg,.jpeg,.heic,.heif,.png" multiple></label><div id="status" role="status" aria-live="polite">Aucune photo importée.</div><p class="note">Les nouvelles photos sont classées automatiquement. Les anciennes photos restent dans « Photos non classées » sans être déplacées. Seules les photos publiées sont accessibles aux invités.</p><label for="photoFilter">Afficher les photos</label><select id="photoFilter"><option value="all">Toutes les photos</option><option value="spontaneous">Photos spontanées</option><option value="legacy">Photos non classées (anciennes)</option></select><p id="publicationStatus" role="status"></p><button id="selectAll" class="secondary">Tout sélectionner</button><button id="publishSelected">Publier la sélection</button><button id="withdrawSelected" class="secondary">Retirer de la galerie</button><div id="manage" class="grid"></div></div></section><section id="gallery" class="hidden"><p>Photos enregistrées dans ton stockage privé Supabase, visibles uniquement depuis ton compte photographe.</p><p id="galleryCategory"></p><h2 id="galleryTitle">Mon événement</h2><p id="galleryDate"></p><p id="empty">Aucune photo publiée pour le moment.</p><div id="galleryGrid" class="grid"></div><button id="back" class="secondary">Retour au photographe</button></section><section id="spontaneousAdmin" hidden>
   <h2>Photos spontanées</h2>
   <p id="spontaneousAdminStatus" role="status"></p>
   <p id="spontaneousDailyCode" role="status" hidden></p>
-  <form id="spontaneousLogin" hidden>
-    <label for="spontaneousEmail">E-mail de l’espace Photos spontanées</label>
-    <input id="spontaneousEmail" type="email" autocomplete="email" required>
-    <button type="submit">Recevoir un e-mail de connexion</button>
-    <label for="spontaneousEmailCode">Code de connexion reçu par e-mail</label>
-    <input id="spontaneousEmailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
-    <button id="spontaneousVerifyEmail" type="button" class="secondary">Valider le code e-mail</button>
-  </form>
-  <button id="spontaneousLogout" type="button" class="secondary" hidden>Se déconnecter de Photos spontanées</button>
   <fieldset id="spontaneousManage" hidden>
     <legend>Gestion des photos spontanées</legend>
     <form id="spontaneousImport">
@@ -92,17 +94,24 @@
   </fieldset>
 </section>
 <section id="qrSection" class="hidden"><h2>QR code invité</h2><p>Ce QR code ouvre la page d’accueil commune.</p><div id="qr" style="background:white;padding:12px;width:max-content;max-width:100%;border-radius:10px"></div><p><a id="guestLink" target="_blank" rel="noopener">Ouvrir la page invitée</a></p><p class="note">Les galeries événement sont accessibles par code. Seules les photos publiées sont accessibles aux invités.</p></section></main><div id="viewer"><button id="close">Fermer ✕</button><img id="large" alt="Photo agrandie"></div>
+<script src="./spontaneous-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script>
 (async()=>{
-const $=id=>document.getElementById(id),client=supabase.createClient('https://pvebijcqrecvqsfsmrep.supabase.co','sb_publishable_onljbSMgLIdgeeD3fdl14Q_xoL_4hmo');
-const uid='9dcf30f9-c055-4ff8-8ac6-3a1bdbb54de5',bucket='event-photos';let session=null,items=[],loadVersion=0;
+const $=id=>document.getElementById(id), config=window.spontaneousConfig;
+const adminView=location.pathname.replace(/\/$/,'')==='/photographe'||new URLSearchParams(location.search).has('admin');
+const client=adminView&&config&&window.supabase?.createClient(config.url,config.key,{
+ auth:{storageKey:'loeil-spontaneous-auth',flowType:'pkce'}
+});
+window.loeilPhotographerClient=client;
+const bucket='event-photos';
+let uid=null,items=[],loadVersion=0,eventLoadVersion=0;
 const eventStoreKey='loeil-de-chris-event-drafts-v7';
 let localRecords=[];
 try {localRecords=JSON.parse(localStorage.getItem(eventStoreKey)||'[]');if(!Array.isArray(localRecords))localRecords=[]}catch(e){localRecords=[]}
 let importing=false;
 let eventRecords=[],activeEventId=null,eventsReady=false,busy=false;
-const validUser=()=>session?.user?.id===uid;
+const validUser=()=>Boolean(uid);
 const asLocal=r=>({id:r.id,city:r.city,date:r.event_date,number:r.event_number,name:r.name,mode:r.publication_mode==='manual'?'manual':'auto',status:r.status,startedAt:r.started_at,endedAt:r.finished_at,accessExpiresAt:r.access_expires_at});
 const asRemote=r=>({id:r.id,photographer_id:uid,city:r.city,event_date:r.date,event_number:r.number,name:r.name||'Mon événement',publication_mode:r.mode==='manual'?'manual':'automatic',status:r.status,started_at:r.startedAt,finished_at:r.endedAt,access_expires_at:r.endedAt?new Date(new Date(r.endedAt).getTime()+7*86400000).toISOString():null});
 function showEvent(){
@@ -124,16 +133,17 @@ function showEvent(){
  $('finishedEvents').replaceChildren(...eventRecords.filter(e=>e.status==='finished').map(event=>{
   const row=document.createElement('li'),button=document.createElement('button');
   button.type='button';button.textContent=event.name+' — '+event.date;
-  button.onclick=()=>{$('photoFilter').value=event.id;selectedTab='gallery';render();};
+  button.onclick=()=>{$('photoFilter').value=event.id;location.hash='#admin-galerie';};
   row.append(button);return row;
  }));
 }
 async function refreshEvents(){
+ const version=++eventLoadVersion;
  eventsReady=false;showEvent();
  $('photographerEventCode').textContent='';
  if(!validUser()){eventRecords=[];activeEventId=null;$('syncStatus').textContent='Connecte-toi pour synchroniser les événements.';showEvent();return}
  const {data,error}=await client.from('events').select('*').eq('photographer_id',uid).order('started_at',{ascending:true});
- if(!validUser())return;
+ if(version!==eventLoadVersion||!validUser())return;
  if(error){$('syncStatus').textContent='Erreur Supabase : '+error.message;showEvent();return}
  eventRecords=(data||[]).map(asLocal);
  activeEventId=eventRecords.find(e=>e.status==='active')?.id||null;
@@ -142,8 +152,8 @@ async function refreshEvents(){
  showEvent();
  if(activeEventId){
   const id=activeEventId;
-  const {data:code}=await client.rpc('v10_event_code',{target:id});
-  if(activeEventId===id&&validUser()&&code)$('photographerEventCode').textContent='Code de l’événement · '+code;
+  const {data:code,error}=await client.rpc('v10_event_code',{target:id});
+  if(version===eventLoadVersion&&activeEventId===id&&validUser())$('photographerEventCode').textContent=error?'Code de l’événement indisponible.':code?'Code de l’événement · '+code:'';
  }
 }
 $('mode').onchange=async()=>{
@@ -314,7 +324,7 @@ function initGuestNavigation(){
   renderGuestView(Boolean(location.hash));
 }
 async function requestGuestGallery(payload){
- const response=await fetch('https://pvebijcqrecvqsfsmrep.supabase.co/functions/v1/guest-gallery',{
+ const response=await fetch(new URL('/functions/v1/guest-gallery',config.url),{
   method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
   body:JSON.stringify({guest_token:guestToken,...payload})
  });
@@ -383,9 +393,10 @@ $('verifyGuestCode').onclick=async()=>{
  const button=$('verifyGuestCode'),status=$('guestCodeStatus'),code=$('guestCode').value.trim();
  if(button.disabled||currentGuestView!=='#evenements')return;
  if(!/^[A-Z0-9]{6}$/.test(code)){status.textContent='Saisissez exactement 6 caractères.';return}
+ if(!config){status.textContent='Accès aux événements indisponible.';return}
  const version=guestModeVersion;button.disabled=true;status.textContent='Vérification en cours…';
  try{
-  const res=await fetch('https://pvebijcqrecvqsfsmrep.supabase.co/functions/v1/guest-access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+  const res=await fetch(new URL('/functions/v1/guest-access',config.url),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
   const result=await res.json();
   if(version!==guestModeVersion)return;
   if(res.ok&&result.valid&&result.event){guestToken=result.guest_token; guestExpiresAt=result.event.access_expires_at||null; $('guestEventName').textContent=result.event.event_name; openGuestView('#evenement')}
@@ -395,8 +406,7 @@ $('verifyGuestCode').onclick=async()=>{
 };
 $('guestCode').addEventListener('code:complete',()=>$('verifyGuestCode').click());
 $('guestCode').addEventListener('keydown',event=>{if(event.key==='Enter')$('verifyGuestCode').click();});
-const adminView=location.pathname.replace(/\/$/,'')==='/photographe'||new URLSearchParams(location.search).has('admin');
-if(!adminView){document.body.classList.add('guest');$('adminLogin').classList.add('hidden');$('adminTabs').classList.add('hidden');$('qrSection').classList.add('hidden');initGuestNavigation()}
+if(!adminView){document.body.classList.add('guest');$('qrSection').classList.add('hidden');initGuestNavigation()}
 else{$('guestHome').classList.add('hidden');$('pwaReturn').hidden=false}
 
 $('eventDate').value=new Date().toLocaleDateString('en-CA');updatePhotoFilters();showEvent();
@@ -410,7 +420,6 @@ function updatePhotoFilters(){
  sel.value=[...sel.options].some(o=>o.value===previous)?previous:'all';
 }
 function filteredPhotos(){const v=$('photoFilter').value;return v==='all'?items:items.filter(i=>i.category===v)}
-let selectedTab="photographer",spontaneousOwner=false;
 let selected=new Set(), publishing=false;
 const eligible=x=>x.record&&x.record.optimized_path===uid+'/'+x.record.event_id+'/'+x.record.id+'.jpg';
 function updateSelection(){const n=filteredPhotos().filter(x=>eligible(x)&&selected.has(x.record.id)).length;$('selectAll').disabled=publishing||importing||!validUser();$('publishSelected').disabled=publishing||importing||!n||!validUser();$('withdrawSelected').disabled=$('publishSelected').disabled;}
@@ -421,33 +430,30 @@ function render(){
  const ok=validUser(),shown=filteredPhotos();
  const eventViews=['#admin-evenement-creer','#admin-evenements','#admin-evenements-termines'];
  const eventScreen=eventViews.includes(location.hash);
- const eventBackend=window.loeilValidationEvents!==false;
+ const galleryScreen=location.hash==='#admin-galerie';
  const qrScreen=location.hash==='#admin-qr';
  const activeScreen=location.hash==='#admin-evenements';
  const createScreen=location.hash==='#admin-evenement-creer';
  const spontaneousScreen=location.hash==='#admin-photos';
- const authenticated=ok||spontaneousOwner;
- $('photographerMenu').hidden=!adminView||!authenticated||eventScreen||spontaneousScreen||qrScreen;
- $('adminBackNav').hidden=!adminView||!eventScreen&&!spontaneousScreen&&!qrScreen;
- $('adminLogin').classList.toggle('hidden',!adminView||spontaneousScreen||authenticated&&(!eventScreen||!eventBackend));
- $('qrSection').classList.toggle('hidden',!adminView||!authenticated||!qrScreen);
- $('eventsUnavailable').hidden=!adminView||!eventScreen||eventBackend;
- $('adminTabs').classList.add('hidden');
+ $('photographerMenu').hidden=!adminView||!ok||eventScreen||spontaneousScreen||qrScreen||galleryScreen;
+ $('adminBackNav').hidden=!adminView||!ok||!(eventScreen||spontaneousScreen||qrScreen||galleryScreen);
+ $('adminLogin').hidden=!adminView;
+ $('loginTitle').hidden=ok;
+ $('qrSection').classList.toggle('hidden',!adminView||!ok||!qrScreen);
  $('eventCreate').hidden=!createScreen;
  $('eventMode').hidden=!createScreen&&!activeScreen;
  $('eventActive').hidden=!activeScreen;
  $('eventFinished').hidden=createScreen||activeScreen;
  $('eventWorkspaceTitle').textContent=createScreen?'Créer un événement':activeScreen?'Événements en cours':'Événements terminés';
- $('eventWorkspace').classList.toggle('hidden',!ok||!adminView||!eventScreen||selectedTab==='gallery');
- $('gallery').classList.toggle('hidden',!ok||!adminView||!eventScreen||selectedTab!=='gallery');
- $('authStatus').textContent=ok?'Compte photographe connecté. — '+(selectedTab==='gallery'?'Mes photos':'Gestion des événements'):session?'Compte non autorisé.':'Connecte-toi pour envoyer des photos.';
+ $('eventWorkspace').classList.toggle('hidden',!ok||!adminView||!eventScreen);
+ $('gallery').classList.toggle('hidden',!ok||!adminView||!galleryScreen);
  $('manage').replaceChildren(...shown.map(x=>card(x,true)));
  $('galleryGrid').replaceChildren(...shown.map(x=>card(x,false)));
  updateSelection();
  $('empty').style.display=shown.length?'none':'block';
  $('galleryTitle').textContent=$('photoFilter').selectedOptions[0]?.textContent||'Mes photos';
  $('galleryDate').textContent=shown.length+' photo(s) dans cette catégorie.';
- $('galleryCategory').textContent='Classement automatique ; seules les photos publiées sont accessibles aux invités.'; if(ok&&adminView&&eventScreen&&selectedTab==='photographer'){requestAnimationFrame(()=>{const el=$('eventWorkspace'); if(!el.getClientRects().length){$('authStatus').textContent='Compte photographe connecté — panneau masqué par le navigateur ou une règle CSS.';}});}
+ $('galleryCategory').textContent='Classement automatique ; seules les photos publiées sont accessibles aux invités.';
 }
 function card(x,manage=false){const f=document.createElement('figure'),im=document.createElement('img');im.src=x.url;im.alt=x.name;f.append(im);const c=document.createElement('figcaption');c.textContent=x.name+' — '+x.label;f.append(c);const status=document.createElement('p');status.textContent=x.record?({pending:'En attente',published:'Publiée',withdrawn:'Retirée'}[x.record.status]||x.record.status)+(eligible(x)?'':' — fichier optimisé indisponible'):'Non enregistrée dans la galerie';f.append(status);if(manage&&eligible(x)){const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.style.width='auto';check.checked=selected.has(x.record.id);check.disabled=publishing;check.onchange=()=>{if(check.checked)selected.add(x.record.id);else selected.delete(x.record.id);updateSelection();};label.append(check,document.createTextNode(' Sélectionner'));f.append(label);}return f}
 async function loadPhotos(){
@@ -462,7 +468,7 @@ async function loadPhotos(){
  const results=await Promise.all(folders.map(async folder=>{
    const {data,error}=await client.storage.from(bucket).list(folder.path,{limit:1000,sortBy:{column:'name',order:'desc'}});
    if(error)return {error:error.message,photos:[]};
-   const files=(data||[]).filter(f=>/\.jpe?g$/i.test(f.name||''));
+   const files=(data||[]).filter(f=>/\.(?:jpe?g|png|webp)$/i.test(f.name||''));
    const photos=await Promise.all(files.map(async f=>{
      const path=folder.path+'/'+f.name;
      const {data:signed,error:e}=await client.storage.from(bucket).createSignedUrl(path,3600);
@@ -481,18 +487,13 @@ async function loadPhotos(){
  render();
 }
 $('photoFilter').onchange=()=>{selected.clear();render()};
-$('login').onclick=async()=>{const email=$('email').value.trim();if(!email)return;const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+'/?admin=1'}});$('authStatus').textContent=error?error.message:'Ouvre le lien reçu par e-mail sur cet appareil.'};
-$('logout').onclick=async()=>{await client.auth.signOut();session=null;items=[];await refreshEvents();render()};
-$('adminTab').onclick=()=>{selectedTab='photographer';render()};
-$('galleryTab').onclick=()=>{selectedTab='gallery';render();loadPhotos()};
-$('back').onclick=()=>{selectedTab='photographer';render()};
+$('back').onclick=()=>{location.hash='#admin-evenements';};
 $('eventName').oninput=render;$('eventDate').onchange=()=>{render();showEvent()};
 $('close').onclick=()=>{$('viewer').style.display='none'};
 async function jpeg(file,max=3000){return new Promise((resolve,reject)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{URL.revokeObjectURL(u);b?resolve(b):reject(Error('Conversion impossible'))},'image/jpeg',.85)};im.onerror=()=>{URL.revokeObjectURL(u);reject(Error('Image illisible'))};im.src=u})}
-async function registerEventPhoto(active,path,file){
+async function registerEventPhoto(active,path,blob){
  const id=crypto.randomUUID(), optimized=uid+'/'+active.id+'/'+id+'.jpg';
  const {error:rowError}=await client.from('photos').insert({id,event_id:active.id,storage_path:path,status:'pending'});if(rowError)throw rowError;
- const blob=await jpeg(file,2400);
  const {error:uploadError}=await client.storage.from('event-photos-optimized').upload(optimized,blob,{contentType:'image/jpeg'});if(uploadError)throw uploadError;
  const patch={optimized_path:optimized};if(active.mode==='auto'){patch.status='published';patch.published_at=new Date().toISOString();}
  const {data,error}=await client.from('photos').update(patch).eq('id',id).select('id,status').single();if(error)throw error;return data.status;
@@ -500,21 +501,37 @@ async function registerEventPhoto(active,path,file){
 
 $('photos').onchange=async e=>{if(!validUser()||!eventsReady||importing)return;const files=Array.from(e.target.files||[]);if(!files.length)return;importing=true;showEvent();updateSelection();e.target.disabled=true;let n=0,p=0,errors=[];try{
  const active=eventRecords.find(e=>e.id===activeEventId);if(!active)throw Error('Événement actif introuvable');
- for(const file of files){try{if(!validUser())throw Error('Session expirée');$('status').textContent='Envoi : '+file.name;const blob=await jpeg(file);
- const prefix='uploads/'+uid+'/events/'+active.id;const path=prefix+'/'+crypto.randomUUID()+'.jpg';
- const {error}=await client.storage.from(bucket).upload(path,blob,{contentType:'image/jpeg'});if(error)throw error;n++;
- if(active){const state=await registerEventPhoto(active,path,file);if(state==='published')p++;}
+ for(const file of files){try{if(!validUser())throw Error('Session expirée');$('status').textContent='Envoi : '+file.name;const extension={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type];
+ if(!extension)throw Error('Format accepté : JPEG, PNG ou WebP');
+ const derivative=await jpeg(file,2400);
+ const prefix='uploads/'+uid+'/events/'+active.id;const path=prefix+'/'+crypto.randomUUID()+'.'+extension;
+ const {error}=await client.storage.from(bucket).upload(path,file,{contentType:file.type});if(error)throw error;n++;
+ const state=await registerEventPhoto(active,path,derivative);if(state==='published')p++;
  }catch(err){errors.push(file.name+' : '+err.message);}}
  await loadPhotos();$('status').textContent=n+' importée(s), '+p+' publiée(s). '+(active?.mode==='manual'?'Mode manuel : photos en attente. ':'')+errors.join(' | ');
  }catch(err){$('status').textContent='Erreur : '+err.message;}finally{importing=false;e.target.value='';showEvent();updateSelection();}};
-if(!adminView){$('gallery').classList.add('hidden');$('eventWorkspace').classList.add('hidden')}
+render();
 if(adminView){
- window.addEventListener('hashchange',()=>{selectedTab='photographer';render();});
- document.addEventListener('spontaneous:auth',event=>{spontaneousOwner=event.detail.authorized;render();});
+ window.addEventListener('hashchange',render);
+ if(!client){$('authStatus').textContent='Connexion photographe indisponible.';return;}
+ client.auth.onAuthStateChange((_,session)=>{
+  const user=session?.user;
+  const next=user?.app_metadata?.spontaneous_photographer===true?user.id:null;
+  if(uid===next)return;
+  uid=next;
+  ++eventLoadVersion;
+  ++loadVersion;
+  items=[];
+  eventRecords=[];
+  activeEventId=null;
+  eventsReady=false;
+  selected.clear();
+  showEvent();
+  render();
+  if(uid)setTimeout(()=>refreshEvents().then(loadPhotos).catch(error=>{
+   $('syncStatus').textContent='Erreur : '+error.message;
+  }),0);
+ });
 }
-const {data,error:sessionError}=await client.auth.getSession();session=data.session;
-function syncAdmin(){render();if(adminView){document.body.dataset.eventsOwner=String(validUser());document.dispatchEvent(new CustomEvent('events:auth',{detail:{authorized:validUser()}}));}if(adminView&&validUser())refreshEvents().then(loadPhotos).catch(e=>{$('syncStatus').textContent='Erreur : '+e.message});}
-client.auth.onAuthStateChange((_,s)=>{session=s;setTimeout(syncAdmin,0)});
-syncAdmin();if(sessionError&&adminView)$('authStatus').textContent=sessionError.message;
 })();
-</script><script src="./spontaneous-config.js" defer></script><script src="./code-entry.js" defer></script><script src="./spontaneous.js" defer></script><script src="./site-links.js" defer></script></body></html>
+</script><script src="./code-entry.js" defer></script><script src="./spontaneous.js" defer></script><script src="./site-links.js" defer></script></body></html>

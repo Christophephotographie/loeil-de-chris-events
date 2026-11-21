@@ -23,9 +23,7 @@ const { chromium, devices } = require('playwright-core');
         submissions.push(route.request().postDataJSON());
         return route.fulfill({status:403,json:{error:'Code incorrect.'},headers});
       };
-      await page.route('https://pvebijcqrecvqsfsmrep.supabase.co/**',route=>
-        route.request().url().endsWith('/guest-access')?respond(route):route.abort());
-      await page.route('https://validation.invalid/spontaneous-access', respond);
+      await page.route('https://validation.invalid/**', respond);
       for (const [hash,id,count] of [['#photos-spontanees','spontaneousPin',4],['#evenements','guestCode',6]]) {
         await page.goto('http://127.0.0.1:8766/'+hash);
         const input=page.locator('#'+id), entry=input.locator('..');
