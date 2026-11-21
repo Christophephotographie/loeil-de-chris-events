@@ -65,7 +65,7 @@ jobs:
                   .result.deployment_configs.production.env_vars.SPONTANEOUS_INGRESS_KEY |
                   if .type == "secret_text" then "encrypted"
                   elif . == null then "missing"
-                  else "not_encrypted" end
+                  else "unexpected_type:" + (.type // "absent" | tostring) end
                 ),
                 encrypted_preview_ingress: (
                   .result.deployment_configs.preview.env_vars.SPONTANEOUS_INGRESS_KEY.type == "secret_text"
