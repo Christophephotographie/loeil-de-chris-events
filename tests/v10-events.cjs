@@ -238,11 +238,23 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     assert.equal(await comparison.getByRole('img',{name:'Avant',exact:true}).count(),0);
     await comparison.getByRole('button',{name:'Comparer avec l’original'}).click();
     await comparison.getByRole('img',{name:'Avant',exact:true}).waitFor();
+    const pixels=async image=>image.evaluate(async photo=>{
+      await photo.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=1;
+      const context=canvas.getContext('2d');
+      context.drawImage(photo,0,0,1,1);
+      return [...context.getImageData(0,0,1,1).data];
+    });
+    const before=await pixels(comparison.getByRole('img',{name:'Avant',exact:true}));
+    const published=await pixels(comparison.getByRole('img',{name:'Après',exact:true}));
+    assert.notDeepEqual(before,published);
     await comparison.getByRole('button',{name:'Fermer',exact:true}).click();
 
-    console.log('4. Photographe : publication confirmée et horodatée.');
+    console.log('4. Photographe : version sublimée publiée et distincte de l’original.');
     await expectPhoto();
-    console.log('5. Invité : JPEG publié visible et décodable.');
+    assert.deepEqual(await pixels(visitor.locator('#guestGrid img')),published);
+    console.log('5. Invité : même version publiée que dans l’aperçu photographe.');
 
     page.once('dialog',dialog=>dialog.accept());
     await manualCard.getByRole('button',{name:'Retirer',exact:true}).click();
