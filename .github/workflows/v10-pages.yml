@@ -80,6 +80,7 @@ jobs:
             }
           }
 
+          # Diagnose the active V10 configuration before attempting publication.
           project_state=$(inspect_project)
           echo "Cloudflare Pages preflight: $project_state"
           check_project "$project_state"
