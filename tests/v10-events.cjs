@@ -152,6 +152,25 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     assert.equal(state.event.publication_mode,'manual');
     console.log('1. Photographe : événement créé en publication manuelle.');
 
+    const verifyModeChange = async () => {
+      await page.getByRole('link',{name:'Passer en mode invité',exact:true}).click();
+      await page.getByRole('link',{name:'Photographe',exact:true}).waitFor();
+      assert.equal(await page.getByRole('link',{name:'Invité',exact:true}).isVisible(),true);
+      assert.equal(state.revocations,1);
+      await page.goBack();
+      await page.locator('#photographerPin').waitFor();
+      assert.equal(await page.locator('#qrSection').isVisible(),false);
+    };
+    if (useWebKit) {
+      // WebKit's interception does not expose the full file-upload body.
+      // Keep the byte-level upload assertions in Chromium and the real Storage suite.
+      await page.getByRole('link',{name:'QR code invité',exact:true}).click();
+      await page.locator('#qrSection').waitFor();
+      await verifyModeChange();
+      console.log('WebKit, profil iPhone : création, QR, retour, passage invité et verrouillage après retour navigateur OK');
+      return;
+    }
+
     const jpeg=await page.evaluate(()=>{
       const canvas=document.createElement('canvas');
       canvas.width=canvas.height=16;
@@ -249,14 +268,7 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await page.getByRole('link',{name:'Événements en cours',exact:true}).click();
     await page.getByRole('link',{name:'QR code invité',exact:true}).click();
     await page.locator('#qrSection').waitFor();
-    await page.getByRole('link',{name:'Passer en mode invité',exact:true}).click();
-    await page.getByRole('link',{name:'Photographe',exact:true}).waitFor();
-    assert.equal(await page.getByRole('link',{name:'Invité',exact:true}).isVisible(),true);
-    assert.equal(state.revocations,1);
-    await page.goBack();
-    await page.locator('#photographerPin').waitFor();
-    assert.equal(await page.locator('#qrSection').isVisible(),false);
-
+    await verifyModeChange();
 
     await openGallery();
     const download=visitor.getByRole('button',{name:'Télécharger',exact:true});
