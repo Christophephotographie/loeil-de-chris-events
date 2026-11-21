@@ -175,13 +175,26 @@ const mockUser = {
     await code.waitFor();
     const importForm = page.locator('#spontaneousImport');
     assert.equal(await importForm.locator('input[type=datetime-local]').count(),0);
+    const pickerBox = await importForm.locator('.instant-file-picker').boundingBox();
+    const importBox = await importForm.getByRole('button',{name:'Importer en brouillon'}).boundingBox();
+    assert.equal(pickerBox.width,importBox.width);
+    assert.equal(pickerBox.height,importBox.height);
     const image = await page.evaluate(()=>document.createElement('canvas').toDataURL('image/png').split(',')[1]);
     await importForm.locator('input[type=file]').setInputFiles({
       name:'recette.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')
     });
+    assert.equal(await importForm.locator('#spontaneousFileLabel').textContent(),'1 fichier sélectionné');
     await importForm.getByRole('button',{name:'Importer en brouillon'}).click();
     await page.locator('#spontaneousAdminStatus').filter({hasText:'1 photo(s) importée(s) en brouillon.'}).waitFor();
     assert.equal(await page.locator('#spontaneousRows li p').textContent(),'recette.png · Brouillon');
+    const publish = page.getByRole('button',{name:'Valider et publier',exact:true});
+    page.once('dialog',dialog=>dialog.dismiss());
+    await publish.click();
+    assert.equal(importedPhoto.status,'draft');
+    page.once('dialog',dialog=>dialog.accept());
+    await publish.click();
+    await page.getByText('recette.png · Publiée',{exact:true}).waitFor();
+
     assert.equal(await pin.inputValue(),'');
     assert.ok(!page.url().includes('039581'));
     assert.ok(!(await page.evaluate(()=>JSON.stringify(localStorage))).includes('mock-access'));

@@ -82,8 +82,10 @@
   <fieldset id="spontaneousManage" hidden>
     <legend>Gestion des photos spontanées</legend>
     <form id="spontaneousImport">
-      <label for="spontaneousFiles">Photos JPEG, PNG ou WebP</label>
-      <input id="spontaneousFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
+      <label class="instant-file-picker" for="spontaneousFiles">
+        <span id="spontaneousFileLabel">Choisir les fichiers</span>
+        <input id="spontaneousFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
+      </label>
       <button type="submit">Importer en brouillon</button>
     </form>
     <ul id="spontaneousRows"></ul>

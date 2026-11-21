@@ -254,10 +254,13 @@
       entry.append(button, ' ');
     };
     if (!expired && ['draft', 'withdrawn'].includes(row.status)) {
-      addAction('Publier', () => runAdmin(async () => {
-        await changeState(row.id, row.status, 'published');
-        return 'Photo publiée.';
-      }));
+      addAction('Valider et publier', () => {
+        if (!confirm('Publier la photo « ' + row.filename + ' » ?')) return;
+        void runAdmin(async () => {
+          await changeState(row.id, row.status, 'published');
+          return 'Photo publiée.';
+        });
+      });
     }
     if (row.status === 'published') {
       addAction('Retirer', () => runAdmin(async () => {
@@ -302,9 +305,15 @@
 
   $('spontaneousPrev').onclick = () => { adminPage -= 1; void loadAdmin(); };
   $('spontaneousNext').onclick = () => { adminPage += 1; void loadAdmin(); };
+  const fileInput = $('spontaneousFiles');
+  function renderFileSelection() {
+    const count = fileInput.files.length;
+    $('spontaneousFileLabel').textContent = count === 0 ? 'Choisir les fichiers'
+      : count === 1 ? '1 fichier sélectionné' : count + ' fichiers sélectionnés';
+  }
+  fileInput.addEventListener('change', renderFileSelection);
   $('spontaneousImport').onsubmit = (event) => {
     event.preventDefault();
-    const fileInput = $('spontaneousFiles');
     const files = Array.from(fileInput.files);
     if (!files.length || files.length > maxFiles ||
         files.some((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > maxFileSize)) {
@@ -333,6 +342,7 @@
         }
       }
       fileInput.value = '';
+      renderFileSelection();
       adminPage = 0;
       return imported + ' photo(s) importée(s) en brouillon. ' +
         (failed.length ? 'Échecs : ' + failed.join(', ') + '. Supprimez les imports incomplets avant de réessayer.' : '');
