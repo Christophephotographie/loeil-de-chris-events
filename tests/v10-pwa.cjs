@@ -74,6 +74,7 @@ const mockUser = {
         assert.equal(route.request().headers().authorization,'Bearer mock-access');
         if (route.request().method() === 'GET') {
           assert.ok(pathname.includes('/spontaneous-downloads/')||pathname.includes('/spontaneous-originals/'));
+          assert.match(new URL(route.request().url()).searchParams.get('cacheNonce')||'',/^[0-9a-f-]{36}$/i);
           return route.fulfill({contentType:'image/png',body:previewBytes,headers});
         }
         return json({});

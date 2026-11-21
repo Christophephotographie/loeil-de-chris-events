@@ -114,7 +114,18 @@ const $=id=>document.getElementById(id), config=window.spontaneousConfig;
 const adminView=location.pathname.replace(/\/$/,'')==='/photographe'||new URLSearchParams(location.search).has('admin');
 let photographerToken=null;
 const client=adminView&&config&&window.supabase?.createClient(config.url,config.key,{
- accessToken:async()=>photographerToken
+ accessToken:async()=>photographerToken,
+ global:{fetch:(input,options)=>{
+  // A derivative may be replaced at the same private Storage path.
+  if(typeof input==='string'&&(!options?.method||options.method==='GET')){
+   const url=new URL(input);
+   if(url.pathname.startsWith('/storage/v1/object/')){
+    url.searchParams.set('cacheNonce',crypto.randomUUID());
+    return fetch(url.href,{...options,cache:'no-store'});
+   }
+  }
+  return fetch(input,options);
+ }}
 });
 window.loeilPhotographerClient=client;
 const bucket='event-photos';
@@ -480,7 +491,7 @@ async function changePublication(target,item=null){
     const record=item.record;
     if(target==='published'&&version){
      const blob=version.blob||await workspace.jpeg(await eventOriginal(item));
-     const result=await client.storage.from('event-photos-optimized').update(record.optimized_path,blob,{contentType:'image/jpeg'});
+     const result=await client.storage.from('event-photos-optimized').update(record.optimized_path,blob,{contentType:'image/jpeg',cacheControl:'0'});
      if(result.error)throw result.error;
     }
     const patch=target==='published'?{status:target,published_at:new Date().toISOString(),
@@ -605,7 +616,7 @@ $('close').onclick=()=>{$('viewer').style.display='none'};
 async function registerEventPhoto(active,path,blob){
  const id=crypto.randomUUID(), optimized=uid+'/'+active.id+'/'+id+'.jpg';
  const {error:rowError}=await client.from('photos').insert({id,event_id:active.id,storage_path:path,status:'pending'});if(rowError)throw rowError;
- const {error:uploadError}=await client.storage.from('event-photos-optimized').upload(optimized,blob,{contentType:'image/jpeg'});if(uploadError)throw uploadError;
+ const {error:uploadError}=await client.storage.from('event-photos-optimized').upload(optimized,blob,{contentType:'image/jpeg',cacheControl:'0'});if(uploadError)throw uploadError;
  const patch={optimized_path:optimized};
  const {data,error}=await client.from('photos').update(patch).eq('id',id).select('id,status').single();if(error)throw error;return data.status;
 }

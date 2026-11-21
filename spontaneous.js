@@ -263,7 +263,7 @@
       apply:async (row,version)=>{
         if(target==='published'&&version){
           const blob=version.blob||await workspace.jpeg(await original(row));
-          requireSuccess(await backend.storage.from(downloads).update(owner+'/'+row.id+'.jpg',blob,{contentType:'image/jpeg'}));
+          requireSuccess(await backend.storage.from(downloads).update(owner+'/'+row.id+'.jpg',blob,{contentType:'image/jpeg',cacheControl:'0'}));
         }
         const attributes=target==='published'?{
           published_version:version?(version.blob?'enhanced':'original'):row.published_version??null
@@ -318,7 +318,7 @@
           const derivative=await workspace.jpeg(file);
           requireSuccess(await backend.from(table).insert({id,photographer_id:owner,filename:file.name}));
           requireSuccess(await backend.storage.from(originals).upload(prefix,file,{contentType:workspace.mime(workspace.format(file))}));
-          requireSuccess(await backend.storage.from(downloads).upload(prefix+'.jpg',derivative,{contentType:'image/jpeg'}));
+          requireSuccess(await backend.storage.from(downloads).upload(prefix+'.jpg',derivative,{contentType:'image/jpeg',cacheControl:'0'}));
           await changeState(id,'staging','draft');
           imported++;
         }catch(error){failed.push(file.name+' : '+workspace.explain(error));}
