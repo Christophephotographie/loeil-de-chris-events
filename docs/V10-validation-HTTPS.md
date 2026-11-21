@@ -1,95 +1,54 @@
-# Validation HTTPS de la PWA iPhone
+# Validation HTTPS de la V10
 
-Proposition gratuite, sous réserve des quotas du compte : un **nouveau** projet
-Cloudflare Pages en Direct Upload, sans connexion au dépôt ni au site Netlify,
-et un projet Supabase de test distinct. Le projet Pages pourrait s’appeler
-`loeil-de-chris-v10-validation`. L’adresse réelle sera fournie par Cloudflare
-après publication. Aucun projet n’a été créé ni déployé pour cette préparation.
+Le workflow GitHub Actions `V10 Cloudflare Pages test` se déclenche sur
+`v10-photos-spontanees`. Il exécute la recette serveur, construit le dossier
+`dist`, déploie les fichiers publics et la fonction Pages, puis vérifie le site.
+Le dépôt, le site et le projet Supabase sont ceux de la V10 de test.
 
-## Préparer le ZIP
+## Raccorder le projet Pages existant
 
-Télécharger ou cloner la branche `v10-photos-spontanees`. Depuis sa racine, avec
-Python 3, créer un premier paquet pour tester l’installation et la navigation :
+1. Vérifier dans Cloudflare que `loeil-de-chris-v10-test` est un projet Direct
+   Upload. Sa branche de publication doit être `v10-photos-spontanees`. Si le
+   projet est relié à GitHub, examiner son intégration et adapter la procédure
+   avant de déployer.
+2. Dans GitHub, créer l’environnement `v10-pages-test`, limiter ses déploiements
+   à `v10-photos-spontanees` et renseigner ses secrets `CLOUDFLARE_ACCOUNT_ID` et
+   `CLOUDFLARE_API_TOKEN`. Restreindre le jeton au compte du projet de test
+   avec la permission Cloudflare Pages Edit.
+3. Renseigner le même secret aléatoire `SPONTANEOUS_INGRESS_KEY` dans les secrets
+   Edge Functions du projet Supabase `kfmznlbaahvmvncbdbco` et les variables
+   chiffrées de production du projet Pages de test. Utiliser au moins 32
+   caractères. La fonction Pages utilise ce secret pour signer les empreintes
+   réseau. Elle reçoit le code sur `/spontaneous-access`.
+4. Renseigner la variable GitHub `V10_INSTAGRAM_URL` avec l’URL officielle du
+   profil. Le build laisse le lien masqué tant que cette URL est absente.
+5. Exécuter le workflow sur `v10-photos-spontanees`. La vérification en fin de
+   workflow compare les fichiers publiés au build et vérifie la réponse de la
+   passerelle. Sur iPhone, ouvrir `/accueil.html` dans Safari et ajouter le site
+   à l’écran d’accueil pour la recette en mode installé.
 
-```sh
-python3 scripts/build-v10-validation.py loeil-v10-validation.zip
-```
+Pour inspecter les fichiers générés en local, exécuter
+`python3 scripts/build-v10-validation.py dist`. L’option `--instagram-url`
+ajoute une URL de profil à ce build. Le site utilise la clé publiable du projet
+de test et des fichiers statiques. La fonction Pages est assemblée depuis le
+dossier `functions` par Wrangler.
 
-Si ce nom existe déjà, choisir un nouveau fichier, par exemple
-`loeil-v10-validation-v2.zip`. Le générateur refuse d’écraser une archive.
-Pour mettre à jour le ZIP suivi dans le dépôt, générer sous un nouveau nom,
-le vérifier, puis remplacer `validation/loeil-v10-validation.zip`.
+## Préparer le compte photographe
 
-Le ZIP contient uniquement les fichiers publics de la PWA. Le générateur
-retire les références au Supabase de production, limite les connexions réseau
-aux hôtes configurés et refuse les clés secrètes. Sans Supabase de validation,
-l’espace photographe indique que la connexion reste à configurer. Le bouton
-Événements reste visible, avec un message indiquant que son service n’est pas
-raccordé à cette copie.
+1. Dans le projet Supabase de test, configurer l’URL du site Auth sur
+   `https://loeil-de-chris-v10-test.pages.dev` et autoriser la redirection
+   `https://loeil-de-chris-v10-test.pages.dev/index.html?admin=1` ainsi que
+   `https://loeil-de-chris-v10-test.pages.dev/?admin=1`. Vérifier la configuration
+   d’envoi des courriels et le modèle Magic Link. Inclure `{{ .Token }}` dans
+   le modèle si l’on souhaite proposer la saisie d’un code par e-mail.
+2. Depuis **Authentication → Users** du même projet, inviter l’adresse indiquée
+   dans la mission. Demander au destinataire d’accepter l’invitation et vérifier
+   qu’Auth indique une adresse confirmée.
+3. Attribuer `app_metadata.spontaneous_photographer = true` via l’API Auth Admin
+   ou une mise à jour SQL administrateur qui cible l’identifiant de l’utilisateur
+   vérifié et conserve les autres métadonnées. Puis ouvrir une nouvelle session
+   via `/photographe` pour charger les nouveaux droits.
 
-## Créer l’hôte HTTPS après accord
-
-1. Dans Cloudflare, ouvrir **Workers & Pages → Create → Pages → Direct Upload**
-   (ou **Drag and drop your files** selon l’interface).
-2. Créer un projet de validation distinct. Déposer le ZIP et publier ce projet
-   uniquement. Cloudflare fournit une URL HTTPS sous `pages.dev`. Cet hôte
-   peut être accessible publiquement, même si le paquet demande aux moteurs
-   de recherche de ne pas l’indexer. Utiliser uniquement des données de test.
-3. Ouvrir `https://<adresse-pages-de-validation>/accueil.html` dans Safari.
-   Choisir **Partager → Sur l’écran d’accueil → Ajouter**, avec **Ouvrir comme
-   app web** si Safari le propose. Ouvrir l’icône et vérifier **Photographe**
-   puis **Invité**. La racine de l’hôte de validation ouvre directement le
-   parcours invité. Le QR public existant continue d’ouvrir le site public.
-
-## Raccorder une véritable connexion photographe
-
-1. Avec un compte Supabase disposant d’un emplacement gratuit, créer un projet
-   **distinct de la production**. Copier uniquement son URL HTTPS et sa clé
-   `sb_publishable_…` dans la configuration publique. Ne jamais mettre la clé
-   serveur, le mot de passe de base ou les secrets du Worker dans le ZIP.
-2. Pour le compte de test, utiliser une adresse e-mail autorisée par le service
-   d’envoi du projet. Le SMTP Supabase intégré est réservé aux adresses des
-   membres de l’équipe du projet. Créer ce compte Auth et lui attribuer
-   `app_metadata.spontaneous_photographer = true` depuis un outil serveur
-   privilégié. Ne pas activer l’inscription publique. Dans Auth, configurer
-   le Site URL et la redirection exacte `https://<adresse-pages-de-validation>/?admin=1`.
-   Dans le modèle « Magic Link », inclure `{{ .Token }}` pour pouvoir saisir
-   le code e-mail directement dans la PWA.
-3. Appliquer les migrations et publier `spontaneous-access` et
-   `spontaneous-gallery` **sur ce projet isolé uniquement**. La première
-   autorise le compte photographe authentifié à lire le code du jour. La
-   seconde maintient la recherche désactivée. Voir la
-   [recette sécurité](V10-compte-rendu-securite.md) pour la configuration.
-4. Régénérer un nouveau ZIP avec les paramètres publics de ce projet, puis le
-   publier dans **le même projet Pages de validation** pour conserver l’URL.
-
-   ```sh
-   python3 scripts/build-v10-validation.py loeil-v10-validation-auth.zip \
-     --supabase-url 'https://<ref-isolee>.supabase.co' \
-     --supabase-key 'sb_publishable_<cle-du-projet-isole>'
-   ```
-
-5. Depuis l’icône, ouvrir **Photographe**, demander l’e-mail et saisir son code.
-   Vérifier l’affichage du code du jour, fermer puis rouvrir la PWA et se
-   déconnecter. Le code du jour doit disparaître après déconnexion.
-
-### Périmètre de la recette invitée
-
-Les menus, l’ouverture directe via QR et l’absence de compte invité se testent
-avec le premier ZIP. La validation du code visiteur Photos spontanées et la
-caméra nécessitent en plus la passerelle isolée décrite dans la recette
-sécurité. Ajouter alors `--access-url
-https://<passerelle-isolee>/spontaneous-access` à la commande de génération.
-La recherche reste désactivée.
-
-Pour tester un véritable code Événements à six chiffres, appliquer aussi la
-migration de clôture et publier les fonctions `guest-access` et `guest-gallery`
-sur le projet isolé, comme indiqué dans [la recette Événements](V10-recette-evenements.md).
-Ajouter ensemble `--events-url`, `--events-key` et `--events-owner` avec l’URL
-isolée, sa clé publiable et l’identifiant du photographe de test. Le backend
-public reste utilisé par la V9.1 et n’est jamais appelé par ce ZIP.
-
-Pour afficher l’icône Instagram, ajouter `--instagram-url` suivi de l’adresse
-HTTPS confirmée du profil. Sans cette valeur, l’icône reste masquée.
-
-Sources officielles : [Cloudflare Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) · [Envoi d’e-mails Supabase](https://supabase.com/docs/guides/auth/auth-smtp).
+Valider ensuite la création d’un événement et l’ouverture de sa galerie par
+code, la publication d’une photo, la clôture, la lecture des originaux par le
+photographe et le parcours Photos spontanées avec le code du jour.
