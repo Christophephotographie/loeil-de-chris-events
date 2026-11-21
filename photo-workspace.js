@@ -63,10 +63,10 @@
   }
   function bindImport(form, action) {
     const field=form.querySelector('input[type=file]'), label=form.querySelector('span');
-    const reset=()=>{field.value='';label.textContent='Choisir les fichiers';};
+    const reset=()=>{field.value='';label.textContent='Choisir les photos';};
     field.addEventListener('change',()=>{
       const count=field.files.length;
-      label.textContent=count ? count+' fichier(s) sélectionné(s)' : 'Choisir les fichiers';
+      label.textContent=count ? count+' photo(s) sélectionnée(s)' : 'Choisir les photos';
     });
     form.addEventListener('submit',async event=>{
       event.preventDefault();
@@ -181,7 +181,7 @@
     closePreview();
     const dialog=document.createElement('dialog');
     dialog.className='photo-preview-dialog';
-    dialog.innerHTML='<form method="dialog"><button>Fermer</button></form><h2></h2><div class="photo-compare"></div><p role="status"></p><button type="button" data-enhance>✨ Sublimer avec IA</button><button type="button" data-cancel hidden>Annuler le traitement</button><div class="photo-choices" hidden><button type="button" class="secondary" data-compare>Agrandir Après</button><button type="button" data-original>Conserver l’original</button><button type="button" data-use>Utiliser la version sublimée</button></div>';
+    dialog.innerHTML='<header><h2></h2><form method="dialog"><button>Fermer</button></form></header><div class="photo-compare"></div><footer><p role="status"></p><button type="button" data-enhance>✨ Sublimer avec IA</button><button type="button" data-cancel hidden>Annuler le traitement</button><div class="photo-choices" hidden><button type="button" class="secondary" data-compare>Agrandir Après</button><button type="button" data-original>Conserver l’original</button><button type="button" data-use>Utiliser la version sublimée</button></div></footer>';
     activeDialog=dialog;
     dialog.querySelector('h2').textContent=photo.name;
     const comparison=dialog.querySelector('.photo-compare'), status=dialog.querySelector('[role=status]');
@@ -224,7 +224,11 @@
       const display=['heic','heif'].includes(format(original))?await jpeg(original,Infinity):original;
       if(!dialog.open)return;
       show(display,'Avant');
-      status.textContent='';
+      const saved=versions.get(photo.id);
+      if(saved?.blob){
+        enhanced=saved.blob;show(enhanced,'Après');choices.hidden=false;
+      }
+      status.textContent=saved?.pending?'Choisissez la version à publier.':'';
       retouch.disabled=false;
     }).catch(error=>{status.textContent=explain(error);});
     retouch.onclick=async()=>{
@@ -245,7 +249,11 @@
       try {
         status.textContent='Analyse de la photo…';
         enhanced=await enhance(file,job.signal,value=>{status.textContent='Traitement local · '+value+' %';});
-        if(enhanced){show(enhanced,'Après');choices.hidden=false;}
+        if(enhanced){
+          versions.set(photo.id,{pending:true,blob:enhanced});
+          photo.chosen?.('Choisissez la version de '+photo.name+' avant publication.');
+          show(enhanced,'Après');choices.hidden=false;
+        }
         status.textContent=enhanced?'Choisissez la version à publier.':'Aucune amélioration significative proposée.';
       } catch(error) {
         status.textContent=job.signal.aborted?'Traitement annulé ou délai dépassé.':explain(error);
@@ -266,6 +274,10 @@
     };
   }
 
+  const versionLabel=version=>version?.pending?' · Version à choisir':version?.blob?' · Version sublimée':'';
+  const groupOrder=['draft','pending','published','withdrawn','staging','deleting'];
+  const groupTitles={draft:'Brouillons',pending:'Brouillons',published:'Photos publiées',withdrawn:'Photos retirées',staging:'Imports incomplets',deleting:'Suppressions à terminer'};
+
   function grid(root, {selected, versions, changed}) {
     const urls=new Set();
     const observer=new IntersectionObserver(entries=>{
@@ -285,18 +297,30 @@
       clear();
       const ids=new Set(photos.filter(photo=>photo.editable||photo.removable).map(photo=>photo.id));
       for(const id of selected)if(!ids.has(id))selected.delete(id);
+      const grouped=photos.some(photo=>photo.group);
+      if(grouped)photos=[...photos].sort((a,b)=>groupOrder.indexOf(a.group)-groupOrder.indexOf(b.group));
+      let group;
       for(const photo of photos){
+        if(photo.group&&photo.group!==group){
+          group=photo.group;
+          const heading=document.createElement(root.tagName==='UL'?'li':'div');
+          heading.className='photo-group-heading';
+          heading.setAttribute('role','heading');heading.setAttribute('aria-level','3');
+          heading.textContent=groupTitles[group];
+          root.append(heading);
+        }
         const item=document.createElement(root.tagName==='UL'?'li':'figure');
         const title=document.createElement('p'), caption=document.createElement('p');
-        title.textContent=photo.name;
-        caption.textContent=photo.status+(versions.get(photo.id)?.blob?' · Version sublimée':'');
+        title.textContent=title.title=photo.name;
+        title.className='photo-filename';
+        caption.textContent=photo.status+versionLabel(versions.get(photo.id));
         if(photo.thumbnail){
           const open=document.createElement('button'), image=new Image();
           open.type='button';open.className='photo-thumbnail';open.setAttribute('aria-label','Agrandir '+photo.name);
           image.alt='Aperçu de '+photo.name;
           open.append(image);item.append(open);
           open.onclick=()=>preview({...photo,chosen:message=>{
-          caption.textContent=photo.status+(versions.get(photo.id)?.blob?' · Version sublimée':'');
+          caption.textContent=photo.status+versionLabel(versions.get(photo.id));
           photo.chosen?.(message);
         }},versions);
           open.loadPhoto=async()=>{
@@ -319,13 +343,15 @@
             item.classList.toggle('photo-selected',input.checked);
             changed();
           };
+          input.setAttribute('aria-label','Sélectionner '+photo.name);
           label.append(input,' Sélectionner');
           item.append(label);
         }
-        if(photo.action){
+        for(const action of [photo.action,photo.deleteAction].filter(Boolean)){
           const button=document.createElement('button');
           button.type='button';button.className='secondary';
-          button.textContent=photo.action.label;button.onclick=photo.action.run;
+          button.textContent=action.label;button.onclick=action.run;
+          if(action===photo.deleteAction)button.classList.add('photo-delete');
           item.append(button);
         }
         root.append(item);
@@ -334,5 +360,26 @@
     }
     return {render,clear};
   }
-  window.photoWorkspace={format,mime,jpeg,validate,bindImport,explain,grid,closePreview};
+    async function publishBatch(rows,{target,versions,status,available,apply,onSuccess}){
+    const errors=[];
+    let count=0;
+    for(const [index,row] of rows.entries()){
+      if(!available()){errors.push('Session expirée.');break;}
+      status.textContent=(target==='published'?'Publication':'Retrait')+' · '+(index+1)+' / '+rows.length;
+      try{
+        await apply(row,versions.get(row.id));
+        count++;onSuccess(row.id);
+      }catch(error){errors.push(row.name+' : '+explain(error));}
+    }
+    return count+' photo(s) '+(target==='published'?'publiée(s)':'retirée(s)')+'. '+errors.join(' | ');
+  }
+  function confirmBatch(rows,target,versions,status){
+    if(!rows.length)return false;
+    if(target==='published'&&rows.some(row=>versions.get(row.id)?.pending)){
+      status.textContent='Ouvrez les photos marquées « Version à choisir », puis choisissez l’original ou la version sublimée.';
+      return false;
+    }
+    return confirm((target==='published'?'Publier ':'Retirer ')+rows.length+' photo(s) ?');
+  }
+  window.photoWorkspace={format,mime,jpeg,validate,bindImport,explain,grid,closePreview,publishBatch,confirmBatch};
 })();

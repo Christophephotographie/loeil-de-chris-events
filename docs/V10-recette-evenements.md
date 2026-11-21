@@ -73,7 +73,8 @@ les visiteurs légitimes. La limitation des Photos spontanées est indépendante
   photographe crée un événement manuel, importe un JPEG généré par canvas,
   publie puis retire la photo. La session invitée vérifie l’affichage aux
   trois étapes. Le test compare les octets de l’original après retrait,
-  vérifie l’import automatique et conserve la recette de clôture et
+  vérifie qu’un nouvel import reste en brouillon, empêche la double
+  publication et conserve la recette de clôture et
   d’expiration. Le serveur local, les dépendances et les fichiers temporaires
   sont nettoyés en fin d’exécution. Utiliser Node 24 et Python 3.
 - `tests/v10-pwa.cjs` et `tests/v10-chrome.cjs` : navigation, accès iPhone et QR,

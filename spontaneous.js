@@ -223,9 +223,11 @@
   const selected=new Set(), versions=new Map();
   let photoRows=[];
   const publishButton=$('publishInstantSelection'), withdrawButton=$('withdrawInstantSelection');
+  const selectDrafts=$('selectInstantDrafts');
   const photoGrid=workspace.grid($('spontaneousRows'),{selected,versions,changed:updateSelection});
-  const editable=row=>['draft','withdrawn'].includes(row.status)&&Date.parse(row.taken_at)+86400000>Date.now();
+  const editable=row=>row.status==='draft'&&Date.parse(row.taken_at)+86400000>Date.now();
   function updateSelection(){
+    selectDrafts.disabled=busy||!photoRows.some(editable);
     publishButton.disabled=busy||!photoRows.some(row=>selected.has(row.id)&&editable(row));
     withdrawButton.disabled=busy||!photoRows.some(row=>selected.has(row.id)&&row.status==='published');
   }
@@ -239,12 +241,15 @@
     const expired=Date.parse(row.taken_at)+86400000<=Date.now();
     return {
       id:row.id,name:row.filename,status:expired&&row.status==='published'?'Expirée':statuses[row.status],
-      editable:editable(row),removable:row.status==='published',
+      editable:editable(row),removable:row.status==='published',group:row.status,
       thumbnail:['draft','published','withdrawn'].includes(row.status)
         ? async()=>requireSuccess(await backend.storage.from(downloads).download(key)) : null,
       original:()=>original(row),
       chosen:message=>{adminStatus.textContent=message;},
-      action:{label:row.status==='deleting'?'Terminer la suppression':'Supprimer',run:()=>{
+      action:row.status==='withdrawn'&&!expired?{label:'Remettre en brouillon',run:()=>{
+        void runAdmin(async()=>{await changeState(row.id,'withdrawn','draft');return 'Photo remise en brouillon.';});
+      }}:null,
+      deleteAction:{label:row.status==='deleting'?'Terminer la suppression':'Supprimer',run:()=>{
         if(!confirm('Supprimer définitivement cette photo et son original ?'))return;
         void runAdmin(async()=>{await removePhoto(row);versions.delete(row.id);return 'Photo supprimée.';});
       }}
@@ -253,27 +258,30 @@
   function publishSelection(target){
     if(busy||!photographer)return;
     const rows=photoRows.filter(row=>selected.has(row.id)&&(target==='published'?editable(row):row.status==='published'));
-    if(!rows.length||!confirm((target==='published'?'Publier ':'Retirer ')+rows.length+' photo(s) ?'))return;
+    const batch=rows.map(row=>({...row,name:row.filename}));
+    if(!workspace.confirmBatch(batch,target,versions,adminStatus))return;
     const owner=photographer;
-    void runAdmin(async()=>{
-      const errors=[];
-      let count=0;
-      for(const [index,row] of rows.entries()){
-        if(photographer!==owner){errors.push('Session expirée.');break;}
-        adminStatus.textContent=(target==='published'?'Publication':'Retrait')+' · '+(index+1)+' / '+rows.length;
-        try{
-          const version=versions.get(row.id);
-          if(target==='published'&&version){
-            const blob=version.blob||await workspace.jpeg(await original(row));
-            requireSuccess(await backend.storage.from(downloads).update(owner+'/'+row.id+'.jpg',blob,{contentType:'image/jpeg'}));
-          }
-          await changeState(row.id,row.status,target);
-          count++;selected.delete(row.id);versions.delete(row.id);
-        }catch(error){errors.push(row.filename+' : '+workspace.explain(error));}
-      }
-      return count+' photo(s) '+(target==='published'?'publiée(s)':'retirée(s)')+'. '+errors.join(' | ');
-    });
+    void runAdmin(()=>workspace.publishBatch(batch,{
+      target,versions,status:adminStatus,available:()=>photographer===owner,
+      apply:async (row,version)=>{
+        if(target==='published'&&version){
+          const blob=version.blob||await workspace.jpeg(await original(row));
+          requireSuccess(await backend.storage.from(downloads).update(owner+'/'+row.id+'.jpg',blob,{contentType:'image/jpeg'}));
+        }
+        await changeState(row.id,row.status,target);
+      },
+      onSuccess:id=>{selected.delete(id);versions.delete(id);}
+    }));
   }
+  selectDrafts.onclick=()=>{
+    const ids=photoRows.filter(editable).map(row=>row.id);
+    const alreadySelected=ids.every(id=>selected.has(id));
+    for(const id of ids){
+      if(alreadySelected)selected.delete(id);
+      else selected.add(id);
+    }
+    photoGrid.render(photoRows.map(photoCard));
+  };
   publishButton.onclick=()=>publishSelection('published');
   withdrawButton.onclick=()=>publishSelection('withdrawn');
   updateSelection();

@@ -143,6 +143,8 @@ const spontaneous = await Promise.all([0, 25].map(async age => {
     assert.equal((await setStatus('published').then(r=>r.json()))[0].status,'published');
     await object('spontaneous-downloads/'+derivativePath,{method:'PUT',token:owner.token,body:jpeg,status:[400,403,404]});
     assert.equal((await setStatus('withdrawn').then(r=>r.json()))[0].status,'withdrawn');
+    await setStatus('published',400);
+    assert.equal((await setStatus('draft').then(r=>r.json()))[0].status,'draft');
   } else {
     await setStatus('published',400);
   }

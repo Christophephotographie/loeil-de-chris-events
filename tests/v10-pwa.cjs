@@ -194,7 +194,7 @@ const mockUser = {
     const importForm = page.locator('#spontaneousImport');
     assert.equal(await importForm.locator('input[type=datetime-local]').count(),0);
     const pickerBox = await importForm.locator('.instant-file-picker').boundingBox();
-    const importBox = await importForm.getByRole('button',{name:'Importer en brouillon'}).boundingBox();
+    const importBox = await importForm.getByRole('button',{name:'Importer les photos en brouillon'}).boundingBox();
     assert.equal(pickerBox.width,importBox.width);
     assert.equal(pickerBox.height,importBox.height);
     const image = await page.evaluate(()=>{
@@ -207,8 +207,8 @@ const mockUser = {
     await importForm.locator('input[type=file]').setInputFiles({
       name:'recette.png',mimeType:'image/png',buffer:previewBytes
     });
-    assert.equal(await importForm.locator('#spontaneousFileLabel').textContent(),'1 fichier(s) sélectionné(s)');
-    await importForm.getByRole('button',{name:'Importer en brouillon'}).click();
+    assert.equal(await importForm.locator('#spontaneousFileLabel').textContent(),'1 photo(s) sélectionnée(s)');
+    await importForm.getByRole('button',{name:'Importer les photos en brouillon'}).click();
     await page.locator('#spontaneousAdminStatus').filter({hasText:'1 photo(s) importée(s) en brouillon.'}).waitFor();
     const row=page.locator('#spontaneousRows li').filter({hasText:'recette.png'});
     await row.getByText('Brouillon',{exact:true}).waitFor();
@@ -229,6 +229,12 @@ const mockUser = {
     assert.notEqual(variants[0][2],variants[1][2]);
     await dialog.getByRole('button',{name:'Agrandir Après',exact:true}).click();
     assert.equal(await dialog.getByRole('img',{name:'Avant',exact:true}).isVisible(),false);
+    await dialog.getByRole('button',{name:'Fermer',exact:true}).click();
+    await row.getByRole('checkbox').check();
+    await page.locator('#publishInstantSelection').click();
+    await page.getByText(/Ouvrez les photos marquées/).waitFor();
+    await row.getByRole('button',{name:'Agrandir recette.png'}).click();
+    await dialog.getByText('Après',{exact:true}).waitFor();
     await dialog.getByRole('button',{name:'Utiliser la version sublimée'}).click();
     assert.equal(importedPhoto.status,'draft');
     await row.getByRole('checkbox').check();
@@ -239,6 +245,9 @@ const mockUser = {
     page.once('dialog',dialog=>dialog.accept());
     await publish.click();
     await row.getByText('Publiée',{exact:true}).waitFor();
+    await row.getByRole('checkbox').check();
+    assert.ok(await publish.isDisabled());
+    assert.ok(await page.locator('#withdrawInstantSelection').isEnabled());
 
     assert.equal(await pin.inputValue(),'');
     assert.ok(!page.url().includes('039581'));

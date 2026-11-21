@@ -43,11 +43,6 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
           if(method==='PATCH'){
             const patch=request.postDataJSON();
             assert.equal(endpoint.searchParams.get('id'),'eq.'+state.event.id);
-            if (patch.publication_mode) {
-              assert.deepEqual(patch,{publication_mode:'automatic'});
-              Object.assign(state.event,patch);
-              return json({id:state.event.id});
-            }
             assert.deepEqual(patch,{status:'finished'});
             assert.equal(endpoint.searchParams.get('status'),'eq.active');
             Object.assign(state.event,patch,{finished_at:new Date().toISOString(),access_expires_at:expiry});
@@ -132,7 +127,6 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await page.locator('#eventCreate').waitFor();
     assert.equal(await page.getByRole('link',{name:'Mes photos',exact:true}).isVisible(),false);
     await page.locator('#eventName').fill('Recette');
-    await page.locator('#mode').selectOption('manual');
     await page.locator('#startEvent').click();
     await page.getByText('Code de l’événement · AB2345',{exact:true}).waitFor();
     assert.equal(new URL(page.url()).hash,'#admin-evenements');
@@ -183,10 +177,10 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     const image=Buffer.from(jpeg,'base64');
     const importPhoto=async name=>{
       await page.locator('#photos').setInputFiles({name,mimeType:'image/jpeg',buffer:image});
-      await page.getByRole('button',{name:'Importer les photos',exact:true}).click();
+      await page.getByRole('button',{name:'Importer les photos en brouillon',exact:true}).click();
     };
     await importPhoto('manuel.jpg');
-    await page.locator('#status').filter({hasText:'1 importée(s), 0 publiée(s)'}).waitFor();
+    await page.locator('#status').filter({hasText:'1 photo(s) importée(s) en brouillon.'}).waitFor();
     const manual=state.photos[0];
     const original='event-photos/'+manual.storage_path;
     assert.equal(manual.status,'pending');
@@ -251,15 +245,24 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     assert.ok(state.objects.has('event-photos-optimized/'+manual.optimized_path));
     console.log('7. Invité : galerie de nouveau vide, original et dérivé conservés.');
 
-    await page.locator('#mode').selectOption('auto');
-    await page.locator('#syncStatus').filter({hasText:'Mode enregistré'}).waitFor();
-    await importPhoto('automatique.jpg');
-    await page.locator('#status').filter({hasText:'1 importée(s), 1 publiée(s)'}).waitFor();
+    assert.ok(await page.locator('#publishSelected').isDisabled());
+    await manualCard.getByRole('button',{name:'Remettre en brouillon',exact:true}).click();
+    await page.locator('#publicationStatus').filter({hasText:'Photo remise en brouillon.'}).waitFor();
+    assert.equal(manual.status,'pending');
+    await importPhoto('second.jpg');
+    await page.locator('#status').filter({hasText:'1 photo(s) importée(s) en brouillon.'}).waitFor();
     assert.equal(state.photos.length,2);
-    assert.equal(state.photos[1].status,'published');
-    assert.equal(manual.status,'withdrawn');
+    assert.equal(state.photos[1].status,'pending');
+    await expectEmpty();
+    await selectManual();
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#publishSelected').click();
+    await page.locator('#publicationStatus').filter({hasText:'1 photo(s) publiée(s)'}).waitFor();
     await expectPhoto();
-    console.log('8. Mode automatique : nouvel import publié et visible sans action supplémentaire.');
+    await selectManual();
+    assert.ok(await page.locator('#publishSelected').isDisabled());
+    assert.ok(await page.locator('#withdrawSelected').isEnabled());
+    console.log('8. Les deux imports restent en brouillon. Une photo publiée ne peut pas être publiée à nouveau.');
     page.once('dialog',async dialog=>{assert.match(dialog.message(),/définitivement/);await dialog.dismiss();});
     await page.locator('#finishEvent').click();
     assert.equal(state.event.status,'active');
