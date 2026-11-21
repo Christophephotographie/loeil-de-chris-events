@@ -47,6 +47,8 @@ const legacyOwner = await account(true);
 const personalCode = '039581';
 sql(`insert into spontaneous_private.photographer_pin(photographer_id,pin_hash)
 values ('${legacyOwner.id}',extensions.crypt('${personalCode}',extensions.gen_salt('bf',4)));`);
+// Start the Edge worker before sending concurrent attempts. Invalid shapes leave the counter untouched.
+await edge('photographer-pin',{action:'login',pin:''},{status:400});
 const wrong = await Promise.all(Array.from({length:8},()=>edge('photographer-pin',
   {action:'login',pin:'000000'},{status:[403,429]})));
 assert.equal(wrong.filter(response=>response.status===403).length,4);
