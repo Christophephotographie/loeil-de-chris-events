@@ -30,8 +30,11 @@ vm.runInNewContext(stripTypeScriptTypes(readFileSync('supabase/functions/spontan
 });
 const make = (url,body,headers={})=>new Request(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
 let forwarded;
+let upstreamRedirect = false;
 globalThis.fetch = async (url, options) => {
+  assert.equal(options.redirect, 'manual');
   forwarded=options.headers;
+  if (upstreamRedirect) return Response.redirect('https://other.invalid/', 307);
   return handler(new Request(url,{...options,duplex:'half'}));
 };
 const src = readFileSync('ingress/spontaneous-access-worker.js','utf8');
@@ -80,6 +83,13 @@ assert.equal((await verify(pin,'::ffff:192.0.2.90')).status,200);
 assert.equal(calls.at(-1),calls.at(-2));
 const expired = 'e'.repeat(64);
 sql("with inserted as (insert into spontaneous_private.visitor_attempts(fingerprint, discard_at) values ('"+expired+"',now()-interval '1 minute') returning 1) select count(*) from inserted");
+upstreamRedirect = true;
+const redirected = await verify(pin,'192.0.2.90');
+assert.equal(redirected.status,503);
+assert.equal(redirected.headers.get('X-V10-Diagnostic'),'upstream');
+assert.equal(redirected.headers.get('Location'),null);
+await assert.rejects(worker.scheduled({},env));
+upstreamRedirect = false;
 await worker.scheduled({},env);
 assert.equal(sql("select count(*) from spontaneous_private.visitor_attempts where fingerprint='"+expired+"'"),0);
 assert.equal(sql("select count(*) from spontaneous_private.visitor_attempts where blocked_until > now()"),1);

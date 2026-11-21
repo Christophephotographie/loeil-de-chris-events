@@ -119,7 +119,7 @@ jobs:
                 echo "Published V10 assets match the build and Supabase accepted the signed gateway request (HTTP $status)."
                 exit 0
               fi
-              stage=$(sed -nE 's/^[Xx]-[Vv]10-[Dd]iagnostic: (configuration|network|upstream)\r?$/\1/p' "$RUNNER_TEMP/v10-gateway.headers")
+              stage=$(sed -nE 's/^x-v10-diagnostic: (configuration|network|upstream)\r?$/\1/Ip' "$RUNNER_TEMP/v10-gateway.headers")
               if test -z "$stage" && test "$status" = 503; then
                 if jq -e '.error == "Vérification du code indisponible"' "$RUNNER_TEMP/v10-gateway.json" >/dev/null 2>&1; then
                   stage="edge-signature"
