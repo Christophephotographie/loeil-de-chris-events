@@ -18,12 +18,16 @@ export V10_INGRESS_KEY
 V10_INGRESS_KEY=$(openssl rand -hex 32)
 printf 'SPONTANEOUS_INGRESS_KEY=%s\n' "$V10_INGRESS_KEY" > "$suite/supabase/functions/.env"
 
-"$cli" start --workdir "$suite" \
-  -x realtime,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor > "$suite/start.log" 2>&1 || {
+for attempt in 1 2; do
+  if "$cli" start --workdir "$suite" \
+      -x realtime,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor > "$suite/start.log" 2>&1; then
+    break
+  fi
   # Start output may contain local credentials. Print only diagnostic lines.
-  rg -i 'failed|error|unhealthy|starting|applying' "$suite/start.log" | tail -25 || true
-  exit 1
-}
+  grep -Ei 'failed|error|unhealthy|starting|applying|denied|timeout' "$suite/start.log" | tail -25 || true
+  if [[ "$attempt" == 2 ]]; then exit 1; fi
+  "$cli" stop --project-id "$project" --no-backup --workdir "$suite" >/dev/null 2>&1 || true
+done
 "$cli" status --workdir "$suite" -o env > "$suite/status.env"
 set -a
 source "$suite/status.env"
