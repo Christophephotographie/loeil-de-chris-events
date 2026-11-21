@@ -260,6 +260,18 @@ const mockUser = {
     await row.getByRole('button',{name:'Retirer',exact:true}).click();
     await row.getByText('Retirée',{exact:true}).waitFor();
 
+    await importForm.locator('input[type=file]').setInputFiles({
+      name:'recette.heic',mimeType:'image/heic',buffer:Buffer.from(heic,'base64')
+    });
+    await importForm.getByRole('button',{name:'Importer les photos en brouillon'}).click();
+    const heicRow=page.locator('#spontaneousRows li').filter({hasText:'recette.heic'});
+    await heicRow.getByText('Brouillon',{exact:true}).waitFor();
+    await heicRow.getByRole('checkbox').check();
+    page.once('dialog',dialog=>dialog.accept());
+    await publish.click();
+    await heicRow.getByText('Publiée',{exact:true}).waitFor();
+    assert.equal(importedPhoto.status,'published');
+
     assert.equal(await pin.inputValue(),'');
     assert.ok(!page.url().includes('039581'));
     assert.ok(!(await page.evaluate(()=>JSON.stringify(localStorage))).includes('mock-access'));

@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const { chromium, webkit, devices } = require('playwright-core');
 
 const origin = process.env.V10_TEST_ORIGIN || 'http://127.0.0.1:8766';
@@ -88,10 +90,11 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
           if (contentType.startsWith('multipart/form-data')) {
             const form=await new Response(bytes,{headers:{'content-type':contentType}}).formData();
             const file=[...form.values()].find(value=>value instanceof File);
-            assert.ok(file,'Storage upload must include a JPEG file');
+            assert.ok(file,'Storage upload must include a file');
             bytes=Buffer.from(await file.arrayBuffer());
           }
-          assert.equal(bytes.readUInt16BE(0),0xffd8);
+          if(key.endsWith('.heic')) assert.equal(bytes.toString('ascii',4,8),'ftyp');
+          else assert.equal(bytes.readUInt16BE(0),0xffd8);
           state.objects.set(key,bytes);
           return json({Key:key});
         }
@@ -270,7 +273,9 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await manualCard.getByRole('button',{name:'Remettre en brouillon',exact:true}).click();
     await page.locator('#publicationStatus').filter({hasText:'Photo remise en brouillon.'}).waitFor();
     assert.equal(manual.status,'pending');
-    await importPhoto('second.jpg');
+    const heic=readFileSync(join(__dirname,'v10-synthetic.heic'));
+    await page.locator('#photos').setInputFiles({name:'second.heic',mimeType:'image/heic',buffer:heic});
+    await page.getByRole('button',{name:'Importer les photos en brouillon',exact:true}).click();
     await page.locator('#status').filter({hasText:'1 photo(s) importée(s) en brouillon.'}).waitFor();
     assert.equal(state.photos.length,2);
     assert.equal(state.photos[1].status,'pending');
@@ -289,7 +294,19 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await manualCard.getByRole('button',{name:/^Agrandir/}).click();
     await comparison.getByRole('img',{name:'Avant',exact:true}).waitFor();
     await comparison.getByRole('button',{name:'Fermer',exact:true}).click();
-    console.log('8. Les deux imports restent en brouillon. Une photo publiée ne peut pas être publiée à nouveau.');
+    const heicPhoto=state.photos[1];
+    assert.deepEqual(state.objects.get('event-photos/'+heicPhoto.storage_path),heic);
+    const heicCard=page.locator('#manage figure').filter({hasText:heicPhoto.storage_path.split('/').at(-1)});
+    await heicCard.getByRole('checkbox').check();
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#publishSelected').click();
+    await heicCard.getByRole('button',{name:'Retirer',exact:true}).waitFor();
+    const optimized=state.objects.get('event-photos-optimized/'+heicPhoto.optimized_path);
+    assert.equal(optimized.readUInt16BE(0),0xffd8);
+    page.once('dialog',dialog=>dialog.accept());
+    await heicCard.getByRole('button',{name:'Retirer',exact:true}).click();
+    await page.locator('#publicationStatus').filter({hasText:'1 photo(s) retirée(s)'}).waitFor();
+    console.log('8. HEIC importé, publié en JPEG puis retiré. Une photo publiée ne peut pas être publiée à nouveau.');
     page.once('dialog',async dialog=>{assert.match(dialog.message(),/définitivement/);await dialog.dismiss();});
     await page.locator('#finishEvent').click();
     assert.equal(state.event.status,'active');
