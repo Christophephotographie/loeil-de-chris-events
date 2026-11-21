@@ -25,6 +25,7 @@ const mockUser = {
     }));
     let authorizedRequests = 0;
     let revocations = 0;
+    let importedPhoto;
     await context.route(validation + '/**', async (route) => {
       const { pathname } = new URL(route.request().url());
       const headers = {
@@ -53,6 +54,20 @@ const mockUser = {
         authorizedRequests += 1;
         return json({ pin:'AB42', valid_for_ms:60000 });
       }
+      if (pathname.endsWith('/rest/v1/spontaneous_photos')) {
+        if (route.request().method() === 'POST') {
+          const payload = route.request().postDataJSON();
+          assert.deepEqual(Object.keys(payload).sort(),['filename','id','photographer_id']);
+          importedPhoto = {...payload,taken_at:new Date().toISOString(),status:'staging'};
+          return json(null,201);
+        }
+        if (route.request().method() === 'PATCH') {
+          importedPhoto.status=route.request().postDataJSON().status;
+          return json({id:importedPhoto.id});
+        }
+        return json(importedPhoto?[importedPhoto]:[]);
+      }
+      if (pathname.startsWith('/storage/v1/object/spontaneous-')) return json({});
       if (pathname.startsWith('/rest/v1/')) return json([]);
       return json({}, 404);
     });
@@ -158,6 +173,15 @@ const mockUser = {
     await page.locator('#adminBackNav a').click();
     await menu.getByRole('link',{name:'Photos instantanées',exact:true}).click();
     await code.waitFor();
+    const importForm = page.locator('#spontaneousImport');
+    assert.equal(await importForm.locator('input[type=datetime-local]').count(),0);
+    const image = await page.evaluate(()=>document.createElement('canvas').toDataURL('image/png').split(',')[1]);
+    await importForm.locator('input[type=file]').setInputFiles({
+      name:'recette.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')
+    });
+    await importForm.getByRole('button',{name:'Importer en brouillon'}).click();
+    await page.locator('#spontaneousAdminStatus').filter({hasText:'1 photo(s) importée(s) en brouillon.'}).waitFor();
+    assert.equal(await page.locator('#spontaneousRows li p').textContent(),'recette.png · Brouillon');
     assert.equal(await pin.inputValue(),'');
     assert.ok(!page.url().includes('039581'));
     assert.ok(!(await page.evaluate(()=>JSON.stringify(localStorage))).includes('mock-access'));

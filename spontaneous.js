@@ -244,8 +244,7 @@
     const names = { staging: 'Import incomplet', draft: 'Brouillon', published: 'Publiée', withdrawn: 'Retirée', deleting: 'Suppression à terminer' };
     const deadline = Date.parse(row.taken_at) + 86400000;
     const expired = deadline <= Date.now();
-    label.textContent = row.filename + ' · ' + (expired && row.status === 'published' ? 'Expirée' : names[row.status]) +
-      ' · jusqu’au ' + new Date(deadline).toLocaleString('fr-FR');
+    label.textContent = row.filename + ' · ' + (expired && row.status === 'published' ? 'Expirée' : names[row.status]);
     entry.append(label);
     const addAction = (label, fn) => {
       const button = document.createElement('button');
@@ -307,10 +306,9 @@
     event.preventDefault();
     const fileInput = $('spontaneousFiles');
     const files = Array.from(fileInput.files);
-    const taken = new Date($('spontaneousDate').value);
-    if (!files.length || files.length > maxFiles || !Number.isFinite(taken.getTime()) || taken > new Date() ||
+    if (!files.length || files.length > maxFiles ||
         files.some((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > maxFileSize)) {
-      adminStatus.textContent = 'Choisissez 1 à 100 photos JPEG, PNG ou WebP (50 Mio maximum par photo) et indiquez leur date réelle de prise de vue.';
+      adminStatus.textContent = 'Choisissez 1 à 100 photos JPEG, PNG ou WebP (50 Mio maximum par photo).';
       return;
     }
     const owner = photographer;
@@ -324,7 +322,7 @@
         try {
           const derivative = await makeDownload(file);
           requireSuccess(await backend.from(table).insert({
-            id, photographer_id: owner, filename: file.name, taken_at: taken.toISOString()
+            id, photographer_id: owner, filename: file.name
           }));
           requireSuccess(await backend.storage.from(originals).upload(prefix, file, { contentType: file.type }));
           requireSuccess(await backend.storage.from(downloads).upload(prefix + '.jpg', derivative, { contentType: 'image/jpeg' }));

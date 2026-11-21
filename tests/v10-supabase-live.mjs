@@ -115,15 +115,17 @@ const verified = await edge('spontaneous-access',{action:'verify',pin},{headers:
   'X-Spontaneous-Timestamp':timestamp, 'X-Spontaneous-Visitor':fingerprint, 'X-Spontaneous-Signature':signature
 }}).then(r=>r.json());
 assert.ok(verified.valid_for_ms > 0);
-const spontaneous = await Promise.all([2, 25].map(async age => {
+const spontaneous = await Promise.all([0, 25].map(async age => {
   const id = randomUUID();
   const originalPath = owner.id+'/'+id;
   const derivativePath = originalPath+'.jpg';
   const row = 'spontaneous_photos?id=eq.'+id;
-  await rest('spontaneous_photos',{method:'POST',token:owner.token,status:201,body:{
-    id,photographer_id:owner.id,filename:'synthetic.jpg',
-    taken_at:new Date(Date.now()-age*3600000).toISOString()
-  }});
+  const imported = await rest('spontaneous_photos',{method:'POST',token:owner.token,status:201,
+    headers:{Prefer:'return=representation'},body:{
+      id,photographer_id:owner.id,filename:'synthetic.jpg',
+      ...(age ? {taken_at:new Date(Date.now()-age*3600000).toISOString()} : {})
+    }}).then(r=>r.json());
+  if (!age) assert.equal(imported[0].taken_at,imported[0].created_at);
   const setStatus = (next,status=200) => rest(row,{method:'PATCH',token:owner.token,status,
     headers:{Prefer:'return=representation'},body:{status:next}});
   await setStatus('draft',400);

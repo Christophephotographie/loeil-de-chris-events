@@ -11,7 +11,7 @@ la capture. Le selfie est conservé en mémoire dans le navigateur et peut être
 effacé manuellement. Le retrait du consentement, le changement de parcours, le
 masquage et la fermeture de la page effacent aussi la capture.
 
-La recherche portera sur les photos prises dans les 24 dernières heures. Le
+La recherche portera sur les photos importées dans les 24 dernières heures. Le
 bouton reste désactivé tant que la reconnaissance faciale n’est pas opérationnelle.
 Le navigateur ne transmet aucun selfie. La fonction Edge renvoie uniquement une
 indisponibilité et ne lit aucune donnée. L’activation de la reconnaissance faciale
@@ -25,12 +25,12 @@ route), puis saisir le code personnel à six chiffres. Le menu donne accès à
 exige un nouveau contrôle du code. La session est gardée en mémoire, révocable
 à la sortie et valable au maximum 15 minutes. Cinq erreurs verrouillent le
 code jusqu’à la fin de la fenêtre de 15 minutes. Chaque import accepte
-jusqu’à 100 photos JPEG, PNG ou WebP de 50 Mio maximum chacune. Indiquer la date
-et l’heure réelles de prise de vue du lot en heure locale.
+jusqu’à 100 photos JPEG, PNG ou WebP de 50 Mio maximum chacune. Le serveur horodate
+chaque import automatiquement.
 
 Les photos arrivent en brouillon. Publier, retirer et supprimer s’applique photo
-par photo. La publication est refusée à partir de 24 heures après la prise de
-vue. L’état « Expirée » dans l’espace photographe est calculé depuis cette date.
+par photo. La publication est refusée à partir de 24 heures après l’import pour les nouvelles photos. Les photos déjà importées
+conservent leur date enregistrée. L’état « Expirée » dans l’espace photographe est calculé depuis cette date.
 Les photos et JPEG optimisés restent dans deux buckets privés séparés des
 événements. La suppression d’une photo efface son original et son JPEG.
 
