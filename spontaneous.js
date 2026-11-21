@@ -27,8 +27,6 @@
   const table = 'spontaneous_photos';
   const originals = 'spontaneous-originals';
   const downloads = 'spontaneous-downloads';
-  const maxFiles = 100;
-  const maxFileSize = 50 * 1024 * 1024;
   const status = $('spontaneousStatus');
   const video = $('spontaneousVideo');
   const canvas = $('spontaneousCapture');
@@ -191,23 +189,6 @@
     return result.data;
   }
 
-  async function makeDownload(file) {
-    const bitmap = await createImageBitmap(file);
-    const canvas = document.createElement('canvas');
-    try {
-      const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      return await new Promise((resolve, reject) => {
-        canvas.toBlob((blob) => blob ? resolve(blob) : reject(Error('Conversion JPEG impossible.')), 'image/jpeg', 0.86);
-      });
-    } finally {
-      bitmap.close();
-      canvas.width = canvas.height = 0;
-    }
-  }
-
   async function changeState(id, from, to) {
     requireSuccess(await backend.from(table).update({ status: to }).eq('id', id)
       .eq('status', from).select('id').single());
@@ -230,7 +211,7 @@
     try {
       adminStatus.textContent = await action();
     } catch (error) {
-      adminStatus.textContent = 'Opération interrompue. ' + error.message;
+      adminStatus.textContent = 'Opération interrompue. ' + workspace.explain(error);
     } finally {
       busy = false;
       await loadAdmin();
@@ -238,89 +219,70 @@
     }
   }
 
-  const previewUrls = new Set();
-  const previewObserver = new IntersectionObserver((entries, observer) => {
-    for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting) continue;
-      observer.unobserve(target);
-      void loadPreview(target);
-    }
-  });
-
-  async function loadPreview(preview) {
-    try {
-      const image = requireSuccess(await backend.storage.from(downloads).download(preview.dataset.path));
-      if (!preview.isConnected) return;
-      const url = URL.createObjectURL(image);
-      previewUrls.add(url);
-      preview.querySelector('img').src = url;
-    } catch {
-      if (preview.isConnected) preview.textContent = 'Aperçu indisponible.';
-    }
+  const workspace=window.photoWorkspace;
+  const selected=new Set(), versions=new Map();
+  let photoRows=[];
+  const publishButton=$('publishInstantSelection'), withdrawButton=$('withdrawInstantSelection');
+  const photoGrid=workspace.grid($('spontaneousRows'),{selected,versions,changed:updateSelection});
+  const editable=row=>['draft','withdrawn'].includes(row.status)&&Date.parse(row.taken_at)+86400000>Date.now();
+  function updateSelection(){
+    publishButton.disabled=busy||!photoRows.some(row=>selected.has(row.id)&&editable(row));
+    withdrawButton.disabled=busy||!photoRows.some(row=>selected.has(row.id)&&row.status==='published');
   }
-
-  function clearPreviews() {
-    previewObserver.disconnect();
-    for (const url of previewUrls) URL.revokeObjectURL(url);
-    previewUrls.clear();
+  async function original(row){
+    const data=requireSuccess(await backend.storage.from(originals).download(row.photographer_id+'/'+row.id));
+    return new File([data],row.filename,{type:data.type});
   }
-
-  function photoRow(row) {
-    const entry = document.createElement('li');
-    const label = document.createElement('p');
-    const names = { staging: 'Import incomplet', draft: 'Brouillon', published: 'Publiée', withdrawn: 'Retirée', deleting: 'Suppression à terminer' };
-    const deadline = Date.parse(row.taken_at) + 86400000;
-    const expired = deadline <= Date.now();
-    label.textContent = row.filename + ' · ' + (expired && row.status === 'published' ? 'Expirée' : names[row.status]);
-    entry.append(label);
-    const addAction = (label, fn) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = label;
-      button.onclick = fn;
-      entry.append(button, ' ');
+  function photoCard(row){
+    const key=row.photographer_id+'/'+row.id+'.jpg';
+    const statuses={staging:'Import incomplet',draft:'Brouillon',published:'Publiée',withdrawn:'Retirée',deleting:'Suppression à terminer'};
+    const expired=Date.parse(row.taken_at)+86400000<=Date.now();
+    return {
+      id:row.id,name:row.filename,status:expired&&row.status==='published'?'Expirée':statuses[row.status],
+      editable:editable(row),removable:row.status==='published',
+      thumbnail:['draft','published','withdrawn'].includes(row.status)
+        ? async()=>requireSuccess(await backend.storage.from(downloads).download(key)) : null,
+      original:()=>original(row),
+      chosen:message=>{adminStatus.textContent=message;},
+      action:{label:row.status==='deleting'?'Terminer la suppression':'Supprimer',run:()=>{
+        if(!confirm('Supprimer définitivement cette photo et son original ?'))return;
+        void runAdmin(async()=>{await removePhoto(row);versions.delete(row.id);return 'Photo supprimée.';});
+      }}
     };
-    if (!expired && ['draft', 'withdrawn'].includes(row.status)) {
-      const preview = document.createElement('div');
-      preview.className = 'instant-photo-preview';
-      preview.dataset.path = row.photographer_id + '/' + row.id + '.jpg';
-      const image = document.createElement('img');
-      image.alt = 'Aperçu de ' + row.filename;
-      image.decoding = 'async';
-      image.addEventListener('error', () => { preview.textContent = 'Aperçu indisponible.'; }, {once:true});
-      preview.append(image);
-      entry.append(preview);
-      previewObserver.observe(preview);
-
-      addAction('Valider et publier', () => {
-        if (!confirm('Publier la photo « ' + row.filename + ' » ?')) return;
-        void runAdmin(async () => {
-          await changeState(row.id, row.status, 'published');
-          return 'Photo publiée.';
-        });
-      });
-    }
-    if (row.status === 'published') {
-      addAction('Retirer', () => runAdmin(async () => {
-        await changeState(row.id, row.status, 'withdrawn');
-        return 'Photo retirée.';
-      }));
-    }
-    addAction(row.status === 'deleting' ? 'Terminer la suppression' : 'Supprimer', () => {
-      if (!confirm('Supprimer définitivement cette photo et son original ?')) return;
-      void runAdmin(async () => {
-        await removePhoto(row);
-        return 'Photo supprimée.';
-      });
-    });
-    return entry;
   }
+  function publishSelection(target){
+    if(busy||!photographer)return;
+    const rows=photoRows.filter(row=>selected.has(row.id)&&(target==='published'?editable(row):row.status==='published'));
+    if(!rows.length||!confirm((target==='published'?'Publier ':'Retirer ')+rows.length+' photo(s) ?'))return;
+    const owner=photographer;
+    void runAdmin(async()=>{
+      const errors=[];
+      let count=0;
+      for(const [index,row] of rows.entries()){
+        if(photographer!==owner){errors.push('Session expirée.');break;}
+        adminStatus.textContent=(target==='published'?'Publication':'Retrait')+' · '+(index+1)+' / '+rows.length;
+        try{
+          const version=versions.get(row.id);
+          if(target==='published'&&version){
+            const blob=version.blob||await workspace.jpeg(await original(row));
+            requireSuccess(await backend.storage.from(downloads).update(owner+'/'+row.id+'.jpg',blob,{contentType:'image/jpeg'}));
+          }
+          await changeState(row.id,row.status,target);
+          count++;selected.delete(row.id);versions.delete(row.id);
+        }catch(error){errors.push(row.filename+' : '+workspace.explain(error));}
+      }
+      return count+' photo(s) '+(target==='published'?'publiée(s)':'retirée(s)')+'. '+errors.join(' | ');
+    });
+  }
+  publishButton.onclick=()=>publishSelection('published');
+  withdrawButton.onclick=()=>publishSelection('withdrawn');
+  updateSelection();
 
   async function loadAdmin() {
     const attempt = ++adminLoad;
     manage.hidden = !photographer;
     if (!photographer) {
-      $('spontaneousRows').replaceChildren();
+      photoRows=[];photoGrid.clear();updateSelection();
       return;
     }
     try {
@@ -333,8 +295,8 @@
         adminPage -= 1;
         return loadAdmin();
       }
-      clearPreviews();
-      $('spontaneousRows').replaceChildren(...rows.slice(0, pageSize).map(photoRow));
+      photoRows=rows.slice(0,pageSize);
+      photoGrid.render(photoRows.map(photoCard));
       $('spontaneousPrev').disabled = adminPage === 0;
       $('spontaneousNext').disabled = rows.length <= pageSize;
     } catch (error) {
@@ -344,49 +306,29 @@
 
   $('spontaneousPrev').onclick = () => { adminPage -= 1; void loadAdmin(); };
   $('spontaneousNext').onclick = () => { adminPage += 1; void loadAdmin(); };
-  const fileInput = $('spontaneousFiles');
-  function renderFileSelection() {
-    const count = fileInput.files.length;
-    $('spontaneousFileLabel').textContent = count === 0 ? 'Choisir les fichiers'
-      : count === 1 ? '1 fichier sélectionné' : count + ' fichiers sélectionnés';
-  }
-  fileInput.addEventListener('change', renderFileSelection);
-  $('spontaneousImport').onsubmit = (event) => {
-    event.preventDefault();
-    const files = Array.from(fileInput.files);
-    if (!files.length || files.length > maxFiles ||
-        files.some((file) => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > maxFileSize)) {
-      adminStatus.textContent = 'Choisissez 1 à 100 photos JPEG, PNG ou WebP (50 Mio maximum par photo).';
-      return;
-    }
-    const owner = photographer;
-    void runAdmin(async () => {
-      let imported = 0;
-      const failed = [];
-      for (const file of files) {
-        if (photographer !== owner) break;
-        const id = crypto.randomUUID();
-        const prefix = owner + '/' + id;
-        try {
-          const derivative = await makeDownload(file);
-          requireSuccess(await backend.from(table).insert({
-            id, photographer_id: owner, filename: file.name
-          }));
-          requireSuccess(await backend.storage.from(originals).upload(prefix, file, { contentType: file.type }));
-          requireSuccess(await backend.storage.from(downloads).upload(prefix + '.jpg', derivative, { contentType: 'image/jpeg' }));
-          await changeState(id, 'staging', 'draft');
-          imported += 1;
-        } catch {
-          failed.push(file.name);
-        }
+  const resetImport=workspace.bindImport($('spontaneousImport'),async files=>{
+    const owner=photographer;
+    await runAdmin(async()=>{
+      workspace.validate(files);
+      let imported=0;
+      const failed=[];
+      for(const [index,file] of files.entries()){
+        if(photographer!==owner){failed.push('Session expirée.');break;}
+        const id=crypto.randomUUID(),prefix=owner+'/'+id;
+        adminStatus.textContent='Import · '+(index+1)+' / '+files.length+' · '+file.name;
+        try{
+          const derivative=await workspace.jpeg(file);
+          requireSuccess(await backend.from(table).insert({id,photographer_id:owner,filename:file.name}));
+          requireSuccess(await backend.storage.from(originals).upload(prefix,file,{contentType:workspace.mime(workspace.format(file))}));
+          requireSuccess(await backend.storage.from(downloads).upload(prefix+'.jpg',derivative,{contentType:'image/jpeg'}));
+          await changeState(id,'staging','draft');
+          imported++;
+        }catch(error){failed.push(file.name+' : '+workspace.explain(error));}
       }
-      fileInput.value = '';
-      renderFileSelection();
-      adminPage = 0;
-      return imported + ' photo(s) importée(s) en brouillon. ' +
-        (failed.length ? 'Échecs : ' + failed.join(', ') + '. Supprimez les imports incomplets avant de réessayer.' : '');
+      adminPage=0;
+      return imported+' photo(s) importée(s) en brouillon. '+failed.join(' | ');
     });
-  };
+  });
 
   const dailyCode = $('spontaneousDailyCode');
   let codeRefresh;
@@ -424,9 +366,11 @@
     const next = session?.user_id || null;
     if (next !== photographer) {
       hideDailyCode();
-      clearPreviews();
+      photoGrid.clear();
+      photoRows=[];selected.clear();versions.clear();resetImport();
+      workspace.closePreview();
       adminPage = 0;
-      $('spontaneousRows').replaceChildren();
+      updateSelection();
     }
     photographer = next;
     updateAdminVisibility();

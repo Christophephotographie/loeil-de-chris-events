@@ -85,8 +85,9 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
         if(path.includes('/storage/v1/object/')){
           const key=path.split('/storage/v1/object/')[1];
           if (method==='GET') return route.fulfill({contentType:'image/jpeg',body:state.objects.get(key),headers});
-          assert.equal(method,'POST');
-          assert.ok(!state.objects.has(key));
+          assert.ok(method==='POST'||method==='PUT');
+          if(method==='POST')assert.ok(!state.objects.has(key));
+          else assert.ok(key.startsWith('event-photos-optimized/')&&state.objects.has(key));
           let bytes=request.postDataBuffer();
           const contentType=request.headers()['content-type'];
           if (contentType.startsWith('multipart/form-data')) {
@@ -180,7 +181,10 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
       return canvas.toDataURL('image/jpeg').split(',')[1];
     });
     const image=Buffer.from(jpeg,'base64');
-    const importPhoto=name=>page.locator('#photos').setInputFiles({name,mimeType:'image/jpeg',buffer:image});
+    const importPhoto=async name=>{
+      await page.locator('#photos').setInputFiles({name,mimeType:'image/jpeg',buffer:image});
+      await page.getByRole('button',{name:'Importer les photos',exact:true}).click();
+    };
     await importPhoto('manuel.jpg');
     await page.locator('#status').filter({hasText:'1 importée(s), 0 publiée(s)'}).waitFor();
     const manual=state.photos[0];
@@ -219,6 +223,13 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     const selectManual=()=>page.locator('#manage figure').filter({
       hasText:manual.storage_path.split('/').at(-1)
     }).getByRole('checkbox').check();
+    const manualCard=page.locator('#manage figure').filter({hasText:manual.storage_path.split('/').at(-1)});
+    await manualCard.getByRole('button',{name:/^Agrandir/}).click();
+    const comparison=page.locator('.photo-preview-dialog');
+    await comparison.getByRole('button',{name:'✨ Sublimer avec IA'}).click();
+    await comparison.getByText('Après',{exact:true}).waitFor();
+    await comparison.getByRole('button',{name:'Utiliser la version sublimée'}).click();
+    assert.equal(manual.status,'pending');
     await selectManual();
     page.once('dialog',dialog=>dialog.accept());
     await page.locator('#publishSelected').click();

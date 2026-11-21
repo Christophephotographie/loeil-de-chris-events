@@ -25,7 +25,7 @@ route), puis saisir le code personnel à six chiffres. Le menu donne accès à
 exige un nouveau contrôle du code. La session est gardée en mémoire, révocable
 à la sortie et valable au maximum 15 minutes. Cinq erreurs verrouillent le
 code jusqu’à la fin de la fenêtre de 15 minutes. Chaque import accepte
-jusqu’à 100 photos JPEG, PNG ou WebP de 50 Mio maximum chacune. Le serveur horodate
+jusqu’à 100 photos JPEG, HEIC, PNG ou WebP de 50 Mio maximum chacune. Le serveur horodate
 chaque import automatiquement.
 
 Les photos arrivent en brouillon avec un aperçu privé. « Valider et publier » demande une
@@ -64,3 +64,18 @@ les fichiers photo.
 
 Les [tests PWA](docs/V10-PWA-tests.md) et la [recette Événements](docs/V10-recette-evenements.md)
 décrivent les vérifications du navigateur, de la clôture et de la fenêtre de 168 heures.
+
+
+## Sélection et retouche des photos
+
+Les deux espaces utilisent les mêmes commandes d’import, les vignettes
+compactes et la sélection multiple. L’aperçu agrandi propose « Sublimer avec
+IA », un traitement local non génératif qui ajuste les tons et la balance
+des couleurs selon la photo. La comparaison conserve les dimensions du
+décodage. Les commandes Avant/Après permettent une vue agrandie sur mobile.
+
+Le choix de la version reste en mémoire jusqu’à la publication manuelle.
+Le JPEG de diffusion est enregistré séparément et l’original reste intact.
+La retouche n’envoie aucun fichier à un service externe. Le décodeur HEIC de
+secours est servi par le site, avec son [texte de licence](assets/vendor/heic-to-LICENSE.txt)
+et son [code source versionné](https://github.com/hoppergee/heic-to/tree/v1.4.2).

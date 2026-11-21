@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const path=require('node:path');
 const { chromium, devices } = require('playwright-core');
 
 const origin = process.env.V10_TEST_ORIGIN || 'http://127.0.0.1:8766';
@@ -71,7 +73,7 @@ const mockUser = {
       if (pathname.includes('/object/') && pathname.includes('/spontaneous-')) {
         assert.equal(route.request().headers().authorization,'Bearer mock-access');
         if (route.request().method() === 'GET') {
-          assert.ok(pathname.includes('/spontaneous-downloads/'));
+          assert.ok(pathname.includes('/spontaneous-downloads/')||pathname.includes('/spontaneous-originals/'));
           return route.fulfill({contentType:'image/png',body:previewBytes,headers});
         }
         return json({});
@@ -181,31 +183,62 @@ const mockUser = {
     await page.locator('#adminBackNav a').click();
     await menu.getByRole('link',{name:'Photos instantanées',exact:true}).click();
     await code.waitFor();
+    const heic=readFileSync(path.join(__dirname,'v10-synthetic.heic')).toString('base64');
+    const jpegShape=await page.evaluate(async encoded=>{
+      const file=new File([Uint8Array.from(atob(encoded),ch=>ch.charCodeAt(0))],'fixture.heic',{type:'image/heic'});
+      const blob=await window.photoWorkspace.jpeg(file);
+      const bitmap=await createImageBitmap(blob);
+      try{return [blob.type,bitmap.width,bitmap.height];}finally{bitmap.close();}
+    },heic);
+    assert.deepEqual(jpegShape,['image/jpeg',24,16]);
     const importForm = page.locator('#spontaneousImport');
     assert.equal(await importForm.locator('input[type=datetime-local]').count(),0);
     const pickerBox = await importForm.locator('.instant-file-picker').boundingBox();
     const importBox = await importForm.getByRole('button',{name:'Importer en brouillon'}).boundingBox();
     assert.equal(pickerBox.width,importBox.width);
     assert.equal(pickerBox.height,importBox.height);
-    const image = await page.evaluate(()=>document.createElement('canvas').toDataURL('image/png').split(',')[1]);
+    const image = await page.evaluate(()=>{
+      const canvas=document.createElement('canvas');
+      const context=canvas.getContext('2d');
+      context.fillStyle='#34302c';context.fillRect(0,0,canvas.width,canvas.height);
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
     previewBytes=Buffer.from(image,'base64');
     await importForm.locator('input[type=file]').setInputFiles({
       name:'recette.png',mimeType:'image/png',buffer:previewBytes
     });
-    assert.equal(await importForm.locator('#spontaneousFileLabel').textContent(),'1 fichier sélectionné');
+    assert.equal(await importForm.locator('#spontaneousFileLabel').textContent(),'1 fichier(s) sélectionné(s)');
     await importForm.getByRole('button',{name:'Importer en brouillon'}).click();
     await page.locator('#spontaneousAdminStatus').filter({hasText:'1 photo(s) importée(s) en brouillon.'}).waitFor();
-    assert.equal(await page.locator('#spontaneousRows li p').textContent(),'recette.png · Brouillon');
-    const preview = page.getByRole('img',{name:'Aperçu de recette.png'});
-    await preview.scrollIntoViewIfNeeded();
-    await page.waitForFunction(()=>document.querySelector('.instant-photo-preview img')?.naturalWidth>0);
-    const publish = page.getByRole('button',{name:'Valider et publier',exact:true});
+    const row=page.locator('#spontaneousRows li').filter({hasText:'recette.png'});
+    await row.getByText('Brouillon',{exact:true}).waitFor();
+    await row.getByRole('button',{name:'Agrandir recette.png'}).click();
+    const dialog=page.locator('.photo-preview-dialog');
+    await dialog.getByRole('button',{name:'✨ Sublimer avec IA'}).click();
+    await dialog.getByText('Après',{exact:true}).waitFor();
+    const variants=await dialog.locator('.photo-compare img').evaluateAll(async imgs=>{
+      await Promise.all(imgs.map(img=>img.decode()));
+      const pixels=imgs.map(img=>{
+        const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+        const context=canvas.getContext('2d');context.drawImage(img,0,0);
+        return [img.naturalWidth,img.naturalHeight,context.getImageData(0,0,1,1).data[0]];
+      });
+      return pixels;
+    });
+    assert.deepEqual(variants[0].slice(0,2),variants[1].slice(0,2));
+    assert.notEqual(variants[0][2],variants[1][2]);
+    await dialog.getByRole('button',{name:'Agrandir Après',exact:true}).click();
+    assert.equal(await dialog.getByRole('img',{name:'Avant',exact:true}).isVisible(),false);
+    await dialog.getByRole('button',{name:'Utiliser la version sublimée'}).click();
+    assert.equal(importedPhoto.status,'draft');
+    await row.getByRole('checkbox').check();
+    const publish = page.getByRole('button',{name:'Publier la sélection',exact:true});
     page.once('dialog',dialog=>dialog.dismiss());
     await publish.click();
     assert.equal(importedPhoto.status,'draft');
     page.once('dialog',dialog=>dialog.accept());
     await publish.click();
-    await page.getByText('recette.png · Publiée',{exact:true}).waitFor();
+    await row.getByText('Publiée',{exact:true}).waitFor();
 
     assert.equal(await pin.inputValue(),'');
     assert.ok(!page.url().includes('039581'));

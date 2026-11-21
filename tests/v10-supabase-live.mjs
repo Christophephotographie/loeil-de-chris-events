@@ -90,7 +90,10 @@ await rest('photos',{method:'POST',token:owner.token,status:201,body:{
 await gallery(ticket,{photo_id:photo},404);
 const patchPhoto = body => rest('photos?id=eq.'+photo,{method:'PATCH',token:owner.token,
   headers:{Prefer:'return=representation'},body}).then(r=>r.json());
+await object(optimized,{method:'PUT',token:owner.token,body:jpeg,status:[200,201]});
+await object(original,{method:'PUT',token:owner.token,body:jpeg,status:[400,403,404]});
 assert.equal((await patchPhoto({status:'published',published_at:new Date().toISOString()}))[0].status,'published');
+await object(optimized,{method:'PUT',token:owner.token,body:jpeg,status:[400,403,404]});
 assert.deepEqual((await gallery(ticket).then(r=>r.json())).photos,[{id:photo}]);
 const download = await gallery(ticket,{photo_id:photo});
 assert.equal(download.headers.get('cache-control'),'private, no-store');
@@ -135,7 +138,10 @@ const spontaneous = await Promise.all([0, 25].map(async age => {
   await object('spontaneous-downloads/'+derivativePath,{method:'POST',token:owner.token,body:jpeg,status:[200,201]});
   assert.equal((await setStatus('draft').then(r=>r.json()))[0].status,'draft');
   if (age < 24) {
+    await object('spontaneous-downloads/'+derivativePath,{method:'PUT',token:owner.token,body:jpeg,status:[200,201]});
+    await object('spontaneous-originals/'+originalPath,{method:'PUT',token:owner.token,body:jpeg,status:[400,403,404]});
     assert.equal((await setStatus('published').then(r=>r.json()))[0].status,'published');
+    await object('spontaneous-downloads/'+derivativePath,{method:'PUT',token:owner.token,body:jpeg,status:[400,403,404]});
     assert.equal((await setStatus('withdrawn').then(r=>r.json()))[0].status,'withdrawn');
   } else {
     await setStatus('published',400);

@@ -12,9 +12,10 @@ SUPABASE_URL = "https://kfmznlbaahvmvncbdbco.supabase.co"
 SUPABASE_KEY = "sb_publishable_L3fOCiHpiGVf8F25ZSpL9w_24mI6o94"
 ASSETS = (
     "accueil.html", "manifest.webmanifest", "pwa.css", "spontaneous.js",
-    "site-links.js", "code-entry.js", "assets/marseille-vieux-port.jpg",
+    "site-links.js", "code-entry.js", "photo-workspace.js", "assets/marseille-vieux-port.jpg",
     "assets/allura-latin.woff2", "assets/allura-OFL.txt", "assets/apple-touch-icon.png",
     "assets/pwa-192.png", "assets/pwa-512.png",
+    "assets/vendor/heic-to-1.4.2.js", "assets/vendor/heic-to-LICENSE.txt",
 )
 
 
