@@ -1,8 +1,9 @@
 (() => {
-  const normalize = value => value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-
   for (const input of document.querySelectorAll('[data-code-entry]')) {
     const length = input.maxLength;
+    const normalize = input.dataset.codeEntry === 'digits'
+      ? value => value.replace(/[^0-9]/g, '')
+      : value => value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     const entry = document.createElement('div');
     entry.className = 'code-entry code-entry-' + length;
     const slots = document.createElement('div');
@@ -23,7 +24,7 @@
       const start = input.selectionStart;
       const end = input.selectionEnd;
       cells.forEach((cell, index) => {
-        cell.textContent = value[index] || '';
+        cell.textContent = value[index] ? (input.type === 'password' ? '•' : value[index]) : '';
         cell.classList.toggle('code-entry-current', focused && (
           start === end ? index === Math.min(start, length - 1) : index >= start && index < end
         ));

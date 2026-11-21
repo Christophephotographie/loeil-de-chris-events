@@ -52,19 +52,22 @@
 </div>
 <div id="eventAccessForm" class="hidden"><label for="guestCode">Saisissez le code de l’événement à 6 caractères</label><input id="guestCode" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" autocorrect="off" data-code-entry pattern="[A-Z0-9]{6}" maxlength="6" autocomplete="one-time-code"><button id="verifyGuestCode">Vérifier le code</button><p id="guestCodeStatus" role="status" aria-live="polite"></p></div><div id="guestChoices" class="hidden"><h2 id="guestEventName"></h2><p id="guestAccessDeadline"></p><button id="explore" style="background:#294c63;color:white">Explorer la galerie</button><button id="selfie" disabled style="background:#365b48;color:white">Retrouver mes photos (à venir)</button></div><div id="guestGallery" class="hidden"><p id="galleryAccessDeadline"></p><p id="guestGalleryStatus" role="status"></p><div class="grid" id="guestGrid"></div><button id="prevPage">Précédent</button><button id="nextPage">Suivant</button></div><footer class="foot9">L’Œil de Chris © 2026 — Photographie <a class="instagram-link" aria-label="L’Œil de Chris sur Instagram" hidden><span aria-hidden="true"></span></a></footer></section><section id="adminLogin" hidden><h2 id="loginTitle">Connexion photographe</h2>
   <form id="spontaneousLogin" hidden>
-    <label for="spontaneousEmail">Adresse e-mail</label>
-    <input id="spontaneousEmail" type="email" autocomplete="email" required>
-    <button type="submit">Recevoir un e-mail de connexion</button>
-    <label for="spontaneousEmailCode">Code de connexion reçu par e-mail</label>
-    <input id="spontaneousEmailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10">
-    <button id="spontaneousVerifyEmail" type="button" class="secondary">Valider le code e-mail</button>
+    <label for="photographerPin">Code personnel à six chiffres</label>
+    <input id="photographerPin" type="password" inputmode="numeric" autocomplete="off" data-code-entry="digits" pattern="[0-9]{6}" maxlength="6" required>
+    <button type="submit">Ouvrir le mode photographe</button>
   </form>
-  <button id="spontaneousLogout" type="button" class="secondary" hidden>Se déconnecter</button>
+  <button id="spontaneousLogout" type="button" class="secondary" hidden>Quitter le mode photographe</button>
 <p id="authStatus" role="status"></p></section><nav id="adminBackNav" class="admin-back" aria-label="Navigation photographe" hidden><a class="pwa-home-link" href="#">‹ Retour au menu</a></nav>
 <section id="photographerMenu" hidden>
   <h2>Menu photographe</h2>
   <div class="photographer-options" aria-label="Rubriques photographe">
-    <a class="photographer-tile" href="#admin-photos">Photos spontanées</a>
+    <a class="photographer-tile" href="#admin-photos">Photos instantanées</a>
+    <a class="photographer-tile" href="#admin-evenements-menu">Événements</a>
+  </div>
+</section>
+<section id="photographerEventsMenu" hidden>
+  <h2>Événements</h2>
+  <div class="photographer-options">
     <a class="photographer-tile" href="#admin-evenement-creer">Créer un événement</a>
     <a class="photographer-tile" href="#admin-evenements">Événements en cours</a>
     <a class="photographer-tile" href="#admin-evenements-termines">Événements terminés</a>
@@ -73,7 +76,7 @@
 
 <section id="eventWorkspace" class="hidden"><h2 id="eventWorkspaceTitle">Gestion des événements</h2><nav class="event-tools" aria-label="Outils événements"><a class="pwa-home-link" href="#admin-galerie">Mes photos</a><a class="pwa-home-link" href="#admin-qr">QR code invité</a></nav><p class="note">Les nouveaux événements sont enregistrés dans Supabase. Les anciennes fiches locales peuvent être importées avec le bouton ci-dessous. Seules les photos publiées sont accessibles aux invités.</p><div id="eventState" role="status" aria-live="polite"></div><p id="photographerEventCode"></p>
 <div id="eventFinished" hidden><ul id="finishedEvents"></ul></div><p id="syncStatus" class="note">Connexion à Supabase en attente…</p><button id="importEvents" class="secondary hidden">Importer mes anciens événements locaux</button><div id="eventMode"><p id="eventNumber"></p><p id="eventAccess"></p><label for="mode">Publication</label><select id="mode"><option value="auto">Automatique</option><option value="manual">Manuelle</option></select></div><div id="eventCreate" hidden><button id="startEvent">Créer un événement</button><label for="eventCity">Ville</label><input id="eventCity" type="text" value="Marseille"><label for="eventName">Nom</label><input id="eventName" type="text" value="Mon événement"><label for="eventDate">Date</label><input id="eventDate" type="date"></div><div id="eventActive" hidden><button id="finishEvent" class="secondary">Terminer l’événement</button><h2>Importer les photos</h2><p id="uploadDestination" class="note"></p><p>Dans Canon Camera Connect, enregistre d'abord les JPEG dans Photos sur ton iPhone.</p><label class="pick">Choisir des photos sur l’iPhone<input id="photos" type="file" accept="image/*,.jpg,.jpeg,.heic,.heif,.png" multiple></label><div id="status" role="status" aria-live="polite">Aucune photo importée.</div><p class="note">Les nouvelles photos sont classées automatiquement. Les anciennes photos restent dans « Photos non classées » sans être déplacées. Seules les photos publiées sont accessibles aux invités.</p><label for="photoFilter">Afficher les photos</label><select id="photoFilter"><option value="all">Toutes les photos</option><option value="spontaneous">Photos spontanées</option><option value="legacy">Photos non classées (anciennes)</option></select><p id="publicationStatus" role="status"></p><button id="selectAll" class="secondary">Tout sélectionner</button><button id="publishSelected">Publier la sélection</button><button id="withdrawSelected" class="secondary">Retirer de la galerie</button><div id="manage" class="grid"></div></div></section><section id="gallery" class="hidden"><p>Photos enregistrées dans ton stockage privé Supabase, visibles uniquement depuis ton compte photographe.</p><p id="galleryCategory"></p><h2 id="galleryTitle">Mon événement</h2><p id="galleryDate"></p><p id="empty">Aucune photo publiée pour le moment.</p><div id="galleryGrid" class="grid"></div><button id="back" class="secondary">Retour au photographe</button></section><section id="spontaneousAdmin" hidden>
-  <h2>Photos spontanées</h2>
+  <h2>Photos instantanées</h2>
   <p id="spontaneousAdminStatus" role="status"></p>
   <p id="spontaneousDailyCode" role="status" hidden></p>
   <fieldset id="spontaneousManage" hidden>
@@ -98,8 +101,9 @@
 (async()=>{
 const $=id=>document.getElementById(id), config=window.spontaneousConfig;
 const adminView=location.pathname.replace(/\/$/,'')==='/photographe'||new URLSearchParams(location.search).has('admin');
+let photographerToken=null;
 const client=adminView&&config&&window.supabase?.createClient(config.url,config.key,{
- auth:{storageKey:'loeil-spontaneous-auth',flowType:'pkce'}
+ accessToken:async()=>photographerToken
 });
 window.loeilPhotographerClient=client;
 const bucket='event-photos';
@@ -108,6 +112,7 @@ const eventStoreKey='loeil-de-chris-event-drafts-v7';
 let localRecords=[];
 try {localRecords=JSON.parse(localStorage.getItem(eventStoreKey)||'[]');if(!Array.isArray(localRecords))localRecords=[]}catch(e){localRecords=[]}
 let importing=false;
+const photographerPhotos=new Set();
 let eventRecords=[],activeEventId=null,eventsReady=false,busy=false;
 const validUser=()=>Boolean(uid);
 const asLocal=r=>({id:r.id,city:r.city,date:r.event_date,number:r.event_number,name:r.name,mode:r.publication_mode==='manual'?'manual':'auto',status:r.status,startedAt:r.started_at,endedAt:r.finished_at,accessExpiresAt:r.access_expires_at});
@@ -438,13 +443,18 @@ function render(){
  const ok=validUser(),shown=filteredPhotos();
  const eventViews=['#admin-evenement-creer','#admin-evenements','#admin-evenements-termines'];
  const eventScreen=eventViews.includes(location.hash);
+ const eventMenu=location.hash==='#admin-evenements-menu';
  const galleryScreen=location.hash==='#admin-galerie';
  const qrScreen=location.hash==='#admin-qr';
  const activeScreen=location.hash==='#admin-evenements';
  const createScreen=location.hash==='#admin-evenement-creer';
  const spontaneousScreen=location.hash==='#admin-photos';
- $('photographerMenu').hidden=!adminView||!ok||eventScreen||spontaneousScreen||qrScreen||galleryScreen;
- $('adminBackNav').hidden=!adminView||!ok||!(eventScreen||spontaneousScreen||qrScreen||galleryScreen);
+ $('photographerMenu').hidden=!adminView||!ok||eventScreen||eventMenu||spontaneousScreen||qrScreen||galleryScreen;
+ $('photographerEventsMenu').hidden=!adminView||!ok||!eventMenu;
+ $('adminBackNav').hidden=!adminView||!ok||!(eventScreen||eventMenu||spontaneousScreen||qrScreen||galleryScreen);
+ $('adminBackNav').querySelector('a').href=eventScreen||qrScreen||galleryScreen?'#admin-evenements-menu':'#';
+ $('spontaneousLogin').hidden=ok;
+ $('spontaneousLogout').hidden=!ok;
  $('adminLogin').hidden=!adminView;
  $('loginTitle').hidden=ok;
  $('qrSection').classList.toggle('hidden',!adminView||!ok||!qrScreen);
@@ -479,8 +489,11 @@ async function loadPhotos(){
    const files=(data||[]).filter(f=>/\.(?:jpe?g|png|webp)$/i.test(f.name||''));
    const photos=await Promise.all(files.map(async f=>{
      const path=folder.path+'/'+f.name;
-     const {data:signed,error:e}=await client.storage.from(bucket).createSignedUrl(path,3600);
-     return e?null:{name:f.name,url:signed.signedUrl,path,category:folder.category,label:folder.label};
+     const {data:file,error:e}=await client.storage.from(bucket).download(path);
+     if(e||version!==loadVersion)return null;
+     const url=URL.createObjectURL(file);
+     photographerPhotos.add(url);
+     return {name:f.name,url,path,category:folder.category,label:folder.label};
    }));
    return {photos:photos.filter(Boolean)};
  }));
@@ -489,6 +502,8 @@ async function loadPhotos(){
  for(let offset=0;;offset+=500){const {data,error}=await client.from('photos').select('id,event_id,storage_path,optimized_path,status').order('id').range(offset,offset+499);if(error){recordError=error.message;break;}records.push(...data);if(data.length<500)break;}
  if(version!==loadVersion||!validUser())return;
  const byPath=new Map(records.map(r=>[r.storage_path,r]));items=results.flatMap(x=>x.photos).map(x=>({...x,record:byPath.get(x.path)}));
+ const activeUrls=new Set(items.map(item=>item.url));
+ for(const url of photographerPhotos){if(!activeUrls.has(url)){URL.revokeObjectURL(url);photographerPhotos.delete(url);}}
  if(recordError)$('publicationStatus').textContent='Statuts incomplets : '+recordError;
  const errors=results.filter(x=>x.error);
  $('status').textContent=items.length+' photo(s) enregistrée(s) dans Supabase.'+(errors.length?' Certaines catégories n’ont pas pu être chargées.':'');
@@ -522,24 +537,96 @@ render();
 if(adminView){
  window.addEventListener('hashchange',render);
  if(!client){$('authStatus').textContent='Connexion photographe indisponible.';return;}
- client.auth.onAuthStateChange((_,session)=>{
-  const user=session?.user;
-  const next=user?.app_metadata?.spontaneous_photographer===true?user.id:null;
-  if(uid===next)return;
+ const form=$('spontaneousLogin'), pin=$('photographerPin'), status=$('authStatus');
+ const endpoint=new URL('/functions/v1/photographer-pin',config.url);
+ try{localStorage.removeItem('loeil-spontaneous-auth');}catch{}
+ let authAttempt=0, expiryTimer, expiresAt=0;
+ const post=(payload, keepalive=false)=>fetch(endpoint,{
+  method:'POST',body:JSON.stringify(payload),keepalive,cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(8000)
+ });
+ function changeIdentity(next,token=null){
   uid=next;
+  photographerToken=token;
   ++eventLoadVersion;
   ++loadVersion;
+  for(const url of photographerPhotos)URL.revokeObjectURL(url);
+  photographerPhotos.clear();
   items=[];
   eventRecords=[];
   activeEventId=null;
   eventsReady=false;
   selected.clear();
+  $('photographerEventCode').textContent='';
   showEvent();
   render();
-  if(uid)setTimeout(()=>refreshEvents().then(loadPhotos).catch(error=>{
-   $('syncStatus').textContent='Erreur : '+error.message;
-  }),0);
+  document.dispatchEvent(new CustomEvent('photographer:session',{detail:next&&{user_id:next,access_token:token}}));
+  if(uid)void refreshEvents().then(loadPhotos).catch(error=>{
+   if(uid===next)$('syncStatus').textContent='Erreur : '+error.message;
+  });
+ }
+ function revoke(token){
+  return token?post({action:'logout',token},true).then(response=>response.ok).catch(()=>false):Promise.resolve(true);
+ }
+ function leave(){
+  ++authAttempt;
+  clearTimeout(expiryTimer);
+  expiresAt=0;
+  const token=photographerToken;
+  changeIdentity(null);
+  form.reset();
+  pin.dispatchEvent(new Event('input'));
+  form.querySelector('button').disabled=false;
+  status.textContent='';
+  return revoke(token);
+ }
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  const button=form.querySelector('button');
+  if(button.disabled||uid||!form.reportValidity())return;
+  const attempt=++authAttempt;
+  button.disabled=true;
+  const code=pin.value;
+  form.reset();
+  pin.dispatchEvent(new Event('input'));
+  status.textContent='Vérification…';
+  try{
+   const response=await post({action:'login',pin:code});
+   const data=await response.json();
+   if(attempt!==authAttempt){if(data.token)void revoke(data.token);return;}
+   if(!response.ok){
+    status.textContent=response.status===429
+      ? 'Trop de tentatives. Réessayez dans '+Math.ceil(data.retry_after/60)+' min.'
+      : (data.error||'Connexion indisponible.');
+    return;
+   }
+   history.replaceState(null,'',location.pathname+location.search);
+   status.textContent='';
+   changeIdentity(data.user_id,data.token);
+   expiresAt=Date.now()+data.expires_in*1000;
+   expiryTimer=setTimeout(expire,data.expires_in*1000);
+  }catch{if(attempt===authAttempt)status.textContent='Connexion indisponible.';}
+  finally{if(attempt===authAttempt)button.disabled=false;}
+ };
+ function expire(){
+  if(!uid||Date.now()<expiresAt)return;
+  void leave();
+  status.textContent='Session expirée. Saisissez de nouveau votre code.';
+ }
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)expire();});
+ $('spontaneousLogout').onclick=async()=>{
+  history.replaceState(null,'',location.pathname+location.search);
+  const closed=await leave();
+  if(!closed&&!uid)status.textContent='Session fermée sur cet appareil. Révocation serveur non confirmée.';
+ };
+ $('pwaReturn').querySelector('a').addEventListener('click',async event=>{
+  event.preventDefault();
+  const destination=event.currentTarget.href;
+  await leave();
+  location.assign(destination);
  });
+ window.addEventListener('pagehide',()=>void leave());
+ window.addEventListener('pageshow',event=>{if(event.persisted)void leave();});
+
 }
 })();
 </script><script src="./code-entry.js" defer></script><script src="./spontaneous.js" defer></script><script src="./site-links.js" defer></script></body></html>

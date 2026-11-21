@@ -1,9 +1,11 @@
 \set ON_ERROR_STOP on
 begin;
 set local time zone 'Europe/Paris';
+insert into spontaneous_private.photographer_sessions(id,photographer_id,expires_at)
+values ('12000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000001',now()+interval '15 minutes');
 set local role authenticated;
 set local request.jwt.sub = '11000000-0000-4000-8000-000000000001';
-set local request.jwt.claims = '{"app_metadata":{"spontaneous_photographer":true}}';
+set local request.jwt.claims = '{"session_id":"12000000-0000-4000-8000-000000000001","app_metadata":{"spontaneous_photographer":true}}';
 
 insert into public.events(id,photographer_id,city,name,event_date,event_number,publication_mode,status,started_at)
 values ('21000000-0000-4000-8000-000000000001',auth.uid(),'Marseille','Recette V10','2026-01-01',1,'manual','active',now());

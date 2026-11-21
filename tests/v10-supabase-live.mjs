@@ -43,7 +43,21 @@ const account = async photographer => {
   return {id:user.id,token:login.access_token};
 };
 
-const owner = await account(true);
+const legacyOwner = await account(true);
+const personalCode = '039581';
+sql(`insert into spontaneous_private.photographer_pin(photographer_id,pin_hash)
+values ('${legacyOwner.id}',extensions.crypt('${personalCode}',extensions.gen_salt('bf',4)));`);
+const wrong = await Promise.all(Array.from({length:8},()=>edge('photographer-pin',
+  {action:'login',pin:'000000'},{status:[403,429]})));
+assert.equal(wrong.filter(response=>response.status===403).length,4);
+assert.equal(wrong.filter(response=>response.status===429).length,4);
+await edge('photographer-pin',{action:'login',pin:personalCode},{status:429});
+sql("update spontaneous_private.photographer_pin set window_ends=now()-interval '1 second';");
+const login = await edge('photographer-pin',{action:'login',pin:personalCode}).then(response=>response.json());
+assert.equal(login.user_id,legacyOwner.id);
+assert.equal(login.expires_in,900);
+assert.deepEqual(Object.keys(login).sort(),['expires_in','token','user_id']);
+const owner = {id:login.user_id,token:login.token};
 const other = await account(true);
 const visitor = await account(false);
 const event = randomUUID();
@@ -136,4 +150,15 @@ const spontaneous = await Promise.all([2, 25].map(async age => {
 }));
 assert.equal(spontaneous.length,2);
 console.log('Photos spontanées : import complet requis, accès privé, seuil de 24 h et suppression des deux objets avant la ligne.');
+await rest('rpc/v10_event_code',{method:'POST',token:legacyOwner.token,body:{target:event},status:403});
+await edge('spontaneous-access',{action:'photographer'},{token:legacyOwner.token,status:401});
+await edge('photographer-pin',{action:'logout',token:owner.token},{status:204});
+assert.deepEqual(await rest('events?id=eq.'+event,{token:owner.token}).then(r=>r.json()),[]);
+await edge('spontaneous-access',{action:'photographer'},{token:owner.token,status:401});
+await object('authenticated/'+original,{token:owner.token,status:[400,401,403,404]});
+const reopened = await edge('photographer-pin',{action:'login',pin:personalCode}).then(response=>response.json());
+assert.notEqual(reopened.token,owner.token);
+sql("update spontaneous_private.photographer_sessions set expires_at=now()-interval '1 second';");
+assert.deepEqual(await rest('events?id=eq.'+event,{token:reopened.token}).then(r=>r.json()),[]);
+console.log('Code personnel : tentatives concurrentes, blocage, sortie serveur, nouvelle session et expiration.');
 console.log('Supabase local réel : Auth, Storage, PostgreSQL, Edge, cloisonnement, publication, téléchargement, expiration et code du jour.');

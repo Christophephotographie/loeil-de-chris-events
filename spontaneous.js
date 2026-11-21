@@ -171,7 +171,6 @@
   const backend = window.loeilPhotographerClient;
   const adminPanel = $('spontaneousAdmin');
   const adminStatus = $('spontaneousAdminStatus');
-  const authStatus = $('authStatus');
   const manage = $('spontaneousManage');
 
   let photographer = null;
@@ -182,7 +181,6 @@
   updateAdminVisibility();
   if (!backend) return;
 
-  let signedIn = false;
   let busy = false;
   let adminLoad = 0;
   let adminPage = 0;
@@ -281,8 +279,6 @@
   async function loadAdmin() {
     const attempt = ++adminLoad;
     manage.hidden = !photographer;
-    $('spontaneousLogin').hidden = Boolean(photographer);
-    $('spontaneousLogout').hidden = !signedIn;
     if (!photographer) {
       $('spontaneousRows').replaceChildren();
       return;
@@ -307,46 +303,6 @@
 
   $('spontaneousPrev').onclick = () => { adminPage -= 1; void loadAdmin(); };
   $('spontaneousNext').onclick = () => { adminPage += 1; void loadAdmin(); };
-  $('spontaneousLogin').onsubmit = async (event) => {
-    event.preventDefault();
-    const redirect = new URL(location.pathname, location.origin);
-    redirect.searchParams.set('admin', '1');
-    const { error } = await backend.auth.signInWithOtp({
-      email: $('spontaneousEmail').value.trim(),
-      options: { emailRedirectTo: redirect.href, shouldCreateUser: false }
-    });
-    authStatus.textContent = error
-      ? 'Envoi de l’e-mail de connexion indisponible.'
-      : 'Ouvrez le lien reçu ou saisissez le code e-mail dans cette application.';
-  };
-  $('spontaneousVerifyEmail').onclick = async (event) => {
-    const email = $('spontaneousEmail');
-    const input = $('spontaneousEmailCode');
-    const token = input.value.trim();
-    if (!email.reportValidity()) return;
-    if (!/^[0-9]{6,10}$/.test(token)) {
-      authStatus.textContent = 'Saisissez le code de connexion reçu par e-mail.';
-      input.focus();
-      return;
-    }
-    const button = event.currentTarget;
-    button.disabled = true;
-    input.value = '';
-    try {
-      const { error } = await backend.auth.verifyOtp({ email: email.value.trim(), token, type: 'email' });
-      authStatus.textContent = error ? 'Code de connexion invalide ou expiré.' : '';
-    } catch {
-      authStatus.textContent = 'Connexion indisponible.';
-    } finally {
-      button.disabled = false;
-    }
-  };
-  $('spontaneousLogout').onclick = async () => {
-    hideDailyCode();
-    const { error } = await backend.auth.signOut({ scope: 'local' });
-    authStatus.textContent = error ? error.message : '';
-  };
-
   $('spontaneousImport').onsubmit = (event) => {
     event.preventDefault();
     const fileInput = $('spontaneousFiles');
@@ -417,8 +373,8 @@
     }
   }
 
-  backend.auth.onAuthStateChange((_event, session) => {
-    const next = session?.user?.app_metadata?.spontaneous_photographer === true ? session.user.id : null;
+  document.addEventListener('photographer:session', ({ detail: session }) => {
+    const next = session?.user_id || null;
     if (next !== photographer) {
       hideDailyCode();
       adminPage = 0;
@@ -426,9 +382,6 @@
     }
     photographer = next;
     updateAdminVisibility();
-    if (session && !photographer) authStatus.textContent = 'Compte sans accès à cet espace.';
-    else authStatus.textContent = '';
-    signedIn = Boolean(session);
     setTimeout(() => {
       void showDailyCode(session);
       void loadAdmin();

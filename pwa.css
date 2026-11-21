@@ -551,3 +551,12 @@ body.guest:not(.guest-code-screen):has(#guestOptions:not([hidden]), #guestChoice
     linear-gradient(#171411d6, #171411ed),
     url("./assets/marseille-vieux-port.jpg") center 43% / cover no-repeat;
 }
+
+#spontaneousLogin .code-entry {
+  margin-inline: auto;
+}
+
+#photographerEventsMenu .photographer-options,
+#photographerMenu .photographer-options {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}

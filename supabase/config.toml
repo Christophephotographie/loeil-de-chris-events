@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.guest-gallery]
 verify_jwt = false
+
+[functions.photographer-pin]
+verify_jwt = false

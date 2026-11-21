@@ -24,6 +24,7 @@ const mockUser = {
       body: "window.spontaneousConfig = {url:'https://validation.invalid',key:'public-test'};"
     }));
     let authorizedRequests = 0;
+    let revocations = 0;
     await context.route(validation + '/**', async (route) => {
       const { pathname } = new URL(route.request().url());
       const headers = {
@@ -33,15 +34,19 @@ const mockUser = {
       };
       const json = (body, status = 200) => route.fulfill({ json:body, status, headers });
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status:204, headers });
-      if (pathname.endsWith('/otp')) return json({});
-      if (pathname.endsWith('/verify')) {
-        const payload = route.request().postDataJSON();
-        assert.equal(payload.type, 'email');
-        if (payload.token !== '123456') return json({ message:'invalid', error_code:'otp_expired' }, 403);
-        return json({ access_token:'mock-access', refresh_token:'mock-refresh', expires_in:3600,
-          token_type:'bearer', user:mockUser });
+      if (pathname.endsWith('/photographer-pin')) {
+        const {action,pin,token} = route.request().postDataJSON();
+        if (action === 'logout') {
+          assert.equal(token, 'mock-access');
+          revocations++;
+          return route.fulfill({status:204,headers});
+        }
+        if (pin === '000000') return json({error:'Code incorrect.'},403);
+        if (pin === '000001') return json({error:'Trop de tentatives.',retry_after:231},429);
+        assert.equal(pin,'039581');
+        return json({token:'mock-access',user_id:mockUser.id,expires_in:900});
       }
-      if (pathname.endsWith('/logout')) return route.fulfill({ status:204, headers });
+      assert.ok(!pathname.startsWith('/auth/v1/'));
       if (pathname.endsWith('/spontaneous-access')) {
         assert.deepEqual(route.request().postDataJSON(), { action:'photographer' });
         if (route.request().headers().authorization !== 'Bearer mock-access') return json({}, 401);
@@ -129,38 +134,53 @@ const mockUser = {
     await login.waitFor();
     assert.equal(await page.locator('#spontaneousDailyCode').isVisible(),false);
     assert.equal(authorizedRequests,0);
-    await page.locator('#spontaneousEmail').fill('photographe@example.invalid');
-    await login.locator('button[type=submit], button:not([type])').click();
-    await page.getByText('Ouvrez le lien reçu ou saisissez le code e-mail dans cette application.').waitFor();
-    await page.locator('#spontaneousEmailCode').fill('000000');
-    await page.locator('#spontaneousVerifyEmail').click();
-    await page.getByText('Code de connexion invalide ou expiré.').waitFor();
-    await page.locator('#spontaneousEmailCode').fill('123456');
-    await page.locator('#spontaneousVerifyEmail').click();
+    const pin = page.locator('#photographerPin');
+    const submit = login.locator('button');
+    const enter = async value => {
+      await pin.fill(value);
+      await submit.click();
+    };
+    assert.equal(await login.locator('.code-entry-slots span').count(),6);
+    assert.equal(await pin.getAttribute('inputmode'),'numeric');
+    await pin.fill('039');
+    assert.equal(await login.locator('.code-entry-slots').textContent(),'•••');
+    await enter('000000');
+    await page.getByText('Code incorrect.',{exact:true}).waitFor();
+    await enter('000001');
+    await page.getByText('Trop de tentatives. Réessayez dans 4 min.',{exact:true}).waitFor();
+    const menu = page.locator('#photographerMenu');
     const code = page.getByText('Code du jour · AB42',{exact:true});
-    await page.getByRole('heading',{name:'Menu photographe'}).waitFor();
-    assert.equal(await page.locator('#spontaneousManage').isVisible(),false);
-    await page.getByRole('link',{name:'Photos spontanées',exact:true}).click();
+    await enter('039581');
+    await menu.waitFor();
+    assert.deepEqual(await menu.getByRole('link').allTextContents(),['Photos instantanées','Événements']);
+    await menu.getByRole('link',{name:'Événements',exact:true}).click();
+    await page.locator('#photographerEventsMenu').waitFor();
+    await page.locator('#adminBackNav a').click();
+    await menu.getByRole('link',{name:'Photos instantanées',exact:true}).click();
     await code.waitFor();
-    assert.ok(!page.url().includes('123456'));
-    assert.equal(await page.locator('#spontaneousEmailCode').inputValue(),'');
-    await page.getByRole('link',{ name:'Accueil',exact:true }).click();
-    await page.getByRole('link',{ name:'Photographe',exact:true }).click();
-    await page.getByRole('heading',{name:'Menu photographe'}).waitFor();
-    assert.equal(await page.locator('#spontaneousManage').isVisible(),false);
-    await page.getByRole('link',{name:'Photos spontanées',exact:true}).click();
-    await code.waitFor();
-    await page.reload();
-    await code.waitFor();
+    assert.equal(await pin.inputValue(),'');
+    assert.ok(!page.url().includes('039581'));
+    assert.ok(!(await page.evaluate(()=>JSON.stringify(localStorage))).includes('mock-access'));
+    await page.getByRole('link',{name:'Accueil',exact:true}).click();
+    assert.equal(revocations,1);
+    await page.getByRole('link',{name:'Photographe',exact:true}).click();
+    await login.waitFor();
+    assert.equal(await menu.isVisible(),false);
+    await enter('039581');
+    await menu.waitFor();
     await page.locator('#spontaneousLogout').click();
     await login.waitFor();
+    await page.waitForFunction(()=>location.hash==='');
     assert.equal(await page.locator('#spontaneousDailyCode').textContent(),'');
+    await enter('039581');
+    await menu.waitFor();
     await page.reload();
     await login.waitFor();
+    assert.equal(await menu.isVisible(),false);
     assert.equal(await code.count(),0);
     assert.deepEqual(errors,[]);
     assert.equal(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((items) => items.length)),0);
-    console.log('PWA mobile: assets, startup, orientation, QR guest entry, email OTP, persisted session and logout OK');
+    console.log('PWA mobile: assets, startup, orientation, QR guest entry, six-digit PIN, throttling, isolated menus and revoked session OK');
   } finally {
     await browser.close();
   }

@@ -12,9 +12,13 @@ const key = 'isolation-test-fixture-key-for-signatures';
 const server = 'https://isolated.invalid';
 let handler;
 const calls = [];
+const photographerToken = 'test.'+Buffer.from(JSON.stringify({session_id:'fixture'})).toString('base64url')+'.test';
 const db = {
-  auth:{getUser:async token=>({data:{user:token==='photographer'?{app_metadata:{spontaneous_photographer:true}}:token==='visitor'?{app_metadata:{}}:null}})},
+  auth:{getUser:async token=>({data:{user:token===photographerToken?{id:'owner',app_metadata:{spontaneous_photographer:true}}:token==='visitor'?{app_metadata:{}}:null}})},
   rpc:async (name,args)=>{
+    if(name==='v10_manage_photographer_session') {
+      return {data:args.action==='check'&&args.session_id==='fixture'&&args.owner_id==='owner'};
+    }
     if(name==='purge_spontaneous_visitor_limits') {
       return {data:sql('select purge_spontaneous_visitor_limits()')};
     }
@@ -25,7 +29,7 @@ const db = {
   }
 };
 vm.runInNewContext(stripTypeScriptTypes(readFileSync('supabase/functions/spontaneous-access/index.ts','utf8')).replace(/^import .*;$/m,''), {
-  Response,Headers,TextDecoder,TextEncoder,Uint8Array,crypto,createClient:()=>db,
+  atob,Response,Headers,TextDecoder,TextEncoder,Uint8Array,crypto,createClient:()=>db,
   Deno:{env:{get:()=>key},serve(fn){handler=fn;}},
 });
 const make = (url,body,headers={})=>new Request(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body)});
@@ -50,12 +54,12 @@ assert.equal((await edge({action:'purge'})).status,403);
 assert.equal((await verify('0000','203.0.113.4',{'CF-Worker':'outside.invalid'})).status,403);
 assert.equal((await worker.fetch(make('https://other.invalid/spontaneous-access',{action:'verify',pin:'0000'}),env)).status,404);
 assert.equal(calls.length,0);
-const admin=await edge({action:'photographer'},{Authorization:'Bearer photographer'});
+const admin=await edge({action:'photographer'},{Authorization:'Bearer '+photographerToken});
 assert.equal(admin.headers.get('Cache-Control'), 'no-store');
 const {pin}=await admin.json();
 assert.match(pin,/^[A-Z0-9]{4}$/);
 const adminViaProxy = await worker.fetch(make('https://worker.invalid/spontaneous-access',
-  {action:'photographer'}, {'CF-Connecting-IP':'203.0.113.8',Authorization:'Bearer photographer'}),env);
+  {action:'photographer'}, {'CF-Connecting-IP':'203.0.113.8',Authorization:'Bearer '+photographerToken}),env);
 assert.equal(adminViaProxy.status,401);
 const wrong=pin==='0000'?'0001':'0000';
 for(let i=0;i<5;i++){

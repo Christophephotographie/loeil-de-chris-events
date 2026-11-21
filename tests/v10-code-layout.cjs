@@ -61,6 +61,23 @@ const { chromium, webkit, devices } = require('playwright-core');
           document.querySelector('#spontaneousAccessStatus')?.textContent==='Code incorrect.');
       }
       assert.deepEqual(submissions,[{action:'verify',pin:'AB23'},{code:'AB23CD'}]);
+      await page.goto((process.env.V10_TEST_ORIGIN || 'http://127.0.0.1:8766')+'/?admin=1');
+      const photographerPin=page.locator('#photographerPin');
+      const photographerEntry=photographerPin.locator('..');
+      await photographerPin.waitFor();
+      const geometry=await photographerEntry.evaluate(entry=>{
+        const bounds=entry.getBoundingClientRect();
+        const slots=[...entry.querySelectorAll('.code-entry-slots span')].map(cell=>cell.getBoundingClientRect());
+        return {offset:Math.abs(bounds.left+bounds.width/2-innerWidth/2), slots:slots.length,
+          aligned:slots.every(cell=>cell.top===slots[0].top&&cell.height>cell.width)};
+      });
+      assert.ok(geometry.offset<1&&geometry.slots===6&&geometry.aligned,JSON.stringify(geometry));
+      assert.equal(await photographerPin.getAttribute('inputmode'),'numeric');
+      assert.equal(await photographerPin.getAttribute('type'),'password');
+      await photographerPin.pressSequentially('0a3');
+      assert.equal(await photographerPin.inputValue(),'03');
+      assert.equal(await photographerEntry.locator('.code-entry-slots').textContent(),'••');
+
       await page.close();
     }
     console.log((useWebKit ? 'WebKit, profil iPhone' : 'Chromium, profils iPhone, Pixel, ordinateur et 320 px') +

@@ -12,12 +12,6 @@ const state = {event:null,photos:[],objects:new Map(),expired:false};
   try {
     const context = await browser.newContext({...devices['iPhone 13'],acceptDownloads:true});
     const guest = await browser.newContext({...devices['iPhone 13'],acceptDownloads:true});
-    await context.addInitScript(owner=>{
-      localStorage.setItem('loeil-spontaneous-auth',JSON.stringify({
-        access_token:'test-access',refresh_token:'test-refresh',expires_at:Math.floor(Date.now()/1000)+3600,
-        user:{id:owner,app_metadata:{spontaneous_photographer:true}}
-      }));
-    },owner);
     for (const session of [context, guest]) {
       await session.route('https://cdn.jsdelivr.net/**',route=>route.fulfill({
         contentType:'application/javascript',
@@ -33,6 +27,12 @@ const state = {event:null,photos:[],objects:new Map(),expired:false};
         const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'};
         const json=(body,status=200)=>route.fulfill({json:body,status,headers});
         if(method==='OPTIONS')return route.fulfill({status:204,headers});
+        if(path.endsWith('/photographer-pin')) {
+          const {action,pin}=request.postDataJSON();
+          if(action==='logout')return route.fulfill({status:204,headers});
+          assert.equal(pin,'039581');
+          return json({token:'test-access',user_id:owner,expires_in:900});
+        }
         if(path.endsWith('/rest/v1/events')){
           if(method==='POST'){
             state.event=request.postDataJSON();
@@ -119,7 +119,10 @@ const state = {event:null,photos:[],objects:new Map(),expired:false};
     }
     const page=await context.newPage();
     await page.goto(origin+'/?admin=1');
+    await page.locator('#photographerPin').fill('039581');
+    await page.locator('#spontaneousLogin button').click();
     await page.getByRole('heading',{name:'Menu photographe'}).waitFor();
+    await page.getByRole('link',{name:'Événements',exact:true}).click();
     assert.equal(await page.locator('#eventWorkspace').isVisible(),false);
     assert.equal(await page.locator('#qrSection').isVisible(),false);
     await page.getByRole('link',{name:'Créer un événement',exact:true}).click();

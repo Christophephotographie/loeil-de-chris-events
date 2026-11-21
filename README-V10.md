@@ -20,7 +20,11 @@ nécessite une validation juridique et sécuritaire préalable.
 ## Espace photographe
 
 Ouvrir `/?admin=1` (ou `/photographe` si l’hébergeur sert l’accueil sur cette
-route), puis se connecter à l’espace Photographe. Chaque import accepte
+route), puis saisir le code personnel à six chiffres. Le menu donne accès à
+« Photos instantanées » et « Événements ». Une entrée dans le mode photographe
+exige un nouveau contrôle du code. La session est gardée en mémoire, révocable
+à la sortie et valable au maximum 15 minutes. Cinq erreurs verrouillent le
+code jusqu’à la fin de la fenêtre de 15 minutes. Chaque import accepte
 jusqu’à 100 photos JPEG, PNG ou WebP de 50 Mio maximum chacune. Indiquer la date
 et l’heure réelles de prise de vue du lot en heure locale.
 

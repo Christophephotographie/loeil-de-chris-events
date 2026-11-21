@@ -37,19 +37,13 @@ dossier `functions` par Wrangler.
 
 ## Préparer le compte photographe
 
-1. Dans le projet Supabase de test, configurer l’URL du site Auth sur
-   `https://loeil-de-chris-v10-test.pages.dev` et autoriser la redirection
-   `https://loeil-de-chris-v10-test.pages.dev/index.html?admin=1` ainsi que
-   `https://loeil-de-chris-v10-test.pages.dev/?admin=1`. Vérifier la configuration
-   d’envoi des courriels et le modèle Magic Link. Inclure `{{ .Token }}` dans
-   le modèle si l’on souhaite proposer la saisie d’un code par e-mail.
-2. Depuis **Authentication → Users** du même projet, inviter l’adresse indiquée
-   dans la mission. Demander au destinataire d’accepter l’invitation et vérifier
-   qu’Auth indique une adresse confirmée.
-3. Attribuer `app_metadata.spontaneous_photographer = true` via l’API Auth Admin
-   ou une mise à jour SQL administrateur qui cible l’identifiant de l’utilisateur
-   vérifié et conserve les autres métadonnées. Puis ouvrir une nouvelle session
-   via `/photographe` pour charger les nouveaux droits.
+Le projet de test utilise le compte photographe confirmé déjà configuré et
+son code personnel. L’Edge Function `photographer-pin` vérifie côté serveur
+l’empreinte BCrypt conservée dans `spontaneous_private.photographer_pin`.
+Le code reste absent du dépôt et des fichiers Cloudflare. Une rotation du
+code nécessite une modification administrative de l’empreinte et la révocation
+des sessions en cours. Le mode photographe ne comporte plus de formulaire
+d’adresse e-mail, d’inscription ou de code temporaire.
 
 Valider ensuite la création d’un événement et l’ouverture de sa galerie par
 code, la publication d’une photo, la clôture, la lecture des originaux par le

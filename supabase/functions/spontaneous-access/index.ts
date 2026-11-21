@@ -82,6 +82,13 @@ Deno.serve(async (request) => {
       if (data.user.app_metadata.spontaneous_photographer !== true) {
         return json({ error: "Accès photographe requis" }, 403);
       }
+      const segment = token.split(".")[1]?.replace(/-/g, "+").replace(/_/g, "/");
+      const sessionId = segment && JSON.parse(atob(segment)).session_id;
+      if (!sessionId || !data.user.id) return json({ error: "Connexion requise" }, 401);
+      const active = await db.rpc("v10_manage_photographer_session", {
+        action: "check", session_id: sessionId, owner_id: data.user.id,
+      });
+      if (active.error || active.data !== true) return json({ error: "Connexion requise" }, 401);
       const result = await db.rpc("spontaneous_daily_access", { candidate: null, visitor_key: null });
       if (result.error || !result.data) return json({ error: "Service indisponible" }, 503);
       return json({ pin: result.data.pin, valid_for_ms: result.data.valid_for_ms }, 200);
