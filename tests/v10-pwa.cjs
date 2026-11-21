@@ -26,6 +26,7 @@ const mockUser = {
     let authorizedRequests = 0;
     let revocations = 0;
     let importedPhoto;
+    let previewBytes;
     await context.route(validation + '/**', async (route) => {
       const { pathname } = new URL(route.request().url());
       const headers = {
@@ -67,7 +68,14 @@ const mockUser = {
         }
         return json(importedPhoto?[importedPhoto]:[]);
       }
-      if (pathname.startsWith('/storage/v1/object/spontaneous-')) return json({});
+      if (pathname.includes('/object/') && pathname.includes('/spontaneous-')) {
+        assert.equal(route.request().headers().authorization,'Bearer mock-access');
+        if (route.request().method() === 'GET') {
+          assert.ok(pathname.includes('/spontaneous-downloads/'));
+          return route.fulfill({contentType:'image/png',body:previewBytes,headers});
+        }
+        return json({});
+      }
       if (pathname.startsWith('/rest/v1/')) return json([]);
       return json({}, 404);
     });
@@ -180,13 +188,17 @@ const mockUser = {
     assert.equal(pickerBox.width,importBox.width);
     assert.equal(pickerBox.height,importBox.height);
     const image = await page.evaluate(()=>document.createElement('canvas').toDataURL('image/png').split(',')[1]);
+    previewBytes=Buffer.from(image,'base64');
     await importForm.locator('input[type=file]').setInputFiles({
-      name:'recette.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')
+      name:'recette.png',mimeType:'image/png',buffer:previewBytes
     });
     assert.equal(await importForm.locator('#spontaneousFileLabel').textContent(),'1 fichier sélectionné');
     await importForm.getByRole('button',{name:'Importer en brouillon'}).click();
     await page.locator('#spontaneousAdminStatus').filter({hasText:'1 photo(s) importée(s) en brouillon.'}).waitFor();
     assert.equal(await page.locator('#spontaneousRows li p').textContent(),'recette.png · Brouillon');
+    const preview = page.getByRole('img',{name:'Aperçu de recette.png'});
+    await preview.scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>document.querySelector('.instant-photo-preview img')?.naturalWidth>0);
     const publish = page.getByRole('button',{name:'Valider et publier',exact:true});
     page.once('dialog',dialog=>dialog.dismiss());
     await publish.click();

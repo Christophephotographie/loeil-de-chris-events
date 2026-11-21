@@ -238,6 +238,33 @@
     }
   }
 
+  const previewUrls = new Set();
+  const previewObserver = new IntersectionObserver((entries, observer) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      observer.unobserve(target);
+      void loadPreview(target);
+    }
+  });
+
+  async function loadPreview(preview) {
+    try {
+      const image = requireSuccess(await backend.storage.from(downloads).download(preview.dataset.path));
+      if (!preview.isConnected) return;
+      const url = URL.createObjectURL(image);
+      previewUrls.add(url);
+      preview.querySelector('img').src = url;
+    } catch {
+      if (preview.isConnected) preview.textContent = 'Aperçu indisponible.';
+    }
+  }
+
+  function clearPreviews() {
+    previewObserver.disconnect();
+    for (const url of previewUrls) URL.revokeObjectURL(url);
+    previewUrls.clear();
+  }
+
   function photoRow(row) {
     const entry = document.createElement('li');
     const label = document.createElement('p');
@@ -254,6 +281,17 @@
       entry.append(button, ' ');
     };
     if (!expired && ['draft', 'withdrawn'].includes(row.status)) {
+      const preview = document.createElement('div');
+      preview.className = 'instant-photo-preview';
+      preview.dataset.path = row.photographer_id + '/' + row.id + '.jpg';
+      const image = document.createElement('img');
+      image.alt = 'Aperçu de ' + row.filename;
+      image.decoding = 'async';
+      image.addEventListener('error', () => { preview.textContent = 'Aperçu indisponible.'; }, {once:true});
+      preview.append(image);
+      entry.append(preview);
+      previewObserver.observe(preview);
+
       addAction('Valider et publier', () => {
         if (!confirm('Publier la photo « ' + row.filename + ' » ?')) return;
         void runAdmin(async () => {
@@ -295,6 +333,7 @@
         adminPage -= 1;
         return loadAdmin();
       }
+      clearPreviews();
       $('spontaneousRows').replaceChildren(...rows.slice(0, pageSize).map(photoRow));
       $('spontaneousPrev').disabled = adminPage === 0;
       $('spontaneousNext').disabled = rows.length <= pageSize;
@@ -385,6 +424,7 @@
     const next = session?.user_id || null;
     if (next !== photographer) {
       hideDailyCode();
+      clearPreviews();
       adminPage = 0;
       $('spontaneousRows').replaceChildren();
     }

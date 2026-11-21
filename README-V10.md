@@ -28,7 +28,7 @@ code jusqu’à la fin de la fenêtre de 15 minutes. Chaque import accepte
 jusqu’à 100 photos JPEG, PNG ou WebP de 50 Mio maximum chacune. Le serveur horodate
 chaque import automatiquement.
 
-Les photos arrivent en brouillon. « Valider et publier » demande une
+Les photos arrivent en brouillon avec un aperçu privé. « Valider et publier » demande une
 confirmation. La publication, le retrait et la suppression s’appliquent photo
 par photo. La publication est refusée à partir de 24 heures après l’import pour les nouvelles photos. Les photos déjà importées
 conservent leur date enregistrée. L’état « Expirée » dans l’espace photographe est calculé depuis cette date.
