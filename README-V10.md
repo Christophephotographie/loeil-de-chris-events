@@ -53,6 +53,9 @@ Les visiteurs partageant une adresse IPv4 ou le même préfixe IPv6 /64 partagen
 aussi le compteur. La fonction Pages signe cette empreinte à partir de l’adresse
 ajoutée par Cloudflare. La fonction Edge vérifie la signature avant de consulter
 le compteur. Les entrées expirées sont supprimées par lots lors des validations.
+Sur le projet Supabase de test, une tâche Cron purge également chaque minute
+les empreintes et les tickets invités arrivés à échéance. Elle ne supprime pas
+les fichiers photo.
 
 Les [tests PWA](docs/V10-PWA-tests.md) et la [recette Événements](docs/V10-recette-evenements.md)
 décrivent les vérifications du navigateur, de la clôture et de la fenêtre de 168 heures.
