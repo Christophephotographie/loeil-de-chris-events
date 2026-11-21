@@ -59,18 +59,28 @@ les visiteurs légitimes. La limitation des Photos spontanées est indépendante
 
 ## Tests exécutables
 
-- `bash tests/v10-recette.sh` : PostgreSQL dans Docker, migrations neuves et
-  mise à niveau, fermeture serveur, impossibilité de réouverture, refus des
-  métadonnées et des fichiers tardifs, frontière 168 h et conservation.
-- `node tests/v10-event-edge.mjs` : simulation du transport Edge et du stockage,
-  requêtes sans ticket, réponses sans cache ni chemin, contrôle juste avant
-  restitution et refus après expiration.
-- `node tests/v10-events.cjs` : Chromium en profil iPhone avec HTTP Supabase
-  simulé, création, import, annulation puis confirmation, indication de date,
-  téléchargement et refus d’une galerie expirée. Utiliser le serveur local
-  et les variables `V10_SDK_JS` et `V10_QR_JS` de la recette PWA.
+- `bash tests/v10-recette.sh` applique les migrations dans PostgreSQL sous
+  Docker. La recette vérifie notamment la clôture et les 168 h, puis le
+  cycle de publication avec les rôles photographe, service Edge et anonyme.
+  La galerie est interrogée pour la liste et le téléchargement avec le
+  même ticket invité. Les objets original et optimisé sont contrôlés après
+  retrait. La transaction est annulée et le conteneur est supprimé.
+- `node tests/v10-event-edge.mjs` vérifie la validation du ticket, les
+  réponses sans cache ni chemin, le second contrôle et le refus après
+  expiration, avec transport et stockage simulés.
+- `bash tests/v10-events-browser.sh` lance Chromium en profil iPhone avec
+  deux sessions séparées et des réponses HTTP Supabase simulées. Le
+  photographe crée un événement manuel, importe un JPEG généré par canvas,
+  publie puis retire la photo. La session invitée vérifie l’affichage aux
+  trois étapes. Le test compare les octets de l’original après retrait,
+  vérifie l’import automatique et conserve la recette de clôture et
+  d’expiration. Le serveur local, les dépendances et les fichiers temporaires
+  sont nettoyés en fin d’exécution. Utiliser Node 24 et Python 3.
 - `tests/v10-pwa.cjs` et `tests/v10-chrome.cjs` : navigation, accès iPhone et QR,
   authentification simulée, formulaires et retour natif.
+
+Le workflow V10 exécute ces recettes avant la construction et la publication
+Cloudflare. Un échec interrompt le workflow avant le déploiement.
 
 Le ZIP par défaut contient le site public isolé et aucune configuration
 serveur. Les tests ci-dessus ne valident pas les véritables services hébergés
