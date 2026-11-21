@@ -44,17 +44,52 @@ jobs:
           set -euo pipefail
           : "${CLOUDFLARE_ACCOUNT_ID:?Configure the v10-pages-test environment}"
           : "${CLOUDFLARE_API_TOKEN:?Configure the v10-pages-test environment}"
-          curl --fail --silent --show-error \
-            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT" |
-            jq -e --arg project "$PROJECT" --arg branch "$BRANCH" '
-              .success and .result.name == $project and .result.subdomain == ($project + ".pages.dev")
-              and .result.source == null and .result.production_branch == $branch
-              and .result.deployment_configs.production.env_vars.SPONTANEOUS_INGRESS_KEY.type == "secret_text"
-            ' >/dev/null || {
-              echo "::error::Verify the existing V10 direct-upload project, branch and encrypted ingress binding."
-              exit 1
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT"
+          cloudflare() {
+            curl --fail --silent --show-error --max-time 30 \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$@"
+          }
+          inspect_project() {
+            cloudflare "$api" | jq -ce --arg project "$PROJECT" --arg branch "$BRANCH" '
+              {
+                api_success: (.success == true),
+                project_matches: (.result.name == $project),
+                subdomain_matches: (.result.subdomain == ($project + ".pages.dev")),
+                direct_upload: (.result.source == null),
+                publication_branch: (
+                  if .result.production_branch == $branch then "v10"
+                  elif .result.production_branch == "main" then "main"
+                  else "unexpected" end
+                ),
+                encrypted_production_ingress: (
+                  .result.deployment_configs.production.env_vars.SPONTANEOUS_INGRESS_KEY.type == "secret_text"
+                )
+              }'
+          }
+          check_project() {
+            jq -e '.api_success and .project_matches and .subdomain_matches
+              and .direct_upload and .encrypted_production_ingress' >/dev/null <<<"$1" || {
+              echo "::error::The dedicated test project or its encrypted production ingress binding failed verification."
+              return 1
             }
+          }
+
+          project_state=$(inspect_project)
+          echo "Cloudflare Pages preflight: $project_state"
+          check_project "$project_state"
+          if jq -e '.publication_branch == "main"' >/dev/null <<<"$project_state"; then
+            echo "Updating the publication branch of the dedicated Cloudflare test project to $BRANCH."
+            cloudflare -X PATCH -H 'Content-Type: application/json' \
+              --data "$(jq -cn --arg branch "$BRANCH" '{production_branch:$branch}')" "$api" |
+              jq -e '.success == true' >/dev/null
+            project_state=$(inspect_project)
+            echo "Cloudflare Pages after branch update: $project_state"
+            check_project "$project_state"
+          fi
+          jq -e '.publication_branch == "v10"' >/dev/null <<<"$project_state" || {
+            echo "::error::Cloudflare Pages is not configured to publish the V10 test branch."
+            exit 1
+          }
           npx --yes wrangler@4.166.0 pages deploy dist --project-name "$PROJECT" --branch "$BRANCH" --commit-hash "$GITHUB_SHA"
       - name: Check the published V10 assets and gateway
         run: |
@@ -62,11 +97,21 @@ jobs:
           for attempt in {1..12}; do
             if curl -fsS "$SITE/spontaneous-config.js?rev=$GITHUB_SHA" | cmp -s dist/spontaneous-config.js - &&
                curl -fsS "$SITE/?rev=$GITHUB_SHA" | cmp -s dist/index.html - &&
-               test "$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS "$SITE/spontaneous-access")" = 204 &&
-               test "$(curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
-                 --data '{"action":"verify","pin":""}' "$SITE/spontaneous-access")" = 400; then
-              exit 0
+               test "$(curl -sS -o /dev/null -w '%{http_code}' -X OPTIONS "$SITE/spontaneous-access")" = 204; then
+              # O is excluded from issued daily codes, including legacy numeric codes.
+              # A single check reaches the signed verification and database path.
+              status=$(curl -sS -o "$RUNNER_TEMP/v10-gateway.json" -w '%{http_code}' \
+                -H 'Content-Type: application/json' --data '{"action":"verify","pin":"OOOO"}' \
+                "$SITE/spontaneous-access")
+              if { test "$status" = 403 && jq -e '.error == "Code incorrect"' "$RUNNER_TEMP/v10-gateway.json" >/dev/null; } ||
+                 { test "$status" = 429 && jq -e '.retry_after > 0' "$RUNNER_TEMP/v10-gateway.json" >/dev/null; }; then
+                echo "Published V10 assets match the build and Supabase accepted the signed gateway request (HTTP $status)."
+                exit 0
+              fi
+              echo "::error::The published gateway did not complete signed verification (HTTP $status)."
+              exit 1
             fi
             sleep 5
           done
+          echo "::error::The published URL did not serve the expected V10 assets and gateway."
           exit 1

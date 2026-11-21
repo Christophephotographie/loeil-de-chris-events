@@ -8,9 +8,10 @@ Le dépôt, le site et le projet Supabase sont ceux de la V10 de test.
 ## Raccorder le projet Pages existant
 
 1. Vérifier dans Cloudflare que `loeil-de-chris-v10-test` est un projet Direct
-   Upload. Sa branche de publication doit être `v10-photos-spontanees`. Si le
-   projet est relié à GitHub, examiner son intégration et adapter la procédure
-   avant de déployer.
+   Upload. Si le projet utilise encore `main` comme branche de publication
+   Cloudflare, le workflow la règle sur `v10-photos-spontanees` après avoir
+   vérifié le projet et son secret chiffré. Le workflow s’arrête sur un projet
+   relié à GitHub ou une autre branche de publication.
 2. Dans GitHub, créer l’environnement `v10-pages-test`, limiter ses déploiements
    à `v10-photos-spontanees` et renseigner ses secrets `CLOUDFLARE_ACCOUNT_ID` et
    `CLOUDFLARE_API_TOKEN`. Restreindre le jeton au compte du projet de test
