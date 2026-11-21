@@ -1,6 +1,7 @@
 create role anon;
 create role authenticated;
 create role service_role bypassrls;
+create role supabase_storage_admin bypassrls;
 create schema auth;
 create schema storage;
 create table auth.users(id uuid primary key);
@@ -18,3 +19,7 @@ create policy legacy_broad on storage.objects for all to public using (true) wit
 insert into storage.buckets values ('event-photos','event-photos',false,null,null);
 insert into storage.objects (bucket_id,name) values ('event-photos','legacy.jpg');
 insert into auth.users values ('11000000-0000-4000-8000-000000000001'), ('11000000-0000-4000-8000-000000000002');
+
+-- Model the Storage service that can write objects without privileges on public.events.
+grant usage on schema storage to supabase_storage_admin;
+grant insert on storage.objects to supabase_storage_admin;

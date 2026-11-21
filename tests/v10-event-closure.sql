@@ -18,6 +18,26 @@ do $$ begin
  assert (select status from public.events where name='Recette V10')='active';
 end $$;
 
+reset role;
+set local role supabase_storage_admin;
+do $$ begin
+ assert not has_table_privilege(current_user,'public.events','SELECT');
+ assert not has_table_privilege(current_user,'public.events','UPDATE');
+ assert not has_function_privilege('authenticated','public.v10_guard_event_upload()','EXECUTE');
+ assert not (select prosecdef from pg_proc where oid='public.v10_assert_event_active(uuid)'::regprocedure);
+end $$;
+insert into storage.objects(bucket_id,name) values
+ ('event-photos','uploads/11000000-0000-4000-8000-000000000001/events/21000000-0000-4000-8000-000000000001/storage-service.jpg');
+do $$ begin
+ begin
+  insert into storage.objects(bucket_id,name) values
+  ('event-photos','uploads/11000000-0000-4000-8000-000000000002/events/21000000-0000-4000-8000-000000000001/wrong-owner.jpg');
+  raise assert_failure using message='wrong owner accepted';
+ exception when raise_exception then assert sqlerrm like 'Ajout impossible%'; end;
+end $$;
+reset role;
+set local role authenticated;
+
 update public.events set status='finished',finished_at='2020-01-01',access_expires_at='2099-01-01' where name='Recette V10';
 do $$ begin
  assert (select access_expires_at-finished_at=interval '168 hours' and finished_at>now()-interval '2 seconds'

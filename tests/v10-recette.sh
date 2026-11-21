@@ -25,6 +25,9 @@ for migration in supabase/migrations/*.sql; do
   pg -d fresh < "$migration"
   case "$migration" in
     *20261120213744*|*20261120214702*|*20261121003716*) ;;
+    *v10_storage_trigger_permissions.sql)
+      pg -d upgrade -c 'grant select, update on public.events to supabase_storage_admin; alter function public.v10_assert_event_active(uuid) security definer'
+      pg -d upgrade < "$migration" ;;
     *) pg -d upgrade < "$migration" ;;
   esac
 done
@@ -74,7 +77,9 @@ end $$;
 rollback;
 SQL
 done
-pg -d fresh < tests/v10-event-closure.sql
+for database in fresh upgrade; do
+  pg -d "$database" < tests/v10-event-closure.sql
+done
 pg -d fresh < tests/v10-event-publication.sql
 echo 'Fresh install, upgrade, event closure, 168h, photo retention, timezone and RPC permissions OK'
 node tests/v10-access.mjs

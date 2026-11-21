@@ -97,3 +97,19 @@ Les codes nouvellement générés par la migration
 leur valeur. Pour un projet isolé, appliquer cette migration avant de servir
 les Edge Functions mises à jour. Les codes du jour Photos spontanées suivent
 le même alphabet à la rotation de minuit, heure de Paris.
+
+## Recette avec les services Supabase
+
+`bash tests/v10-supabase-live.sh` construit une pile Supabase locale jetable
+avec Docker et la CLI Supabase 2.95.4. Elle applique les migrations sur une
+base neuve, crée trois comptes fictifs Auth et passe par les API réelles pour
+l’import, la publication, la lecture privée, le téléchargement invité, le
+retrait, la clôture et le code du jour. Les comptes et fichiers sont effacés
+avec la pile. Le test requiert le port local 54321 et plusieurs Go libres
+pour les images Docker.
+
+La migration des permissions Storage réconcilie les corrections historiques
+du projet de test. Le verrou de l’événement est pris dans le déclencheur
+Storage, sans grant de lecture ou d’écriture sur la table Événements pour le
+rôle de service Storage. Le test PostgreSQL couvre une installation propre et
+une mise à niveau depuis les permissions intermédiaires.

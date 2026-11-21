@@ -29,3 +29,18 @@ durée de conservation et la sécurité des téléchargements. Prévoir un parco
 sans biométrie et contrôler les erreurs selon les conditions de prise de vue.
 Le consentement actuel à la caméra n’atteste pas un consentement au traitement
 biométrique.
+
+## Tests automatisés
+
+`python3 -B -m unittest discover -s research/face-matching -v` couvre
+les résultats au seuil, les références multiples, les égalités entre
+personnes, les scores non finis et les refus d’images invalides. Le manifeste
+refuse les accès hors de son dossier, les doublons et les entrées sans
+attestation. Les égalités entre personnes donnent lieu à un rejet. Le rapport
+détaille les images illisibles, sans visage et comportant plusieurs visages.
+
+Avec `V10_FACE_MODELS` pointant sur un dossier contenant `yunet.onnx` et
+`sface.onnx`, la même commande vérifie le chargement des modèles, la détection
+sur une image vide, l’alignement et le calcul du descripteur. La CI réalise
+ces opérations sur des pixels synthétiques et vérifie les empreintes SHA-256
+des modèles. Ces essais ne mesurent pas la précision biométrique.
