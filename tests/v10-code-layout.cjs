@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { chromium, devices } = require('playwright-core');
 
 (async () => {
-  const browser = await chromium.launch({executablePath:process.env.CHROME_BIN || '/usr/bin/chromium',args:['--no-sandbox']});
+  const browser = await chromium.launch({executablePath:process.env.CHROME_BIN || undefined,args:['--no-sandbox']});
   try {
     const profiles = [devices['iPhone 13'],devices['Pixel 7'],{viewport:{width:1100,height:900}},
       {viewport:{width:320,height:760},isMobile:true,hasTouch:true}];
@@ -25,7 +25,7 @@ const { chromium, devices } = require('playwright-core');
       };
       await page.route('https://validation.invalid/**', respond);
       for (const [hash,id,count] of [['#photos-spontanees','spontaneousPin',4],['#evenements','guestCode',6]]) {
-        await page.goto('http://127.0.0.1:8766/'+hash);
+        await page.goto((process.env.V10_TEST_ORIGIN || 'http://127.0.0.1:8766')+'/'+hash);
         const input=page.locator('#'+id), entry=input.locator('..');
         await entry.waitFor();
         const stats=await entry.evaluate(node=>{

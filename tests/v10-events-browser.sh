@@ -43,3 +43,6 @@ if [[ ! -s "$suite/port" ]]; then
 fi
 export V10_TEST_ORIGIN="http://127.0.0.1:$(cat "$suite/port")"
 node tests/v10-events.cjs
+node tests/v10-code-layout.cjs
+node tests/v10-pwa.cjs
+node tests/v10-chrome.cjs

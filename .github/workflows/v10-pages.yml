@@ -32,8 +32,8 @@ jobs:
         run: |
           node tests/v10-event-edge.mjs
           bash tests/v10-recette.sh
-      - name: Test manual and automatic event publication in Chromium
-        timeout-minutes: 5
+      - name: Run V10 Chromium recipes
+        timeout-minutes: 8
         run: bash tests/v10-events-browser.sh
       - name: Build V10 assets
         env:

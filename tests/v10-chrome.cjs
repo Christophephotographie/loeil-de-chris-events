@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright-core');
 (async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || '/usr/bin/chromium', args: [
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: [
     '--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'
   ] });
   try {
@@ -38,7 +38,7 @@ const { chromium } = require('playwright-core');
     await page.route('**/functions/v1/guest-gallery', (route) => route.fulfill({
       json: { valid: true, photos: [], has_more: false }, headers: cors
     }));
-    const origin = 'http://127.0.0.1:8766/';
+    const origin = (process.env.V10_TEST_ORIGIN || 'http://127.0.0.1:8766')+'/';
     await page.goto(origin);
     assert.equal(await page.locator('#qr').getAttribute('data-qr-value'), origin);
     assert.equal(await page.locator('#spontaneousGuest').isVisible(), false);

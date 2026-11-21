@@ -236,6 +236,8 @@ const state = {event:null,photos:[],objects:new Map(),expired:false};
     state.expired=true;
     await download.click();
     await visitor.locator('#guestGalleryStatus').filter({hasText:'La période d’accès à cette galerie est terminée.'}).waitFor();
+    assert.equal(await visitor.locator('#guestGrid img').count(),0);
+    assert.equal(await visitor.locator('#nextPage').isDisabled(),true);
     await visitor.goto(origin+'/');
     await visitor.goto(origin+'/#evenements');
     await visitor.locator('#guestCode').fill('AB2345');

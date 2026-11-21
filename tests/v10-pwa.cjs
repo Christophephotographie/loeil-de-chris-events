@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { chromium, devices } = require('playwright-core');
 
-const origin = 'http://127.0.0.1:8766';
+const origin = process.env.V10_TEST_ORIGIN || 'http://127.0.0.1:8766';
 const validation = 'https://validation.invalid';
 const mockUser = {
   id: 'b466a969-0ba4-4cd3-879c-f7d67a38e882',
@@ -10,7 +10,7 @@ const mockUser = {
 
 (async () => {
   const browser = await chromium.launch({
-    executablePath: process.env.CHROME_BIN || '/usr/bin/chromium',
+    executablePath: process.env.CHROME_BIN || undefined,
     args: ['--no-sandbox']
   });
   try {
@@ -140,7 +140,7 @@ const mockUser = {
     const code = page.getByText('Code du jour · AB42',{exact:true});
     await page.getByRole('heading',{name:'Menu photographe'}).waitFor();
     assert.equal(await page.locator('#spontaneousManage').isVisible(),false);
-    await page.getByRole('link',{name:'Ajouter et gérer les photos'}).click();
+    await page.getByRole('link',{name:'Photos spontanées',exact:true}).click();
     await code.waitFor();
     assert.ok(!page.url().includes('123456'));
     assert.equal(await page.locator('#spontaneousEmailCode').inputValue(),'');
@@ -148,7 +148,7 @@ const mockUser = {
     await page.getByRole('link',{ name:'Photographe',exact:true }).click();
     await page.getByRole('heading',{name:'Menu photographe'}).waitFor();
     assert.equal(await page.locator('#spontaneousManage').isVisible(),false);
-    await page.getByRole('link',{name:'Ajouter et gérer les photos'}).click();
+    await page.getByRole('link',{name:'Photos spontanées',exact:true}).click();
     await code.waitFor();
     await page.reload();
     await code.waitFor();

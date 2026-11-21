@@ -226,13 +226,19 @@ function watchGuestDeadline(){
  if(!Number.isFinite(deadline)||!isEventResult(currentGuestView))return;
  const delay=deadline-Date.now();
  if(delay>0){guestExpiryTimer=setTimeout(watchGuestDeadline,delay);return;}
+ expireGuestGallery();
+}
+function expireGuestGallery(){
+ clearTimeout(guestExpiryTimer);
+ guestModeVersion++;
+ guestExpiresAt=new Date().toISOString();
  clearGuestPhotos();
  $('explore').disabled=true;
  $('prevPage').disabled=$('nextPage').disabled=true;
  const message='La période d’accès à cette galerie est terminée.';
  $('guestAccessDeadline').textContent=message;
  $('galleryAccessDeadline').textContent=message;
- $('guestGalleryStatus').textContent='';
+ $('guestGalleryStatus').textContent=message;
 }
 function clearGuestPhotos(){
  for(const url of guestBlobs)URL.revokeObjectURL(url);
@@ -321,36 +327,41 @@ function initGuestNavigation(){
   if(fromPwa&&!location.hash)history.replaceState(null,'',location.pathname+location.search+'#guestOptions');
   renderGuestView(Boolean(location.hash));
 }
-async function requestGuestGallery(payload){
+async function requestGuestGallery(payload,version){
  const response=await fetch(new URL('/functions/v1/guest-gallery',config.url),{
   method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
   body:JSON.stringify({guest_token:guestToken,...payload})
  });
  if(!response.ok){
-  if(response.status===410)throw Error('La période d’accès à cette galerie est terminée.');
+  if(response.status===410){
+   if(version===guestModeVersion)expireGuestGallery();
+   throw Error('La période d’accès à cette galerie est terminée.');
+  }
   const body=await response.json().catch(()=>({}));
   throw Error(body.error||'Accès indisponible ou expiré. Saisissez de nouveau votre code.');
  }
  return response;
 }
 async function showGuestPage(page){
- const version=guestModeVersion,status=$('guestGalleryStatus');
+ const version=++guestModeVersion,status=$('guestGalleryStatus');
  clearGuestPhotos();
  status.textContent='Chargement…';
  $('prevPage').disabled=$('nextPage').disabled=true;
  try{
-  const data=await (await requestGuestGallery({page})).json();
+  const data=await (await requestGuestGallery({page},version)).json();
   if(version!==guestModeVersion)return;
   if(!data.valid)throw Error(data.error||'Accès indisponible ou expiré.');
   guestPage=page;
   guestExpiresAt=data.access_expires_at||null;
   $('galleryAccessDeadline').textContent=galleryDeadline(guestExpiresAt);
+  watchGuestDeadline();
+  if(version!==guestModeVersion)return;
   for(const photo of data.photos){
    const figure=document.createElement('figure'),preview=document.createElement('img'),download=document.createElement('button');
    preview.alt='Photo événement';
    download.textContent='Télécharger';
    const display=async()=>{
-    const blob=await (await requestGuestGallery({photo_id:photo.id})).blob();
+    const blob=await (await requestGuestGallery({photo_id:photo.id},version)).blob();
     if(version!==guestModeVersion||!figure.isConnected)return;
     const url=URL.createObjectURL(blob);
     guestBlobs.add(url);
@@ -359,7 +370,7 @@ async function showGuestPage(page){
    download.onclick=async()=>{
     download.disabled=true;
     try{
-     const blob=await (await requestGuestGallery({photo_id:photo.id})).blob();
+     const blob=await (await requestGuestGallery({photo_id:photo.id},version)).blob();
      if(version!==guestModeVersion)return;
      const url=URL.createObjectURL(blob),link=document.createElement('a');
      link.href=url;
@@ -372,12 +383,11 @@ async function showGuestPage(page){
    };
    figure.append(preview,download);
    $('guestGrid').append(figure);
-   void display().catch(error=>{if(version===guestModeVersion)status.textContent=error.message});
+   void display().catch(error=>{if(version===guestModeVersion&&figure.isConnected)status.textContent=error.message});
   }
   status.textContent=data.photos.length?'Photos de votre événement':'Aucune photo publiée pour le moment.';
   $('prevPage').disabled=page===0;
   $('nextPage').disabled=!data.has_more;
-  watchGuestDeadline();
  }catch(error){
   if(version===guestModeVersion)status.textContent=error.message;
  }
