@@ -85,7 +85,7 @@ const mockUser = {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(origin);
     await page.getByRole('link', { name:'Invité', exact:true }).waitFor();
-    assert.equal(await page.getByRole('link', { name:'Photographe', exact:true }).count(), 0);
+    assert.equal(await page.getByRole('link', { name:'Photographe', exact:true }).count(), 1);
     assert.equal(await page.locator('#pwaReturn').isVisible(), false);
     const readHeroPhoto = () => page.locator('.pwa-hero').evaluate(async (hero) => {
       const style = getComputedStyle(hero, '::before');
@@ -104,7 +104,7 @@ const mockUser = {
     }
 
     const qrActions = page.locator('.pwa-hero .pwa-actions');
-    assert.equal(await qrActions.getByRole('link').count(), 1);
+    assert.deepEqual(await qrActions.getByRole('link').allTextContents(), ['Photographe','Invité']);
     await qrActions.getByRole('link', { name:'Invité', exact:true }).click();
     assert.equal(new URL(page.url()).hash, '#guestOptions');
     await page.getByRole('heading', { name:'Retrouvez vos photos' }).waitFor();

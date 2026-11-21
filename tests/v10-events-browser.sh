@@ -53,4 +53,5 @@ if [[ "${V10_TEST_WEBKIT:-0}" == 1 ]]; then
     node "$suite/node_modules/playwright-core/cli.js" install webkit
   fi
   V10_BROWSER=webkit node tests/v10-code-layout.cjs
+  V10_BROWSER=webkit node tests/v10-events.cjs
 fi

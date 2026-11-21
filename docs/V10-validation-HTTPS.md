@@ -37,8 +37,10 @@ dossier `functions` par Wrangler.
 
 ## Préparer le compte photographe
 
-Le projet de test utilise le compte photographe confirmé déjà configuré et
-son code personnel. L’Edge Function `photographer-pin` vérifie côté serveur
+Le projet de test utilise un seul compte technique déjà configuré.
+Le code personnel ouvre la session après vérification par l’Edge Function.
+L’échange serveur-à-serveur utilise un mot de passe technique et ne déclenche
+aucun envoi d’e-mail ni échange de lien ou de code temporaire. L’Edge Function `photographer-pin` vérifie côté serveur
 l’empreinte BCrypt conservée dans `spontaneous_private.photographer_pin`.
 Le code reste absent du dépôt et des fichiers Cloudflare. Une rotation du
 code nécessite une modification administrative de l’empreinte et la révocation

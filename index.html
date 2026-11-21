@@ -5,13 +5,14 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
 <link rel="stylesheet" href="./pwa.css">
-</head><body class="pwa-shell"><main><nav id="pwaReturn" class="pwa-return" aria-label="Accueil" hidden><a class="pwa-home-link" href="./accueil.html">Accueil</a></nav><header><h1>L’Œil de Chris</h1></header><section id="guestHome"><div class="pwa-hero">
+</head><body class="pwa-shell"><main><nav id="pwaReturn" class="pwa-return" aria-label="Accueil" hidden><a class="pwa-home-link" data-leave-photographer href="./accueil.html">Accueil</a></nav><header><h1>L’Œil de Chris</h1></header><section id="guestHome"><div class="pwa-hero">
   <div class="pwa-brand">
   <h1>L’Œil de <em>Chris</em></h1>
   <p class="pwa-slogan">Photographies de Marseille et d’ailleurs</p>
 </div>
-  <nav class="pwa-actions" aria-label="Accès invité">
-    <a href="#guestOptions">Invité</a>
+  <nav class="pwa-actions" aria-label="Choisir un espace">
+    <a href="./?admin=1">Photographe</a>
+    <a id="guestStart" href="#guestOptions">Invité</a>
   </nav>
 </div>
 <nav id="guestNav" class="guest-nav" aria-label="Navigation invité" hidden>
@@ -74,7 +75,7 @@
   </div>
 </section>
 
-<section id="eventWorkspace" class="hidden"><h2 id="eventWorkspaceTitle">Gestion des événements</h2><nav class="event-tools" aria-label="Outils événements"><a class="pwa-home-link" href="#admin-galerie">Mes photos</a><a class="pwa-home-link" href="#admin-qr">QR code invité</a></nav><p class="note">Les nouveaux événements sont enregistrés dans Supabase. Les anciennes fiches locales peuvent être importées avec le bouton ci-dessous. Seules les photos publiées sont accessibles aux invités.</p><div id="eventState" role="status" aria-live="polite"></div><p id="photographerEventCode"></p>
+<section id="eventWorkspace" class="hidden"><h2 id="eventWorkspaceTitle">Gestion des événements</h2><nav id="eventTools" class="event-tools" aria-label="Outils événements"><a class="pwa-home-link" href="#admin-galerie">Mes photos</a><a id="eventQrLink" class="pwa-home-link" href="#admin-qr">QR code invité</a></nav><p class="note">Les nouveaux événements sont enregistrés dans Supabase. Les anciennes fiches locales peuvent être importées avec le bouton ci-dessous. Seules les photos publiées sont accessibles aux invités.</p><div id="eventState" role="status" aria-live="polite"></div><p id="photographerEventCode"></p>
 <div id="eventFinished" hidden><ul id="finishedEvents"></ul></div><p id="syncStatus" class="note">Connexion à Supabase en attente…</p><button id="importEvents" class="secondary hidden">Importer mes anciens événements locaux</button><div id="eventMode"><p id="eventNumber"></p><p id="eventAccess"></p><label for="mode">Publication</label><select id="mode"><option value="auto">Automatique</option><option value="manual">Manuelle</option></select></div><div id="eventCreate" hidden><button id="startEvent">Créer un événement</button><label for="eventCity">Ville</label><input id="eventCity" type="text" value="Marseille"><label for="eventName">Nom</label><input id="eventName" type="text" value="Mon événement"><label for="eventDate">Date</label><input id="eventDate" type="date"></div><div id="eventActive" hidden><button id="finishEvent" class="secondary">Terminer l’événement</button><h2>Importer les photos</h2><p id="uploadDestination" class="note"></p><p>Dans Canon Camera Connect, enregistre d'abord les JPEG dans Photos sur ton iPhone.</p><label class="pick">Choisir des photos sur l’iPhone<input id="photos" type="file" accept="image/*,.jpg,.jpeg,.heic,.heif,.png" multiple></label><div id="status" role="status" aria-live="polite">Aucune photo importée.</div><p class="note">Les nouvelles photos sont classées automatiquement. Les anciennes photos restent dans « Photos non classées » sans être déplacées. Seules les photos publiées sont accessibles aux invités.</p><label for="photoFilter">Afficher les photos</label><select id="photoFilter"><option value="all">Toutes les photos</option><option value="spontaneous">Photos spontanées</option><option value="legacy">Photos non classées (anciennes)</option></select><p id="publicationStatus" role="status"></p><button id="selectAll" class="secondary">Tout sélectionner</button><button id="publishSelected">Publier la sélection</button><button id="withdrawSelected" class="secondary">Retirer de la galerie</button><div id="manage" class="grid"></div></div></section><section id="gallery" class="hidden"><p>Photos enregistrées dans ton stockage privé Supabase, visibles uniquement depuis ton compte photographe.</p><p id="galleryCategory"></p><h2 id="galleryTitle">Mon événement</h2><p id="galleryDate"></p><p id="empty">Aucune photo publiée pour le moment.</p><div id="galleryGrid" class="grid"></div><button id="back" class="secondary">Retour au photographe</button></section><section id="spontaneousAdmin" hidden>
   <h2>Photos instantanées</h2>
   <p id="spontaneousAdminStatus" role="status"></p>
@@ -93,7 +94,10 @@
     <button id="spontaneousNext" type="button" class="secondary" disabled>Page suivante</button>
   </fieldset>
 </section>
-<section id="qrSection" class="hidden"><h2>QR code invité</h2><p>Ce QR code ouvre la page d’accueil commune.</p><div id="qr" style="background:white;padding:12px;width:max-content;max-width:100%;border-radius:10px"></div><p><a id="guestLink" target="_blank" rel="noopener">Ouvrir la page invitée</a></p><p class="note">Les galeries événement sont accessibles par code. Seules les photos publiées sont accessibles aux invités.</p></section></main><div id="viewer"><button id="close">Fermer ✕</button><img id="large" alt="Photo agrandie"></div>
+<section id="qrSection" class="hidden"><h2>QR code invité</h2><p>Ce QR code ouvre la page d’accueil commune.</p><div id="qr"></div><nav class="event-tools qr-actions" aria-label="Actions du QR code">
+<a id="qrBack" class="pwa-home-link" href="#admin-evenements">Retour à l’événement</a>
+<a id="guestLink" class="pwa-home-link" href="./accueil.html" data-leave-photographer>Passer en mode invité</a>
+</nav><p class="note">Les galeries événement sont accessibles par code. Seules les photos publiées sont accessibles aux invités.</p></section></main><div id="viewer"><button id="close">Fermer ✕</button><img id="large" alt="Photo agrandie"></div>
 <script src="./spontaneous-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script>
@@ -173,8 +177,8 @@ $('startEvent').onclick=async()=>{
  const {error}=await client.from('events').insert(asRemote(record));
  busy=false;
  if(error){$('syncStatus').textContent='Création impossible : '+error.message;await refreshEvents();return}
+ if(validUser())location.hash='#admin-evenements';
  await refreshEvents();await loadPhotos();
- if(activeEventId===record.id)location.hash='#admin-evenements';
 };
 $('finishEvent').onclick=async()=>{
  const record=eventRecords.find(e=>e.id===activeEventId);
@@ -202,7 +206,9 @@ $('importEvents').onclick=async()=>{
  $('syncStatus').textContent=imported+' événement(s) importé(s).'+(failures.length?' Erreurs : '+failures.join(' ; '):' Les originaux locaux sont conservés.');
 };
 const guestUrl=location.origin+'/';
-$('guestLink').href=guestUrl;
+$('eventQrLink').onclick=()=>{
+ $('qrBack').hash=location.hash==='#admin-evenements-termines'?'#admin-evenements-termines':'#admin-evenements';
+};
 try{new QRCode($('qr'),{text:guestUrl,width:210,height:210,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='QR indisponible : '+guestUrl}
 let guestToken=null,guestPage=0,guestModeVersion=0;
 let currentGuestView=null, guestExpiresAt=null,guestExpiryTimer;
@@ -284,7 +290,7 @@ function renderGuestView(focus=false){
   if(view==='#galerie-evenement')void showGuestPage(0);
   if(focus){
     window.scrollTo(0,0);
-    const target=view==='#guestOptions'?$('guestOptionsTitle'):view?$('guestNavTitle'):document.querySelector('.pwa-hero a');
+    const target=view==='#guestOptions'?$('guestOptionsTitle'):view?$('guestNavTitle'):$('guestStart');
     target.focus({preventScroll:true});
   }
 }
@@ -300,7 +306,7 @@ function openGuestView(view,replace=false){
 
 function initGuestNavigation(){
   $('guestHomeLink').href=fromPwa?'./accueil.html':'./';
-  document.querySelector('.pwa-hero a').onclick=event=>{
+  $('guestStart').onclick=event=>{
     event.preventDefault();
     openGuestView('#guestOptions');
   };
@@ -457,6 +463,7 @@ function render(){
  $('adminLogin').hidden=!adminView;
  $('loginTitle').hidden=ok;
  $('qrSection').classList.toggle('hidden',!adminView||!ok||!qrScreen);
+ $('eventTools').hidden=createScreen;
  $('eventCreate').hidden=!createScreen;
  $('eventMode').hidden=!createScreen&&!activeScreen;
  $('eventActive').hidden=!activeScreen;
@@ -617,7 +624,7 @@ if(adminView){
   const closed=await leave();
   if(!closed&&!uid)status.textContent='Session fermée sur cet appareil. Révocation serveur non confirmée.';
  };
- $('pwaReturn').querySelector('a').addEventListener('click',async event=>{
+ for(const link of document.querySelectorAll('[data-leave-photographer]'))link.addEventListener('click',async event=>{
   event.preventDefault();
   const destination=event.currentTarget.href;
   await leave();

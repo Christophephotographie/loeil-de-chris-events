@@ -1,14 +1,16 @@
 const assert = require('node:assert/strict');
-const { chromium, devices } = require('playwright-core');
+const { chromium, webkit, devices } = require('playwright-core');
 
 const origin = process.env.V10_TEST_ORIGIN || 'http://127.0.0.1:8766';
 const backend = 'https://supabase-v10.invalid';
 const owner = '9dcf30f9-c055-4ff8-8ac6-3a1bdbb54de5';
 const expiry = new Date(Date.now() + 3600000).toISOString();
-const state = {event:null,photos:[],objects:new Map(),expired:false};
+const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:0};
 
 (async () => {
-  const browser = await chromium.launch({executablePath:process.env.CHROME_BIN || undefined,args:['--no-sandbox']});
+  const useWebKit = process.env.V10_BROWSER === 'webkit';
+  const browser = useWebKit ? await webkit.launch() :
+    await chromium.launch({executablePath:process.env.CHROME_BIN || undefined,args:['--no-sandbox']});
   try {
     const context = await browser.newContext({...devices['iPhone 13'],acceptDownloads:true});
     const guest = await browser.newContext({...devices['iPhone 13'],acceptDownloads:true});
@@ -29,7 +31,7 @@ const state = {event:null,photos:[],objects:new Map(),expired:false};
         if(method==='OPTIONS')return route.fulfill({status:204,headers});
         if(path.endsWith('/photographer-pin')) {
           const {action,pin}=request.postDataJSON();
-          if(action==='logout')return route.fulfill({status:204,headers});
+          if(action==='logout'){state.revocations++;return route.fulfill({status:204,headers});}
           assert.equal(pin,'039581');
           return json({token:'test-access',user_id:owner,expires_in:900});
         }
@@ -126,10 +128,27 @@ const state = {event:null,photos:[],objects:new Map(),expired:false};
     assert.equal(await page.locator('#eventWorkspace').isVisible(),false);
     assert.equal(await page.locator('#qrSection').isVisible(),false);
     await page.getByRole('link',{name:'Créer un événement',exact:true}).click();
+    await page.locator('#eventCreate').waitFor();
+    assert.equal(await page.getByRole('link',{name:'Mes photos',exact:true}).isVisible(),false);
     await page.locator('#eventName').fill('Recette');
     await page.locator('#mode').selectOption('manual');
     await page.locator('#startEvent').click();
     await page.getByText('Code de l’événement · AB2345',{exact:true}).waitFor();
+    assert.equal(new URL(page.url()).hash,'#admin-evenements');
+    await page.getByRole('link',{name:'QR code invité',exact:true}).click();
+    const qr = page.locator('#qr');
+    await qr.waitFor();
+    const frame = await qr.evaluate(el=>{
+      const qrBounds=el.getBoundingClientRect(), panel=el.parentElement.getBoundingClientRect();
+      return {offset:Math.abs(qrBounds.left+qrBounds.width/2-panel.left-panel.width/2),
+        background:getComputedStyle(el).backgroundColor};
+    });
+    assert.ok(frame.offset<1);
+    assert.equal(frame.background,'rgb(255, 255, 255)');
+    await page.getByRole('link',{name:'Retour à l’événement',exact:true}).click();
+    await page.getByText('Code de l’événement · AB2345',{exact:true}).waitFor();
+    assert.equal(await page.locator('#eventName').inputValue(),'Recette');
+
     assert.equal(state.event.publication_mode,'manual');
     console.log('1. Photographe : événement créé en publication manuelle.');
 
@@ -230,6 +249,14 @@ const state = {event:null,photos:[],objects:new Map(),expired:false};
     await page.getByRole('link',{name:'Événements en cours',exact:true}).click();
     await page.getByRole('link',{name:'QR code invité',exact:true}).click();
     await page.locator('#qrSection').waitFor();
+    await page.getByRole('link',{name:'Passer en mode invité',exact:true}).click();
+    await page.getByRole('link',{name:'Photographe',exact:true}).waitFor();
+    assert.equal(await page.getByRole('link',{name:'Invité',exact:true}).isVisible(),true);
+    assert.equal(state.revocations,1);
+    await page.goBack();
+    await page.locator('#photographerPin').waitFor();
+    assert.equal(await page.locator('#qrSection').isVisible(),false);
+
 
     await openGallery();
     const download=visitor.getByRole('button',{name:'Télécharger',exact:true});
@@ -246,7 +273,7 @@ const state = {event:null,photos:[],objects:new Map(),expired:false};
     await visitor.locator('#guestCode').fill('AB2345');
 
     await visitor.locator('#guestCodeStatus').filter({hasText:'La période d’accès à cette galerie est terminée.'}).waitFor();
-    console.log('Chromium simulé : menu, création, import, confirmation, date limite, téléchargement et refus 410 OK');
+    console.log((useWebKit ? 'WebKit' : 'Chromium')+' simulé : création, QR, retour, changement de mode, import, téléchargement et refus 410 OK');
   } finally {
     await browser.close();
   }

@@ -95,7 +95,7 @@ const { chromium } = require('playwright-core');
     await page.locator('#guestHomeLink').click();
     await page.getByRole('link',{name:'Invité',exact:true}).waitFor();
     assert.equal(new URL(page.url()).hash,'');
-    assert.equal(await page.getByRole('link',{name:'Photographe',exact:true}).count(),0);
+    assert.equal(await page.getByRole('link',{name:'Photographe',exact:true}).count(),1);
     await page.goto(origin+'#galerie-evenement');
     await page.locator('#guestCode').waitFor();
     assert.equal(new URL(page.url()).hash,'#evenements');

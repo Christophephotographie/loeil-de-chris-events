@@ -63,7 +63,6 @@ body.pwa-shell.guest main {
   grid-row: 2;
   width: min(100%, 48rem);
   padding: clamp(1.25rem, 4vw, 2.5rem) 0;
-  background: radial-gradient(ellipse at center, #050505a8 0%, #05050572 45%, #05050500 72%);
 }
 
 .pwa-brand::before,
@@ -166,7 +165,7 @@ body.pwa-shell.guest main {
   transform: rotate(45deg);
 }
 
-.pwa-launch .pwa-actions a:first-child {
+.pwa-hero .pwa-actions a:first-child {
   border-color: #e2bb75;
   background: linear-gradient(112deg, #cb9650, #eac780 53%, #cb9650);
   color: #17110a;
@@ -325,13 +324,13 @@ body.pwa-shell main {
 
 .photographer-tile {
   display: flex;
-  min-height: 106px;
+  min-height: 80px;
   align-items: center;
   justify-content: center;
   padding: 1.1rem .8rem;
   border: 1px solid #b89960;
   border-radius: 12px;
-  background: #161411e8;
+  background: #171411a6;
   color: #f5e1b4;
   font-weight: 650;
   text-align: center;
@@ -485,7 +484,7 @@ body.guest-code-screen #guestHome {
   min-height: 100vh;
   min-height: 100dvh;
   background:
-    linear-gradient(#080808a6, #080808bd),
+    linear-gradient(#08080878, #080808ad),
     url("./assets/marseille-vieux-port.jpg") center 43% / cover no-repeat;
 }
 
@@ -548,7 +547,7 @@ body.guest:not(.guest-code-screen):has(#guestOptions:not([hidden]), #guestChoice
   min-height: 100vh;
   min-height: 100dvh;
   background:
-    linear-gradient(#171411d6, #171411ed),
+    linear-gradient(#10100f76, #10100fbd),
     url("./assets/marseille-vieux-port.jpg") center 43% / cover no-repeat;
 }
 
@@ -614,4 +613,37 @@ body.guest:not(.guest-code-screen):has(#guestOptions:not([hidden]), #guestChoice
   object-fit: contain;
   object-position: left center;
   border-radius: 8px;
+}
+
+body.pwa-shell:not(.guest) main > section {
+  background: #15141355;
+  border-color: #e8d6b62e;
+}
+
+body.pwa-shell:not(.guest) main > section p {
+  color: #f5f0e7;
+  text-shadow: 0 1px 3px #121212;
+}
+
+#eventTools[hidden] {
+  display: none;
+}
+
+#qr {
+  width: fit-content;
+  max-width: 100%;
+  margin: 1rem auto;
+  padding: 14px;
+  border-radius: 10px;
+  background: #fff;
+}
+
+#qr img,
+#qr canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+.qr-actions {
+  justify-content: center;
 }

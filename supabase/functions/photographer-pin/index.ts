@@ -2,7 +2,16 @@ import { createClient } from "npm:@supabase/supabase-js@2.89.0";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
-const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, options);
+const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const admin = createClient(url, serviceKey, options);
+const encoder = new TextEncoder();
+const signingKey = crypto.subtle.importKey("raw", encoder.encode(serviceKey), {
+  name: "HMAC", hash: "SHA-256",
+}, false, ["sign"]);
+async function internalPassword(ownerId: string) {
+  const digest = await crypto.subtle.sign("HMAC", await signingKey, encoder.encode("v10-photographer-auth:" + ownerId));
+  return "V10!a" + Array.from(new Uint8Array(digest).slice(0, 24), byte => byte.toString(16).padStart(2, "0")).join("");
+}
 const headers = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -65,13 +74,18 @@ Deno.serve(async (request) => {
     if (!owner?.email_confirmed_at || !owner.email || owner.app_metadata.spontaneous_photographer !== true) {
       return json({ error: "Accès photographe indisponible." }, 503);
     }
-    // Generate and redeem the internal Auth credential entirely server-side. No email is sent.
-    const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email: owner.email });
-    if (linkError || !link.properties?.hashed_token) throw Error("Connexion indisponible");
+    // Only the verified personal PIN reaches this server-to-server exchange.
+    const password = await internalPassword(owner.id);
+    const digest = await crypto.subtle.digest("SHA-256", encoder.encode(password));
+    const version = Array.from(new Uint8Array(digest).slice(0, 8), byte => byte.toString(16).padStart(2, "0")).join("");
+    if (owner.app_metadata.v10_password_version !== version) {
+      const { error: setupError } = await admin.auth.admin.updateUserById(owner.id, {
+        password, app_metadata: { ...owner.app_metadata, v10_password_version: version },
+      });
+      if (setupError) throw Error("Connexion indisponible");
+    }
     const auth = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, options);
-    const { data: login, error: loginError } = await auth.auth.verifyOtp({
-      token_hash: link.properties.hashed_token, type: "magiclink",
-    });
+    const { data: login, error: loginError } = await auth.auth.signInWithPassword({ email: owner.email, password });
     if (loginError || login.user?.id !== owner.id || !login.session) throw Error("Connexion indisponible");
     await manage("open", login.session.access_token, owner.id);
     return json({ token: login.session.access_token, user_id: owner.id, expires_in: 900 });
