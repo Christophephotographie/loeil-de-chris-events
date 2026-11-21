@@ -27,6 +27,11 @@ for attempt in 1 2; do
   grep -Ei 'failed|error|unhealthy|starting|applying|denied|timeout' "$suite/start.log" | tail -25 || true
   if [[ "$attempt" == 2 ]]; then exit 1; fi
   "$cli" stop --project-id "$project" --no-backup --workdir "$suite" >/dev/null 2>&1 || true
+  if [[ -z "${SUPABASE_INTERNAL_IMAGE_REGISTRY:-}" ]] &&
+      grep -qi 'error from registry: Data limit exceeded' "$suite/start.log"; then
+    echo 'Supabase image mirror quota reached. Retrying with the upstream Docker Hub images.'
+    export SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io
+  fi
 done
 "$cli" status --workdir "$suite" -o env > "$suite/status.env"
 set -a
