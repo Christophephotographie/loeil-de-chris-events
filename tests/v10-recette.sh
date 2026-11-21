@@ -53,6 +53,14 @@ begin
  assert to_regprocedure('public.spontaneous_daily_access(text)') is null;
  assert not has_function_privilege('anon','public.spontaneous_daily_access(text,text)','EXECUTE');
  assert not has_function_privilege('authenticated','public.purge_spontaneous_visitor_limits()','EXECUTE');
+ assert (timestamptz '2026-01-01 22:59:59+00' at time zone 'Europe/Paris')::date = date '2026-01-01';
+ assert (timestamptz '2026-01-01 23:00:00+00' at time zone 'Europe/Paris')::date = date '2026-01-02';
+ assert (timestamptz '2026-07-01 21:59:59+00' at time zone 'Europe/Paris')::date = date '2026-07-01';
+ assert (timestamptz '2026-07-01 22:00:00+00' at time zone 'Europe/Paris')::date = date '2026-07-02';
+ assert (timestamptz '2026-03-28 22:59:59+00' at time zone 'Europe/Paris')::date = date '2026-03-28';
+ assert (timestamptz '2026-03-28 23:00:00+00' at time zone 'Europe/Paris')::date = date '2026-03-29';
+ assert (timestamptz '2026-10-25 21:59:59+00' at time zone 'Europe/Paris')::date = date '2026-10-25';
+ assert (timestamptz '2026-10-25 23:00:00+00' at time zone 'Europe/Paris')::date = date '2026-10-26';
  assert ('2026-03-30'::timestamp at time zone 'Europe/Paris') - ('2026-03-29'::timestamp at time zone 'Europe/Paris') = interval '23 hours';
  assert ('2026-10-26'::timestamp at time zone 'Europe/Paris') - ('2026-10-25'::timestamp at time zone 'Europe/Paris') = interval '25 hours';
  old_pin := spontaneous_daily_access(null,null)->>'pin';
