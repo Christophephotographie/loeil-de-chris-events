@@ -57,7 +57,7 @@ jobs:
   pages:
     needs: [supabase-live, face-prototype]
     if: github.ref == 'refs/heads/v10-photos-spontanees'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: v10-pages-test
     env:
       PROJECT: loeil-de-chris-v10-test
