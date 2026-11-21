@@ -249,8 +249,8 @@ body.pwa-shell main {
   z-index: 2;
   max-width: none;
   padding-top: calc(.7rem + env(safe-area-inset-top));
-  background: #080808;
-  border-bottom: 1px solid #4a3d29;
+  background: transparent;
+  border-bottom: 0;
 }
 
 .guest-nav > div {
@@ -487,10 +487,6 @@ body.guest-code-screen #guestHome {
   background:
     linear-gradient(#080808a6, #080808bd),
     url("./assets/marseille-vieux-port.jpg") center 43% / cover no-repeat;
-}
-
-.guest.guest-code-screen #guestHome > .guest-nav {
-  background: #090806eb;
 }
 
 .guest.guest-code-screen #guestHome > #eventAccessForm,
