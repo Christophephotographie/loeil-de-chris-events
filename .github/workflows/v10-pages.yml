@@ -74,8 +74,11 @@ jobs:
         run: |
           node tests/v10-event-edge.mjs
           bash tests/v10-recette.sh
-      - name: Run V10 Chromium recipes
-        timeout-minutes: 8
+      - name: Run V10 Chromium and WebKit recipes
+        timeout-minutes: 10
+        env:
+          V10_TEST_WEBKIT: "1"
+          V10_WEBKIT_INSTALL_DEPS: "1"
         run: bash tests/v10-events-browser.sh
       - name: Build V10 assets
         env:

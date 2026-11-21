@@ -41,6 +41,7 @@ détaille les images illisibles, sans visage et comportant plusieurs visages.
 
 Avec `V10_FACE_MODELS` pointant sur un dossier contenant `yunet.onnx` et
 `sface.onnx`, la même commande vérifie le chargement des modèles, la détection
-sur une image vide, l’alignement et le calcul du descripteur. La CI réalise
+sur un portrait dessiné, l’alignement, le rapprochement avec une variante
+floutée et le refus des images vides, multiples ou corrompues. La CI réalise
 ces opérations sur des pixels synthétiques et vérifie les empreintes SHA-256
 des modèles. Ces essais ne mesurent pas la précision biométrique.

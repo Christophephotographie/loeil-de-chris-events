@@ -104,7 +104,9 @@ le même alphabet à la rotation de minuit, heure de Paris.
 avec Docker et la CLI Supabase 2.95.4. Elle applique les migrations sur une
 base neuve, crée trois comptes fictifs Auth et passe par les API réelles pour
 l’import, la publication, la lecture privée, le téléchargement invité, le
-retrait, la clôture et le code du jour. Les comptes et fichiers sont effacés
+retrait, la clôture et le code du jour. Les scénarios Photos spontanées
+exercent aussi le seuil de 24 heures et la suppression du fichier et du dérivé.
+Les comptes et fichiers sont effacés
 avec la pile. Le test requiert le port local 54321 et plusieurs Go libres
 pour les images Docker.
 

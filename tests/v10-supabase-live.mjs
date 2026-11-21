@@ -101,4 +101,39 @@ const verified = await edge('spontaneous-access',{action:'verify',pin},{headers:
   'X-Spontaneous-Timestamp':timestamp, 'X-Spontaneous-Visitor':fingerprint, 'X-Spontaneous-Signature':signature
 }}).then(r=>r.json());
 assert.ok(verified.valid_for_ms > 0);
+const spontaneous = await Promise.all([2, 25].map(async age => {
+  const id = randomUUID();
+  const originalPath = owner.id+'/'+id;
+  const derivativePath = originalPath+'.jpg';
+  const row = 'spontaneous_photos?id=eq.'+id;
+  await rest('spontaneous_photos',{method:'POST',token:owner.token,status:201,body:{
+    id,photographer_id:owner.id,filename:'synthetic.jpg',
+    taken_at:new Date(Date.now()-age*3600000).toISOString()
+  }});
+  const setStatus = (next,status=200) => rest(row,{method:'PATCH',token:owner.token,status,
+    headers:{Prefer:'return=representation'},body:{status:next}});
+  await setStatus('draft',400);
+  await object('spontaneous-originals/'+originalPath,{method:'POST',token:owner.token,body:jpeg,status:[200,201]});
+  await object('spontaneous-downloads/'+derivativePath,{method:'POST',token:owner.token,body:jpeg,status:[200,201]});
+  assert.equal((await setStatus('draft').then(r=>r.json()))[0].status,'draft');
+  if (age < 24) {
+    assert.equal((await setStatus('published').then(r=>r.json()))[0].status,'published');
+    assert.equal((await setStatus('withdrawn').then(r=>r.json()))[0].status,'withdrawn');
+  } else {
+    await setStatus('published',400);
+  }
+  await object('authenticated/spontaneous-downloads/'+derivativePath,{token:other.token,status:[400,401,403,404]});
+  await setStatus('deleting');
+  const removeRow = () => rest(row,{method:'DELETE',token:owner.token,headers:{Prefer:'return=representation'}})
+    .then(r=>r.json());
+  assert.deepEqual(await removeRow(),[]);
+  for (const [bucket, key] of [['spontaneous-originals',originalPath],['spontaneous-downloads',derivativePath]]) {
+    await object(bucket,{method:'DELETE',token:owner.token,body:{prefixes:[key]}});
+    await object('authenticated/'+bucket+'/'+key,{token:owner.token,status:[400,401,403,404]});
+  }
+  assert.equal((await removeRow())[0].id,id);
+  return id;
+}));
+assert.equal(spontaneous.length,2);
+console.log('Photos spontanées : import complet requis, accès privé, seuil de 24 h et suppression des deux objets avant la ligne.');
 console.log('Supabase local réel : Auth, Storage, PostgreSQL, Edge, cloisonnement, publication, téléchargement, expiration et code du jour.');

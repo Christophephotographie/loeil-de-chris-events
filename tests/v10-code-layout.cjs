@@ -1,12 +1,14 @@
 const assert = require('node:assert/strict');
-const { chromium, devices } = require('playwright-core');
+const { chromium, webkit, devices } = require('playwright-core');
 
 (async () => {
-  const browser = await chromium.launch({executablePath:process.env.CHROME_BIN || undefined,args:['--no-sandbox']});
+  const useWebKit = process.env.V10_BROWSER === 'webkit';
+  const browser = useWebKit ? await webkit.launch() :
+    await chromium.launch({executablePath:process.env.CHROME_BIN || undefined,args:['--no-sandbox']});
   try {
     const profiles = [devices['iPhone 13'],devices['Pixel 7'],{viewport:{width:1100,height:900}},
       {viewport:{width:320,height:760},isMobile:true,hasTouch:true}];
-    for (const profile of profiles) {
+    for (const profile of useWebKit ? profiles.slice(0,1) : profiles) {
       const page = await browser.newPage(profile);
       const submissions = [];
       await page.route('https://cdn.jsdelivr.net/**', route => route.fulfill({
@@ -61,7 +63,8 @@ const { chromium, devices } = require('playwright-core');
       assert.deepEqual(submissions,[{action:'verify',pin:'AB23'},{code:'AB23CD'}]);
       await page.close();
     }
-    console.log('iPhone, Pixel, ordinateur et 320 px : Marseille, centrage, pied, tactile, saisie, collage et requête unique OK');
+    console.log((useWebKit ? 'WebKit, profil iPhone' : 'Chromium, profils iPhone, Pixel, ordinateur et 320 px') +
+      ' : centrage, tactile, saisie, collage et requête unique OK');
   } finally {
     await browser.close();
   }
