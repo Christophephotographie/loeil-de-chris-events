@@ -71,7 +71,9 @@ décrivent les vérifications du navigateur, de la clôture et de la fenêtre de
 Les deux espaces utilisent les mêmes commandes d’import, les vignettes
 compactes et la sélection multiple. L’aperçu agrandi propose « Sublimer avec
 IA », un traitement local non génératif qui ajuste les tons et la balance
-des couleurs selon la photo. La comparaison conserve les dimensions du
+des couleurs selon la photo. Sur les images jusqu’à 12 Mpx, il peut aussi
+réduire discrètement le bruit chromatique ou renforcer de légers contours.
+La comparaison conserve les dimensions du
 décodage. Les commandes Avant/Après permettent une vue agrandie sur mobile.
 
 Le choix de la version reste en mémoire jusqu’à la publication manuelle.

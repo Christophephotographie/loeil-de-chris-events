@@ -46,6 +46,7 @@ node tests/v10-events.cjs
 node tests/v10-code-layout.cjs
 node tests/v10-pwa.cjs
 node tests/v10-chrome.cjs
+node tests/v10-retouch-tones.cjs
 if [[ "${V10_TEST_WEBKIT:-0}" == 1 ]]; then
   if [[ "${V10_WEBKIT_INSTALL_DEPS:-0}" == 1 ]]; then
     node "$suite/node_modules/playwright-core/cli.js" install --with-deps webkit

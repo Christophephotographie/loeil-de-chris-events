@@ -92,6 +92,8 @@
     }
     return error.message || 'Erreur de stockage ou de connexion.';
   }
+  const luminance=(pixels,i)=>.213*pixels[i]+.715*pixels[i+1]+.072*pixels[i+2];
+
   async function enhance(file, signal, progress) {
     const image=await decode(file);
     signal.throwIfAborted();
@@ -99,12 +101,17 @@
     const {canvas,context}=canvasFor(image);
     try {
       const frame=context.getImageData(0,0,canvas.width,canvas.height), pixels=frame.data;
-      let light=0, dark=0, bright=0, count=0, neutral=0;
+      let light=0, dark=0, bright=0, count=0, neutral=0, colorNoise=0, edges=0;
       const balance=[0,0,0];
       const step=4*Math.max(1,Math.floor(pixels.length/4/20000));
       for(let i=0;i<pixels.length;i+=step){
         const [r,g,b]=[pixels[i],pixels[i+1],pixels[i+2]];
-        const l=.213*r+.715*g+.072*b;
+        const l=luminance(pixels,i);
+        if(i+4<pixels.length&&i/4%canvas.width!==canvas.width-1){
+          const delta=Math.abs(l-luminance(pixels,i+4));
+          edges+=delta>=12&&delta<38;
+          colorNoise+=l<105&&delta<6&&Math.abs((r-b)-(pixels[i+4]-pixels[i+6]))>15;
+        }
         light+=l; count++; dark+=l<45; bright+=l>225;
         if(l>45&&l<225&&Math.max(r,g,b)-Math.min(r,g,b)<28){
           balance[0]+=r-l;balance[1]+=g-l;balance[2]+=b-l;neutral++;
@@ -114,18 +121,40 @@
       const shadow=clamp((dark/count-.17)*42,0,12);
       const highlight=clamp((bright/count-.14)*37,0,10);
       const gain=neutral>count*.18?balance.map(value=>clamp(-value/neutral*.27,-5,5)):[0,0,0];
-      if(Math.abs(exposure)+shadow+highlight+gain.reduce((n,x)=>n+Math.abs(x),0)<4)return null;
+      const detailBudget=pixels.length<=48e6;
+      const denoise=detailBudget&&mean<110&&colorNoise/count>.07;
+      const sharpen=detailBudget&&!denoise&&edges/count>.025&&edges/count<.25;
+      if(!denoise&&!sharpen&&Math.abs(exposure)+shadow+highlight+gain.reduce((n,x)=>n+Math.abs(x),0)<4)return null;
+      const source=denoise||sharpen?new Uint8ClampedArray(pixels):pixels;
+      const rowBytes=canvas.width*4;
       const chunks=canvas.width*4*24;
       let changed=false;
       for(let start=0;start<pixels.length;start+=chunks){
         signal.throwIfAborted();
         for(let i=start;i<Math.min(start+chunks,pixels.length);i+=4){
-          const value=(.213*pixels[i]+.715*pixels[i+1]+.072*pixels[i+2])/255;
+          const lightness=luminance(source,i), value=lightness/255;
+          const x=i%rowBytes;
+          const hasSides=x>=4&&x+4<rowBytes;
+          let detail=0, chroma=false, neighborLight=0;
+          if(sharpen&&hasSides&&i>=rowBytes&&i+rowBytes<pixels.length){
+            const local=(luminance(source,i-4)+luminance(source,i+4)+
+              luminance(source,i-rowBytes)+luminance(source,i+rowBytes))/4;
+            const edge=lightness-local;
+            if(Math.abs(edge)>=6&&Math.abs(edge)<=27)detail=clamp(edge*.11,-2.5,2.5);
+          }
+          if(denoise&&hasSides&&lightness<105){
+            const left=luminance(source,i-4),right=luminance(source,i+4);
+            chroma=Math.max(Math.abs(left-lightness),Math.abs(right-lightness))<6;
+            neighborLight=(left+right)/2;
+          }
           const mid=4*value*(1-value);
           const amount=exposure*mid+shadow*mid*(1-value)-highlight*mid*value;
           for(let c=0;c<3;c++){
             const original=pixels[i+c];
-            pixels[i+c]+=amount+gain[c]*mid;
+            // Chroma-only correction leaves brightness and fine texture intact.
+            const color=chroma?clamp(((source[i+c-4]+source[i+c+4])/2-neighborLight-
+              (source[i+c]-lightness))*.17,-3,3):0;
+            pixels[i+c]+=amount+gain[c]*mid+detail+color;
             changed ||= pixels[i+c]!==original;
           }
         }
