@@ -332,6 +332,7 @@ const mockUser = {
     await menu.waitFor();
     await page.getByRole('link',{name:'Accueil',exact:true}).click();
     assert.equal(revocations,2);
+    await page.getByRole("link",{name:"Photographe",exact:true}).waitFor();
     await page.goBack();
     await login.waitFor();
     await page.waitForFunction(()=>location.hash==='');
