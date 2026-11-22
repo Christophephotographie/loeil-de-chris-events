@@ -93,7 +93,7 @@ const mockUser = {
     const instagram='https://www.instagram.com/loeil_de_chris/';
     for(const path of ['/accueil.html','/#guestOptions','/?admin=1']){
       await page.goto(origin+path);
-      const link=page.getByRole('link',{name:'L’Œil de Chris sur Instagram'});
+      const link=page.getByRole('link',{name:'L’Œil de Chris sur Instagram',exact:true});
       await link.waitFor();
       assert.equal(await link.getAttribute('href'),instagram);
     }
