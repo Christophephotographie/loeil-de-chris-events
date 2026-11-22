@@ -157,11 +157,11 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await page.getByRole('link',{name:'Retour à l’événement',exact:true}).click();
     await page.getByText('Code de l’événement · AB2345',{exact:true}).waitFor();
     assert.equal(await page.locator('#eventName').inputValue(),'Recette');
-    assert.equal(await page.locator('#eventState').textContent(),'1 événement(s) en cours');
+    await page.locator('#eventState').getByText('1 événement(s) en cours',{exact:true}).waitFor();
     assert.deepEqual(await page.locator('#activeEvents strong').allTextContents(),['Recette']);
     await page.locator('#adminBackNav a').first().click();
     await page.getByRole('link',{name:'Événements terminés',exact:true}).click();
-    assert.equal(await page.locator('#eventState').textContent(),'1 événement(s) terminé(s)');
+    await page.locator('#eventState').getByText('1 événement(s) terminé(s)',{exact:true}).waitFor();
     assert.deepEqual(await page.locator('#finishedEvents strong').allTextContents(),['Événement archivé']);
     assert.equal(await page.locator('#eventQrLink').isVisible(),false);
     await page.locator('#adminBackNav a').first().click();

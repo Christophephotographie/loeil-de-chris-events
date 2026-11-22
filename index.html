@@ -649,7 +649,7 @@ function render(){
  $('photographerMenu').hidden=!adminView||!ok||eventScreen||eventMenu||spontaneousScreen||qrScreen||galleryScreen;
  $('photographerEventsMenu').hidden=!adminView||!ok||!eventMenu;
  $('adminBackNav').hidden=!adminView||!ok||!(eventScreen||eventMenu||spontaneousScreen||qrScreen||galleryScreen);
- $('adminBackNav').querySelector('a').href=qrScreen?'#admin-evenements':galleryScreen?'#admin-evenements-termines':eventScreen?'#admin-evenements-menu':'#';
+ $('adminBackNav').querySelector('a').href=galleryScreen?'#admin-evenements-termines':eventScreen||qrScreen?'#admin-evenements-menu':'#';
  if(adminView)$('pwaReturn').hidden=!$('adminBackNav').hidden;
  $('spontaneousLogin').hidden=ok;
  $('spontaneousLogout').hidden=!ok;
