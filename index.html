@@ -421,17 +421,24 @@ function initGuestNavigation(){
   window.addEventListener('pageshow',event=>{
     if(event.persisted)renderGuestView();
   });
-  window.addEventListener('popstate',()=>renderGuestView(true));
-  window.addEventListener('hashchange',()=>renderGuestView(true));
+  window.addEventListener('popstate',()=>followGuestLocation(true));
+  window.addEventListener('hashchange',()=>followGuestLocation(true));
   if(fromPwa&&!location.hash)history.replaceState(null,'',location.pathname+location.search+'#guestOptions');
+  followGuestLocation(Boolean(location.hash));
+}
+
+function followGuestLocation(focus){
   const scanned=/^#evenements=([A-Z0-9]{6})$/.exec(location.hash);
   if(scanned)history.replaceState(null,'',location.pathname+location.search+'#evenements');
-  renderGuestView(Boolean(location.hash));
-  if(scanned){
-   $('guestCode').value=scanned[1];
-   void verifyGuestCode(true);
-  }
+  renderGuestView(focus);
+  if(!scanned)return;
+  // Invalidate a previous request if a new QR is opened on the code screen.
+  guestModeVersion++;
+  $('verifyGuestCode').disabled=false;
+  $('guestCode').value=scanned[1];
+  void verifyGuestCode(true);
 }
+
 async function requestGuestGallery(payload,version){
  const response=await fetch(new URL('/functions/v1/guest-gallery',config.url),{
   method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
