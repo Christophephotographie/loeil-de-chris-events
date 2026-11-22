@@ -826,23 +826,12 @@ body.guest #guestHome > :is(.guest-nav, .foot9) {
   margin-top: calc(-1 * var(--space-after-brand, 0px));
   padding-top: clamp(5rem, 12svh, 7.5rem);
 }
-#instagramContact:not([hidden]) {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: .5rem;
+.instagram-contact {
   width: fit-content;
-  margin: 1.5rem auto 0;
+  margin: 1rem auto 0;
   color: #f0d4a1;
-  text-underline-offset: 4px;
 }
-#instagramContact img {
-  display: block;
-  width: clamp(140px, 38vw, 160px);
-  height: auto;
-  border-radius: 5px;
-  background: #fff;
-}
+.instagram-contact:has(#instagramContact[hidden]) { display: none; }
 .pwa-hero h1 {
   margin: 0;
   color: #fff;

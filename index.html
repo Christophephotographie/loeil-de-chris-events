@@ -28,7 +28,7 @@
     <button id="spontaneous" type="button">Photos spontanées</button>
     <button id="eventGuest" type="button">Événements</button>
   </div>
-  <a id="instagramContact" hidden><span>Me contacter</span></a>
+  <div class="instagram-contact">Me contacter <a id="instagramContact" class="instagram-link" aria-label="Contacter L’Œil de Chris sur Instagram" hidden><span aria-hidden="true"></span></a></div>
 </div><div id="guestMessage" role="status" aria-live="polite"></div><div id="spontaneousGuest" hidden>
   <form id="spontaneousAccess">
     <label for="spontaneousPin">Saisissez le code du jour à 4 caractères</label>
@@ -277,16 +277,7 @@ function makeQrImage(url,alt){
  return image;
 }
 
-document.addEventListener('site:instagram',({detail:url})=>{
- const link=$('instagramContact');
- link.href=url;
- link.target='_blank';
- link.rel='noopener noreferrer';
- try { link.append(makeQrImage(url,'QR code Instagram de L’Œil de Chris')); }
- catch { /* The profile remains available as a link. */ }
- link.hidden=false;
- syncGuestLanding();
-},{once:true});
+document.addEventListener('site:instagram',syncGuestLanding,{once:true});
 
 function renderQr(panel,url,filename){
  panel.replaceChildren();

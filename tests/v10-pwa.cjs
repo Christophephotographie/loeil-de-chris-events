@@ -132,10 +132,10 @@ const mockUser = {
     const guestBrand=await publicBrand.boundingBox();
     for(const edge of ['x','y','width','height'])assert.ok(Math.abs(referenceBrand[edge]-guestBrand[edge])<1);
     const contact=page.locator('#instagramContact');
-    const instagramQr=contact.getByRole('img');
-    await instagramQr.waitFor();
+    await contact.waitFor();
     assert.equal(await contact.getAttribute('href'),instagram);
-    assert.match(await instagramQr.getAttribute('src'),/^data:image\/png;base64,/);
+    assert.equal(await contact.locator('span[aria-hidden=true]').count(),1);
+    assert.equal(await contact.locator('img').count(),0);
     const options=page.locator('#guestOptions');
     assert.equal(await options.getAttribute('tabindex'),null);
     assert.equal(await options.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
