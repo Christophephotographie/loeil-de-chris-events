@@ -168,6 +168,7 @@ body.pwa-shell.guest main {
 @media (orientation: landscape) and (max-height: 500px) {
   .pwa-hero {
     grid-template-rows: .8fr auto .45fr auto .3fr;
+    padding-block-start: calc(5.5rem + env(safe-area-inset-top));
   }
 
   .pwa-hero h1 {
@@ -188,7 +189,7 @@ body.pwa-shell.guest main {
 
 .guest-options {
   padding-block: 2rem 1.5rem;
-  scroll-margin-top: 1rem;
+  scroll-margin-top: 100svh;
 }
 
 .guest-options h2 {
@@ -528,7 +529,7 @@ body.guest-code-screen #guestHome {
 }
 
 body.pwa-shell:not(.guest),
-body.guest:not(.guest-code-screen):has(#guestOptions:not([hidden]), #guestChoices:not([hidden]), #guestGallery:not([hidden])) {
+body.guest:not(.guest-code-screen):has(#guestChoices:not([hidden]), #guestGallery:not([hidden])) {
   min-height: 100vh;
   min-height: 100dvh;
   background:
@@ -805,19 +806,49 @@ body.guest #guestHome > :is(.guest-nav, .foot9) {
 .guest.guest-event-screen #guestHome > #guestChoices {
   margin-top: clamp(2rem, 28svh, 17rem);
 }
+.guest-choice-screen #guestHome { position: relative; isolation: isolate; }
+.guest-choice-screen #guestHome > .pwa-hero::after {
+  background: linear-gradient(to bottom, #08080822 0%, #08080800 23%,
+    #0808085e 42%, #08080816 57%, #0808083b 72%, #080808 100%);
+}
+.guest-choice-screen #guestHome > .pwa-hero {
+  z-index: -1;
+  flex: none;
+  min-height: calc(100svh - var(--landing-footer-height, 79px));
+}
+.guest-choice-screen #guestHome > .guest-nav {
+  position: absolute;
+  inset-inline: 0;
+}
+.guest-choice-screen #publicActions { visibility: hidden; }
 .guest.guest-choice-screen #guestHome > #guestOptions {
   width: 100%;
-  padding-top: clamp(1rem, 13svh, 8rem);
+  margin-top: calc(-1 * var(--space-after-brand, 0px));
+  padding-top: clamp(5rem, 12svh, 7.5rem);
 }
-#guestOptions .pwa-brand { margin: 0 auto clamp(1rem, 11svh, 6rem); }
-.guest-brand-name,
+#instagramContact:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .5rem;
+  width: fit-content;
+  margin: 1.5rem auto 0;
+  color: #f0d4a1;
+  text-underline-offset: 4px;
+}
+#instagramContact img {
+  display: block;
+  width: clamp(140px, 38vw, 160px);
+  height: auto;
+  border-radius: 5px;
+  background: #fff;
+}
 .pwa-hero h1 {
   margin: 0;
   color: #fff;
   font: normal clamp(2rem, 10.5vw, 6rem) / 1 Georgia, serif;
   text-shadow: 0 2px 12px #000;
 }
-.guest-brand-name em,
 .pwa-hero h1 em {
   color: #e2b666;
   font: normal 1.43em / .85 Allura, Georgia, cursive;
@@ -828,7 +859,6 @@ body.guest #guestHome > :is(.guest-nav, .foot9) {
   .guest.guest-code-screen #guestHome > #eventAccessForm,
   .guest.guest-code-screen #guestHome > #spontaneousGuest,
   .guest.guest-event-screen #guestHome > #guestChoices { margin-top: 1rem; }
-  #guestOptions .pwa-brand { margin-bottom: 1.25rem; }
 }
 #guestGallery { width: 100%; }
 #guestGalleryName { margin: .5rem 0; }
@@ -870,4 +900,12 @@ dialog.guest-photo-lightbox {
 #diffusionToggle:disabled { opacity: .55; cursor: default; }
 #publicPhotographer[hidden] { display: none; }
 
-.pwa-launch .social-footer { color: #d7c9b5; font-size: .8rem; }
+.pwa-launch .social-footer {
+  padding-top: 18px;
+  border-top: 1px solid #39332a;
+  color: #bfa36b;
+  font-size: 12px;
+}
+
+/* Preserve both reference rows even on the guest-only QR route. */
+.guest-choice-screen #publicPhotographer[hidden] { display: grid; }

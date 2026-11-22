@@ -15,4 +15,5 @@
     link.rel = "noopener noreferrer";
     link.hidden = false;
   }
+  document.dispatchEvent(new CustomEvent('site:instagram', {detail:url.href}));
 })();

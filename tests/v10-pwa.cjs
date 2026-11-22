@@ -119,12 +119,26 @@ const mockUser = {
       await page.screenshot({ path:process.env.V10_GUEST_SCREENSHOT, scale:'css' });
     }
 
+    const publicBrand=page.locator('.pwa-hero .pwa-brand');
+    await page.evaluate(()=>document.fonts.ready);
+    const referenceBrand=await publicBrand.boundingBox();
     const qrActions = page.locator('.pwa-hero .pwa-actions');
     assert.deepEqual(await qrActions.getByRole('link').allTextContents(), ['Photographe','Invité']);
     await qrActions.getByRole('link', { name:'Invité', exact:true }).click();
     assert.equal(new URL(page.url()).hash, '#guestOptions');
     await page.getByRole('heading', { name:'Retrouvez vos photos' }).waitFor();
-    assert.equal(await page.locator('.pwa-hero').isVisible(), false);
+    assert.equal(await page.locator('.pwa-hero .pwa-brand').isVisible(), true);
+    assert.equal(await qrActions.isVisible(), false);
+    const guestBrand=await publicBrand.boundingBox();
+    for(const edge of ['x','y','width','height'])assert.ok(Math.abs(referenceBrand[edge]-guestBrand[edge])<1);
+    const contact=page.locator('#instagramContact');
+    const instagramQr=contact.getByRole('img');
+    await instagramQr.waitFor();
+    assert.equal(await contact.getAttribute('href'),instagram);
+    assert.match(await instagramQr.getAttribute('src'),/^data:image\/png;base64,/);
+    const options=page.locator('#guestOptions');
+    assert.equal(await options.getAttribute('tabindex'),null);
+    assert.equal(await options.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
 
     const manifest = await (await page.request.get(origin + '/manifest.webmanifest')).json();
     assert.equal(manifest.display, 'standalone');
