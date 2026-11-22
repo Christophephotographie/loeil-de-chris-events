@@ -31,6 +31,8 @@
   const video = $('spontaneousVideo');
   const canvas = $('spontaneousCapture');
   const consent = $('spontaneousConsent');
+  const take = $('spontaneousTake');
+  const clear = $('spontaneousClear');
   let cameraAttempt = 0;
 
   function clearSelfie() {
@@ -40,9 +42,8 @@
     video.hidden = true;
     canvas.width = canvas.height = 0;
     canvas.hidden = true;
-    $('spontaneousTake').disabled = true;
-    $('spontaneousCamera').disabled = !consent.checked;
-    $('spontaneousClear').disabled = true;
+    take.disabled = !consent.checked;
+    clear.disabled = true;
     status.textContent = '';
   }
 
@@ -129,41 +130,50 @@
     else if (accessStatus.textContent === 'Diffusion temporairement suspendue') accessStatus.textContent = '';
   });
   consent.onchange = clearSelfie;
-  $('spontaneousClear').onclick = clearSelfie;
-  $('spontaneousCamera').onclick = async () => {
-    if (!hasAccess() || !consent.checked) return;
+  clear.onclick = clearSelfie;
+  take.onclick = async () => {
+    if (take.disabled || !hasAccess() || !consent.checked) return;
     clearSelfie();
     const attempt = cameraAttempt;
-    $('spontaneousCamera').disabled = true;
+    const current = () => attempt === cameraAttempt && hasAccess() && consent.checked;
+    take.disabled = true;
+    clear.disabled = false;
+    status.textContent = 'Ouverture de la caméra…';
+    let stream, timeout;
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw Error();
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-      if (attempt !== cameraAttempt || !hasAccess() || !consent.checked) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
-      }
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+      if (!current()) return;
       video.srcObject = stream;
       video.hidden = false;
-      $('spontaneousTake').disabled = false;
-      $('spontaneousClear').disabled = false;
+      await Promise.race([
+        video.play(),
+        new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(Error('Caméra trop lente.')), 8000);
+        }),
+      ]);
+      if (!current()) return;
+      if (!video.videoWidth || !video.videoHeight) throw Error();
+      canvas.width = Math.min(640, video.videoWidth);
+      canvas.height = Math.round(canvas.width * video.videoHeight / video.videoWidth);
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.hidden = false;
+      status.textContent = 'Selfie capturé sur cet appareil.';
     } catch {
-      if (attempt !== cameraAttempt) return;
-      clearSelfie();
+      if (!current()) return;
+      canvas.width = canvas.height = 0;
+      canvas.hidden = true;
+      clear.disabled = true;
       status.textContent = 'Caméra indisponible. Vérifiez les permissions de votre navigateur.';
+    } finally {
+      clearTimeout(timeout);
+      stream?.getTracks().forEach((track) => track.stop());
+      if (attempt === cameraAttempt) {
+        video.srcObject = null;
+        video.hidden = true;
+        take.disabled = !hasAccess() || !consent.checked;
+      }
     }
-  };
-  $('spontaneousTake').onclick = () => {
-    if (!hasAccess() || !consent.checked || !video.srcObject || !video.videoWidth) return;
-    canvas.width = Math.min(640, video.videoWidth);
-    canvas.height = Math.round(canvas.width * video.videoHeight / video.videoWidth);
-    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-    canvas.hidden = false;
-    video.srcObject.getTracks().forEach((track) => track.stop());
-    video.srcObject = null;
-    video.hidden = true;
-    $('spontaneousTake').disabled = true;
-    $('spontaneousCamera').disabled = false;
-    status.textContent = 'Selfie capturé sur cet appareil.';
   };
   window.addEventListener('pagehide', () => lockAccess());
   document.addEventListener('visibilitychange', () => {
