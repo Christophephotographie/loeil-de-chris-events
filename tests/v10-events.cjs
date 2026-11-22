@@ -7,6 +7,7 @@ const origin = process.env.V10_TEST_ORIGIN || 'http://127.0.0.1:8766';
 const backend = 'https://supabase-v10.invalid';
 const owner = '9dcf30f9-c055-4ff8-8ac6-3a1bdbb54de5';
 const expiry = new Date(Date.now() + 3600000).toISOString();
+const archived = {id:'18f6870e-444a-4655-a343-3f3fca8e7145',name:'Événement archivé',city:'Marseille',event_date:'2025-01-15',event_number:1,status:'finished'};
 const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:0};
 
 (async () => {
@@ -50,7 +51,7 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
             Object.assign(state.event,patch,{finished_at:new Date().toISOString(),access_expires_at:expiry});
             return json({id:state.event.id});
           }
-          return json(state.event?[state.event]:[]);
+          return json(state.event?[archived,state.event]:[archived]);
         }
         if(path.endsWith('/rpc/v10_event_code'))return json('AB2345');
         if(path.endsWith('/rest/v1/photos')){
@@ -133,11 +134,21 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await page.locator('#startEvent').click();
     await page.getByText('Code de l’événement · AB2345',{exact:true}).waitFor();
     assert.equal(new URL(page.url()).hash,'#admin-evenements');
-    await page.getByRole('link',{name:'QR code invité',exact:true}).click();
+    await page.getByRole('link',{name:'QR code invité de l’événement',exact:true}).click();
     const qr = page.locator('#qr');
-    await qr.waitFor();
-    const frame = await qr.evaluate(el=>{
-      const qrBounds=el.getBoundingClientRect(), panel=el.parentElement.getBoundingClientRect();
+    await qr.getByRole('img').waitFor();
+    const [qrFile]=await Promise.all([
+      page.waitForEvent('download'),qr.getByRole('link',{name:'Télécharger le QR code'}).click()
+    ]);
+    assert.equal(qrFile.suggestedFilename(),'qr-evenement.png');
+    const qrBytes=readFileSync(await qrFile.path());
+    assert.equal(qrBytes.readUInt32BE(16),720);
+    assert.equal(qrBytes.readUInt32BE(20),720);
+    await qr.getByRole('button',{name:'Agrandir le QR code'}).tap();
+    await page.locator('.qr-dialog[open] img').waitFor();
+    await page.locator('.qr-dialog').getByRole('button',{name:'Fermer'}).click();
+    const frame = await qr.getByRole('img').evaluate(el=>{
+      const qrBounds=el.getBoundingClientRect(), panel=el.closest('.qr-panel').getBoundingClientRect();
       return {offset:Math.abs(qrBounds.left+qrBounds.width/2-panel.left-panel.width/2),
         background:getComputedStyle(el).backgroundColor};
     });
@@ -146,6 +157,15 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await page.getByRole('link',{name:'Retour à l’événement',exact:true}).click();
     await page.getByText('Code de l’événement · AB2345',{exact:true}).waitFor();
     assert.equal(await page.locator('#eventName').inputValue(),'Recette');
+    assert.equal(await page.locator('#eventState').textContent(),'1 événement(s) en cours');
+    assert.deepEqual(await page.locator('#activeEvents strong').allTextContents(),['Recette']);
+    await page.locator('#adminBackNav a').first().click();
+    await page.getByRole('link',{name:'Événements terminés',exact:true}).click();
+    assert.equal(await page.locator('#eventState').textContent(),'1 événement(s) terminé(s)');
+    assert.deepEqual(await page.locator('#finishedEvents strong').allTextContents(),['Événement archivé']);
+    assert.equal(await page.locator('#eventQrLink').isVisible(),false);
+    await page.locator('#adminBackNav a').first().click();
+    await page.getByRole('link',{name:'Événements en cours',exact:true}).click();
 
     assert.equal(state.event.publication_mode,'manual');
     console.log('1. Photographe : événement créé en publication manuelle.');
@@ -162,7 +182,7 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     if (useWebKit) {
       // WebKit's interception does not expose the full file-upload body.
       // Keep the byte-level upload assertions in Chromium and the real Storage suite.
-      await page.getByRole('link',{name:'QR code invité',exact:true}).click();
+      await page.getByRole('link',{name:'QR code invité de l’événement',exact:true}).click();
       await page.locator('#qrSection').waitFor();
       await verifyModeChange();
       console.log('WebKit, profil iPhone : création, QR, retour, passage invité et verrouillage après retour navigateur OK');
@@ -192,6 +212,9 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     console.log('2. JPEG synthétique importé : octets originaux, dérivé et ligne en attente vérifiés.');
 
     const visitor=await guest.newPage();
+    await visitor.goto(origin+'/#evenements=AB2345');
+    await visitor.locator('#guestGalleryStatus').getByText('Aucune photo publiée pour le moment.').waitFor();
+    assert.equal(new URL(visitor.url()).hash,'#galerie-evenement');
     const openGallery=async ()=>{
       await visitor.goto(origin+'/');
       await visitor.goto(origin+'/#evenements');
@@ -312,21 +335,23 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     assert.equal(state.event.status,'active');
     page.once('dialog',dialog=>dialog.accept());
     await page.locator('#finishEvent').click();
-    await page.getByText(/Dernier événement terminé/).waitFor();
+    await page.locator('#eventState').getByText('0 événement(s) en cours',{exact:true}).waitFor();
     assert.equal(await page.locator('#photos').isDisabled(),true);
     assert.equal(state.photos.length,2);
-    await page.locator('#adminBackNav a').click();
+    await page.locator('#adminBackNav a').first().click();
     await page.getByRole('link',{name:'Événements terminés',exact:true}).click();
     await page.locator('#finishedEvents button').first().waitFor();
     assert.equal(await page.locator('#photos').isVisible(),false);
-    await page.locator('#finishedEvents button').first().click();
+    await page.locator('#finishedEvents li').filter({hasText:'Recette'}).getByRole('button').click();
     await page.locator('#gallery').waitFor();
     assert.equal(await page.locator('#photoFilter').inputValue(),state.event.id);
-    await page.locator('#adminBackNav a').click();
+    await page.locator('#adminBackNav a').first().click();
+    await page.locator('#eventState').getByText('2 événement(s) terminé(s)',{exact:true}).waitFor();
+    await page.locator('#adminBackNav a').first().click();
     await page.getByRole('link',{name:'Événements en cours',exact:true}).click();
-    await page.getByRole('link',{name:'QR code invité',exact:true}).click();
-    await page.locator('#qrSection').waitFor();
-    await verifyModeChange();
+    assert.equal(await page.locator('#eventQrLink').isVisible(),false);
+    await page.getByRole('link',{name:'Accueil',exact:true}).click();
+    await page.getByRole('link',{name:'Photographe',exact:true}).waitFor();
 
     await openGallery();
     await visitor.getByRole('button',{name:'Agrandir la photo',exact:true}).tap();

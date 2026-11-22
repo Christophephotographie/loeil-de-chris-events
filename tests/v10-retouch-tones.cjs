@@ -10,10 +10,10 @@ const {chromium}=require('playwright-core');
   await page.addScriptTag({path:'photo-workspace.js'});
   const asset=readFileSync('assets/marseille-vieux-port.jpg').toString('base64');
   const results=await page.evaluate(async asset=>{
-    function solid(rgb){
+    function solid(rgb,width=32,height=24){
       const canvas=document.createElement('canvas'), cx=canvas.getContext('2d');
-      canvas.width=32;canvas.height=24;
-      cx.fillStyle='rgb('+rgb.join(',')+')';cx.fillRect(0,0,32,24);
+      canvas.width=width;canvas.height=height;
+      cx.fillStyle='rgb('+rgb.join(',')+')';cx.fillRect(0,0,width,height);
       return new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
     }
     async function read(img){
@@ -29,6 +29,7 @@ const {chromium}=require('playwright-core');
       ['surexposé avec nuances',await solid([226,226,226])],
       ['hautes lumières écrêtées',await solid([255,255,255])],
       ['correctement exposé',await solid([116,116,116])],
+      ['haute résolution',await solid([35,35,35],7000,5000)],
       ['Marseille noir et blanc',new Blob([Uint8Array.from(atob(asset),c=>c.charCodeAt(0))],{type:'image/jpeg'})]
     ];
     const results=[];
@@ -39,7 +40,7 @@ const {chromium}=require('playwright-core');
       for(let n=0;button.disabled&&n<100;n++)await new Promise(r=>setTimeout(r,10));
       button.click();
       for(let n=0;button.disabled&&n<400;n++)await new Promise(r=>setTimeout(r,10));
-      results.push([name,await Promise.all([...dialog.querySelectorAll('img')].map(read))]);
+      results.push([name,await Promise.all([...dialog.querySelectorAll('img')].map(read)),dialog.querySelector('[role=status]').textContent]);
       dialog.close();
       await new Promise(r=>setTimeout(r,0));
     }
@@ -52,7 +53,12 @@ const {chromium}=require('playwright-core');
   assert.ok(broughtDown[2]<over[2]);
   assert.equal(byName.get('hautes lumières écrêtées').length,1);
   assert.equal(byName.get('correctement exposé').length,1);
-  for(const [,views] of results){
+  const [,wide,notice]=results.find(([name])=>name==='haute résolution');
+  assert.deepEqual(wide.map(view=>view.slice(0,2)),[[7000,5000],[2400,1714]]);
+  assert.match(notice,/2400 × 1714 px.*Original conservé pour l’impression/);
+  assert.ok(wide[1][2]>wide[0][2]);
+  for(const [name,views] of results){
+    if(name==='haute résolution')continue;
     for(const view of views){
       assert.deepEqual(view.slice(0,2),views[0].slice(0,2));
       assert.equal(view[2],view[3]);assert.equal(view[3],view[4]);

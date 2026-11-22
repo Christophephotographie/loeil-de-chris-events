@@ -216,13 +216,6 @@ body.pwa-shell.guest main {
   text-align: left;
 }
 
-.guest .pwa-return:not([hidden]) {
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  left: max(1rem, env(safe-area-inset-left));
-}
-
 .pwa-return {
   padding: calc(4px + env(safe-area-inset-top)) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
@@ -256,7 +249,6 @@ body.pwa-shell main {
   display: flex;
   justify-content: space-between;
   gap: .75rem;
-  max-width: 45rem;
   margin: auto;
   padding-bottom: .7rem;
 }
@@ -614,21 +606,6 @@ body.pwa-shell:not(.guest) main > section p {
   display: none;
 }
 
-#qr {
-  width: fit-content;
-  max-width: 100%;
-  margin: 1rem auto;
-  padding: 14px;
-  border-radius: 10px;
-  background: #fff;
-}
-
-#qr img,
-#qr canvas {
-  max-width: 100%;
-  height: auto;
-}
-
 .qr-actions {
   justify-content: center;
 }
@@ -751,4 +728,56 @@ body.pwa-shell:not(.guest) main > section p {
 .photo-preview-dialog:has(.published-photo-label) header form {
   grid-column:2;
   grid-row:1;
+}
+
+.return-bar:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  gap: .75rem;
+}
+
+#pwaReturn:not([hidden]) {
+  justify-content: flex-end;
+}
+
+.app-footer {
+  margin-top: 1rem;
+  text-align: center;
+}
+
+.qr-panel {
+  text-align: center;
+}
+
+.qr-enlarge {
+  display: block;
+  width: min(100%, 250px);
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+}
+
+.qr-enlarge img,
+.qr-dialog img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: white;
+}
+
+.qr-dialog {
+  width: min(540px, 92vw);
+  max-height: 94vh;
+  overflow: auto;
+}
+
+.event-list {
+  padding: 0;
+  list-style: none;
+}
+
+.event-list li {
+  border-bottom: 1px solid #ffffff40;
+  padding: .75rem 0;
 }

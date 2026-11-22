@@ -94,11 +94,13 @@
   }
   const luminance=(pixels,i)=>.213*pixels[i]+.715*pixels[i+1]+.072*pixels[i+2];
 
-  async function enhance(file, signal, progress) {
+  const retouchMaxEdge = 2400;
+
+  async function enhance(file, signal, progress, reportSize = () => {}) {
     const image=await decode(file);
     signal.throwIfAborted();
-    if (image.naturalWidth*image.naturalHeight>32e6) throw Error('Image trop grande pour une retouche pleine résolution sur cet appareil.');
-    const {canvas,context}=canvasFor(image);
+    const {canvas,context}=canvasFor(image,retouchMaxEdge);
+    reportSize(canvas.width,canvas.height,canvas.width<image.naturalWidth||canvas.height<image.naturalHeight);
     try {
       const frame=context.getImageData(0,0,canvas.width,canvas.height), pixels=frame.data;
       let light=0, dark=0, bright=0, count=0, neutral=0, colorNoise=0, edges=0;
@@ -169,7 +171,7 @@
         signal.throwIfAborted();
         if(result.size<=10*1024*1024)return result;
       }
-      throw Error('Le JPEG pleine résolution dépasse 10 Mio.');
+      throw Error('Le JPEG retouché dépasse 10 Mio.');
     } finally {canvas.width=canvas.height=0;}
   }
 
@@ -224,7 +226,7 @@
         compare.disabled=true;
         try{
           const source=await original();
-          const display=['heic','heif'].includes(format(source))?await jpeg(source,Infinity):source;
+          const display=['heic','heif'].includes(format(source))?await jpeg(source):source;
           if(!dialog.open)return;
           before=show(display,'Avant',true);
           compare.textContent='Afficher la version publiée';
@@ -281,7 +283,7 @@
     const choices=dialog.querySelector('.photo-choices');
     const zoom=dialog.querySelector('[data-compare]');
     const urls=new Set();
-    let job, file, enhanced, compareMode=0;
+    let job, file, enhanced, outputNote, compareMode=0;
     zoom.onclick=()=>{
       compareMode=(compareMode+1)%3;
       comparison.children[0].hidden=compareMode===1;
@@ -313,14 +315,15 @@
     Promise.resolve().then(photo.original).then(async original=>{
       // Normalize HEIC only for display; the original bytes remain in private storage.
       file=original;
-      const display=['heic','heif'].includes(format(original))?await jpeg(original,Infinity):original;
+      const display=['heic','heif'].includes(format(original))?await jpeg(original):original;
       if(!dialog.open)return;
       show(display,'Avant');
       const saved=versions.get(photo.id);
       if(saved?.blob){
         enhanced=saved.blob;show(enhanced,'Après');choices.hidden=false;
       }
-      status.textContent=saved?.pending?'Choisissez la version à publier.':'';
+      outputNote=saved?.outputNote;
+      status.textContent=saved?.pending?['Choisissez la version à publier.',outputNote].filter(Boolean).join(' '):outputNote||'';
       retouch.disabled=false;
     }).catch(error=>{status.textContent=explain(error);});
     retouch.onclick=async()=>{
@@ -340,13 +343,16 @@
       const timeout=setTimeout(()=>job.abort(),45000);
       try {
         status.textContent='Analyse de la photo…';
-        enhanced=await enhance(file,job.signal,value=>{status.textContent='Traitement local · '+value+' %';});
+        outputNote='';
+        enhanced=await enhance(file,job.signal,value=>{status.textContent='Traitement local · '+value+' %';},(width,height,reduced)=>{
+          if(reduced)outputNote='JPEG retouché de '+width+' × '+height+' px pour la galerie. Original conservé pour l’impression.';
+        });
         if(enhanced){
-          versions.set(photo.id,{pending:true,blob:enhanced});
+          versions.set(photo.id,{pending:true,blob:enhanced,outputNote});
           photo.chosen?.('Choisissez la version de '+photo.name+' avant publication.');
           show(enhanced,'Après');choices.hidden=false;
         }
-        status.textContent=enhanced?'Choisissez la version à publier.':'Aucune amélioration significative proposée.';
+        status.textContent=enhanced?['Choisissez la version à publier.',outputNote].filter(Boolean).join(' '):'Aucune amélioration significative proposée.';
       } catch(error) {
         status.textContent=job.signal.aborted?'Traitement annulé ou délai dépassé.':explain(error);
       } finally {
@@ -360,7 +366,7 @@
       photo.chosen?.('Original choisi.');
     };
     dialog.querySelector('[data-use]').onclick=()=>{
-      versions.set(photo.id,{blob:enhanced});
+      versions.set(photo.id,{blob:enhanced,outputNote});
       dialog.close();
       photo.chosen?.('Version sublimée choisie. Publiez la sélection pour l’enregistrer.');
     };

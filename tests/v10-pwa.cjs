@@ -178,10 +178,13 @@ const mockUser = {
     const code = page.getByText('Code du jour · AB42',{exact:true});
     await enter('039581');
     await menu.waitFor();
-    assert.deepEqual(await menu.getByRole('link').allTextContents(),['Photos instantanées','Événements']);
+    assert.deepEqual(await menu.locator('.photographer-options a').allTextContents(),['Photos instantanées','Événements']);
+    const generalQr=menu.locator('#generalQr');
+    await generalQr.getByRole('img').waitFor();
+    assert.equal(await generalQr.getByRole('link',{name:'Télécharger le QR code'}).getAttribute('download'),'qr-invite-general.png');
     await menu.getByRole('link',{name:'Événements',exact:true}).click();
     await page.locator('#photographerEventsMenu').waitFor();
-    await page.locator('#adminBackNav a').click();
+    await page.locator('#adminBackNav a').first().click();
     await menu.getByRole('link',{name:'Photos instantanées',exact:true}).click();
     await code.waitFor();
     const heic=readFileSync(path.join(__dirname,'v10-synthetic.heic')).toString('base64');

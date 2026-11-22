@@ -35,14 +35,17 @@ const { chromium, webkit, devices } = require('playwright-core');
           const cell=node.querySelector('.code-entry-slots span').getBoundingClientRect();
           const footer=document.querySelector('#guestHome .foot9').getBoundingClientRect();
           const layout=document.getElementById('guestHome').getBoundingClientRect();
-          const controls=[...document.querySelectorAll('#guestNav button,#guestNav a')].map(el=>el.getBoundingClientRect().height);
+          const nav=document.querySelector('#guestNav > div').getBoundingClientRect();
+          const [back,home]=[...document.querySelectorAll('#guestNav button,#guestNav a')].map(el=>el.getBoundingClientRect());
+          const controls=[back.height,home.height];
+          const aligned=Math.abs(back.left-nav.left)<8&&Math.abs(home.right-nav.right)<8;
           return {center:bounds.left+bounds.width/2, viewport:innerWidth, portrait:cell.height>cell.width,
-            footer:footer.bottom,form:bounds.bottom,layout:layout.height, height:innerHeight, controls,
+            footer:footer.bottom,form:bounds.bottom,layout:layout.height, height:innerHeight, controls, aligned,
             background:getComputedStyle(document.getElementById('guestHome')).backgroundImage,
             overflow:document.documentElement.scrollWidth>innerWidth};
         });
         assert.ok(Math.abs(stats.center-stats.viewport/2)<1);
-        assert.ok(stats.portrait&&stats.controls.every(h=>h>=44)&&!stats.overflow);
+        assert.ok(stats.portrait&&stats.controls.every(h=>h>=44)&&stats.aligned&&!stats.overflow);
         assert.ok(stats.layout>=stats.height-1&&stats.footer>stats.form);
         assert.match(stats.background,/marseille-vieux-port\.jpg/);
         assert.equal(await input.getAttribute('inputmode'),'text');

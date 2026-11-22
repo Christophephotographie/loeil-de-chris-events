@@ -5,7 +5,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
 <link rel="stylesheet" href="./pwa.css">
-</head><body class="pwa-shell"><main><nav id="pwaReturn" class="pwa-return" aria-label="Accueil" hidden><a class="pwa-home-link" data-leave-photographer href="./accueil.html">Accueil</a></nav><header><h1>L’Œil de Chris</h1></header><section id="guestHome"><div class="pwa-hero">
+</head><body class="pwa-shell"><main><nav id="adminBackNav" class="admin-back return-bar" aria-label="Navigation photographe" hidden><a class="pwa-home-link" href="#">‹ Retour</a><a class="pwa-home-link" data-leave-photographer href="./accueil.html">Accueil</a></nav><nav id="pwaReturn" class="pwa-return return-bar" aria-label="Accueil" hidden><a class="pwa-home-link" data-leave-photographer href="./accueil.html">Accueil</a></nav><header><h1>L’Œil de Chris</h1></header><section id="guestHome"><div class="pwa-hero">
   <div class="pwa-brand">
   <h1>L’Œil de <em>Chris</em></h1>
   <p class="pwa-slogan">Photographies de Marseille et d’ailleurs</p>
@@ -51,20 +51,21 @@
   <p id="spontaneousAvailability">Recherche indisponible tant que la reconnaissance faciale n’est pas opérationnelle.</p>
   </div>
 </div>
-<div id="eventAccessForm" class="hidden"><label for="guestCode">Saisissez le code de l’événement à 6 caractères</label><input id="guestCode" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" autocorrect="off" data-code-entry pattern="[A-Z0-9]{6}" maxlength="6" autocomplete="one-time-code"><button id="verifyGuestCode">Vérifier le code</button><p id="guestCodeStatus" role="status" aria-live="polite"></p></div><div id="guestChoices" class="hidden"><h2 id="guestEventName"></h2><p id="guestAccessDeadline"></p><button id="explore" style="background:#294c63;color:white">Explorer la galerie</button><button id="selfie" disabled style="background:#365b48;color:white">Retrouver mes photos (à venir)</button></div><div id="guestGallery" class="hidden"><p id="galleryAccessDeadline"></p><p id="guestGalleryStatus" role="status"></p><div class="grid" id="guestGrid"></div><button id="prevPage">Précédent</button><button id="nextPage">Suivant</button></div><footer class="foot9">L’Œil de Chris © 2026 — Photographie <a class="instagram-link" aria-label="L’Œil de Chris sur Instagram" hidden><span aria-hidden="true"></span></a></footer></section><section id="adminLogin" hidden><h2 id="loginTitle">Connexion photographe</h2>
+<div id="eventAccessForm" class="hidden"><label for="guestCode">Saisissez le code de l’événement à 6 caractères</label><input id="guestCode" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" autocorrect="off" data-code-entry pattern="[A-Z0-9]{6}" maxlength="6" autocomplete="one-time-code"><button id="verifyGuestCode">Vérifier le code</button><p id="guestCodeStatus" role="status" aria-live="polite"></p></div><div id="guestChoices" class="hidden"><h2 id="guestEventName"></h2><p id="guestAccessDeadline"></p><button id="explore" style="background:#294c63;color:white">Explorer la galerie</button><button id="selfie" disabled style="background:#365b48;color:white">Retrouver mes photos (à venir)</button></div><div id="guestGallery" class="hidden"><p id="galleryAccessDeadline"></p><p id="guestGalleryStatus" role="status"></p><div class="grid" id="guestGrid"></div><button id="prevPage">Précédent</button><button id="nextPage">Suivant</button></div></section><section id="adminLogin" hidden><h2 id="loginTitle">Connexion photographe</h2>
   <form id="spontaneousLogin" hidden>
     <label for="photographerPin">Code personnel à six chiffres</label>
     <input id="photographerPin" type="password" inputmode="numeric" autocomplete="off" data-code-entry="digits" pattern="[0-9]{6}" maxlength="6" required>
     <button type="submit">Ouvrir le mode photographe</button>
   </form>
   <button id="spontaneousLogout" type="button" class="secondary" hidden>Quitter le mode photographe</button>
-<p id="authStatus" role="status"></p></section><nav id="adminBackNav" class="admin-back" aria-label="Navigation photographe" hidden><a class="pwa-home-link" href="#">‹ Retour au menu</a></nav>
+<p id="authStatus" role="status"></p></section>
 <section id="photographerMenu" hidden>
   <h2>Menu photographe</h2>
   <div class="photographer-options" aria-label="Rubriques photographe">
     <a class="photographer-tile" href="#admin-photos">Photos instantanées</a>
     <a class="photographer-tile" href="#admin-evenements-menu">Événements</a>
   </div>
+  <h3>QR code général</h3><p>Ouvre l’accueil Invité.</p><div id="generalQr" class="qr-panel"></div>
 </section>
 <section id="photographerEventsMenu" hidden>
   <h2>Événements</h2>
@@ -75,10 +76,10 @@
   </div>
 </section>
 
-<section id="eventWorkspace" class="hidden"><h2 id="eventWorkspaceTitle">Gestion des événements</h2><nav id="eventTools" class="event-tools" aria-label="Outils événements"><a class="pwa-home-link" href="#admin-galerie">Mes photos</a><a id="eventQrLink" class="pwa-home-link" href="#admin-qr">QR code invité</a></nav><p class="note">Les nouveaux événements sont enregistrés dans Supabase. Les anciennes fiches locales peuvent être importées avec le bouton ci-dessous. Seules les photos publiées sont accessibles aux invités.</p><div id="eventState" role="status" aria-live="polite"></div><p id="photographerEventCode"></p>
-<div id="eventFinished" hidden><ul id="finishedEvents"></ul></div><p id="syncStatus" class="note">Connexion à Supabase en attente…</p><button id="importEvents" class="secondary hidden">Importer mes anciens événements locaux</button><div id="eventMode"><p id="eventNumber"></p><p id="eventAccess"></p></div><div id="eventCreate" hidden><button id="startEvent">Créer un événement</button><label for="eventCity">Ville</label><input id="eventCity" type="text" value="Marseille"><label for="eventName">Nom</label><input id="eventName" type="text" value="Mon événement"><label for="eventDate">Date</label><input id="eventDate" type="date"></div><div id="eventActive" hidden><button id="finishEvent" class="secondary">Terminer l’événement</button><h2>Importer les photos en brouillon</h2><p id="uploadDestination" class="note"></p><p>Sur iPhone, enregistrez d’abord vos JPEG dans Photos depuis Canon Camera Connect, puis choisissez-les ci-dessous.</p><form id="eventPhotoImport" class="photo-import">
+<section id="eventWorkspace" class="hidden"><h2 id="eventWorkspaceTitle">Gestion des événements</h2><div id="eventState" role="status"></div><ul id="activeEvents" class="event-list"></ul><p id="photographerEventCode"></p>
+<div id="eventFinished" hidden><ul id="finishedEvents" class="event-list"></ul></div><p id="syncStatus" class="note" role="status"></p><button id="importEvents" class="secondary hidden">Importer mes anciens événements locaux</button><div id="eventCreate" hidden><button id="startEvent">Créer un événement</button><label for="eventCity">Ville</label><input id="eventCity" type="text" value="Marseille"><label for="eventName">Nom</label><input id="eventName" type="text" value="Mon événement"><label for="eventDate">Date</label><input id="eventDate" type="date"></div><div id="eventActive" hidden><h3 id="selectedEventName"></h3><nav id="eventTools" class="event-tools" aria-label="Outils événement"><a id="eventQrLink" class="pwa-home-link" href="#admin-qr" hidden>QR code invité de l’événement</a></nav><button id="finishEvent" class="secondary">Terminer l’événement</button><h2>Importer les photos en brouillon</h2><p id="uploadDestination" class="note"></p><p>Sur iPhone, enregistrez d’abord vos JPEG dans Photos depuis Canon Camera Connect, puis choisissez-les ci-dessous.</p><form id="eventPhotoImport" class="photo-import">
 <label class="instant-file-picker" for="photos"><span>Choisir les photos</span><input id="photos" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple required></label>
-<button type="submit">Importer les photos en brouillon</button></form><div id="status" role="status" aria-live="polite">Aucune photo importée.</div><p class="note">Les nouvelles photos sont classées automatiquement. Les anciennes photos restent dans « Photos non classées » sans être déplacées. Seules les photos publiées sont accessibles aux invités.</p><label for="photoFilter">Afficher les photos</label><select id="photoFilter"><option value="all">Toutes les photos</option><option value="spontaneous">Photos spontanées</option><option value="legacy">Photos non classées (anciennes)</option></select><div class="photo-batch-controls" aria-label="Actions sur la sélection"><button id="publishSelected">Publier la sélection</button><p id="publicationStatus" role="status"></p></div><div id="manage" class="photo-grid"></div></div></section><section id="gallery" class="hidden"><p>Photos enregistrées dans ton stockage privé Supabase, visibles uniquement depuis ton compte photographe.</p><p id="galleryCategory"></p><h2 id="galleryTitle">Mon événement</h2><p id="galleryDate"></p><p id="empty">Aucune photo publiée pour le moment.</p><div id="galleryGrid" class="photo-grid"></div><button id="back" class="secondary">Retour au photographe</button></section><section id="spontaneousAdmin" hidden>
+<button type="submit">Importer les photos en brouillon</button></form><div id="status" role="status" aria-live="polite">Aucune photo importée.</div><p class="note">Les nouvelles photos sont classées automatiquement. Les anciennes photos restent dans « Photos non classées » sans être déplacées. Seules les photos publiées sont accessibles aux invités.</p><label for="photoFilter">Afficher les photos</label><select id="photoFilter"><option value="all">Toutes les photos</option><option value="spontaneous">Photos spontanées</option><option value="legacy">Photos non classées (anciennes)</option></select><div class="photo-batch-controls" aria-label="Actions sur la sélection"><button id="publishSelected">Publier la sélection</button><p id="publicationStatus" role="status"></p></div><div id="manage" class="photo-grid"></div></div></section><section id="gallery" class="hidden"><p>Photos enregistrées dans ton stockage privé Supabase, visibles uniquement depuis ton compte photographe.</p><p id="galleryCategory"></p><h2 id="galleryTitle">Mon événement</h2><p id="galleryDate"></p><p id="empty">Aucune photo publiée pour le moment.</p><div id="galleryGrid" class="photo-grid"></div></section><section id="spontaneousAdmin" hidden>
   <h2>Photos instantanées</h2>
   <p id="spontaneousAdminStatus" role="status"></p>
   <p id="spontaneousDailyCode" role="status" hidden></p>
@@ -102,10 +103,10 @@
     <button id="spontaneousNext" type="button" class="secondary" disabled>Page suivante</button>
   </fieldset>
 </section>
-<section id="qrSection" class="hidden"><h2>QR code invité</h2><p>Ce QR code ouvre la page d’accueil commune.</p><div id="qr"></div><nav class="event-tools qr-actions" aria-label="Actions du QR code">
+<section id="qrSection" class="hidden"><h2>QR code invité de l’événement</h2><p id="qrEventName"></p><div id="qr" class="qr-panel"></div><nav class="event-tools qr-actions" aria-label="Actions du QR code">
 <a id="qrBack" class="pwa-home-link" href="#admin-evenements">Retour à l’événement</a>
 <a id="guestLink" class="pwa-home-link" href="./accueil.html" data-leave-photographer>Passer en mode invité</a>
-</nav><p class="note">Les galeries événement sont accessibles par code. Seules les photos publiées sont accessibles aux invités.</p></section></main><div id="viewer"><button id="close">Fermer ✕</button><img id="large" alt="Photo agrandie"></div>
+</nav></section><footer class="foot9 app-footer">L’Œil de Chris © 2026 — Photographie <a class="instagram-link" aria-label="L’Œil de Chris sur Instagram" hidden><span aria-hidden="true"></span></a></footer></main><div id="viewer"><button id="close">Fermer ✕</button><img id="large" alt="Photo agrandie"></div>
 <script src="./spontaneous-config.js"></script>
 <script src="./photo-workspace.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -134,16 +135,25 @@ let uid=null,items=[],loadVersion=0,eventLoadVersion=0;
 const eventStoreKey='loeil-de-chris-event-drafts-v7';
 let localRecords=[];
 try {localRecords=JSON.parse(localStorage.getItem(eventStoreKey)||'[]');if(!Array.isArray(localRecords))localRecords=[]}catch(e){localRecords=[]}
-let importing=false;
+let importing=false, eventCode=null, eventCodeRequest=0;
 let eventRecords=[],activeEventId=null,eventsReady=false,busy=false;
 const validUser=()=>Boolean(uid);
 const asLocal=r=>({id:r.id,city:r.city,date:r.event_date,number:r.event_number,name:r.name,mode:r.publication_mode==='manual'?'manual':'auto',status:r.status,startedAt:r.started_at,endedAt:r.finished_at,accessExpiresAt:r.access_expires_at});
 const asRemote=r=>({id:r.id,photographer_id:uid,city:r.city,event_date:r.date,event_number:r.number,name:r.name||'Mon événement',publication_mode:r.mode==='manual'?'manual':'automatic',status:r.status,started_at:r.startedAt,finished_at:r.endedAt,access_expires_at:r.endedAt?new Date(new Date(r.endedAt).getTime()+7*86400000).toISOString():null});
 function showEvent(){
- const active=eventRecords.find(e=>e.id===activeEventId),last=active||eventRecords[eventRecords.length-1];
- $('eventState').textContent=active?'Événement en cours : '+active.name+' — '+active.city+' — '+active.date+' — N° '+active.number:last?'Dernier événement terminé : '+last.city+' — '+last.date+' — N° '+last.number:'Aucun événement enregistré dans Supabase.';
- $('eventNumber').textContent=last?'Numéro du dernier événement : '+last.number:'Le numéro sera attribué au démarrage.';
- $('eventAccess').textContent=last?.endedAt?'Fin : '+new Date(last.endedAt).toLocaleString('fr-FR')+'. '+galleryDeadline(last.accessExpiresAt):'Accès invité par code événement.';
+ const active=eventRecords.find(e=>e.id===activeEventId);
+ const showActive=location.hash==='#admin-evenements';
+ const showFinished=location.hash==='#admin-evenements-termines';
+ const activeEvents=eventRecords.filter(event=>event.status==='active');
+ const finishedEvents=eventRecords.filter(event=>event.status==='finished');
+ $('eventState').textContent=!eventsReady?'':showActive?
+  activeEvents.length+' événement(s) en cours':showFinished?finishedEvents.length+' événement(s) terminé(s)':'';
+ $('activeEvents').hidden=!showActive;
+ $('activeEvents').replaceChildren(...activeEvents.map(event=>eventEntry(event,true)));
+ $('finishedEvents').replaceChildren(...finishedEvents.map(event=>eventEntry(event,false)));
+ $('photographerEventCode').hidden=!showActive||!active;
+ $('eventQrLink').hidden=!active||!eventCode;
+ $('qrEventName').textContent=$('selectedEventName').textContent=active?.name||'';
  $('photos').disabled=!eventsReady||!active||busy||importing;
  $('startEvent').disabled=!eventsReady||busy||!!active;
  $('finishEvent').disabled=!eventsReady||busy||importing||!active;
@@ -151,34 +161,70 @@ function showEvent(){
  $('eventDate').disabled=!!active||busy;
  $('importEvents').classList.toggle('hidden',!eventsReady||!localRecords.some(e=>!eventRecords.some(r=>r.id===e.id)));
  $('importEvents').disabled=busy;
- $('uploadDestination').textContent=active?'Destination des prochains imports : '+active.city+' — '+active.date+' — N° '+active.number:'Démarre un événement pour importer ici. Pour les photos spontanées, utilise l’espace dédié.';
+ $('uploadDestination').textContent=active?'Destination : '+active.name:'';
  updatePhotoFilters();
- $('finishedEvents').replaceChildren(...eventRecords.filter(e=>e.status==='finished').map(event=>{
-  const row=document.createElement('li'),button=document.createElement('button');
-  button.type='button';button.textContent=event.name+' — '+event.date;
-  button.onclick=()=>{$('photoFilter').value=event.id;location.hash='#admin-galerie';};
-  row.append(button);return row;
- }));
+}
+function eventEntry(event,active){
+ const row=document.createElement('li'),title=document.createElement('strong'),date=document.createElement('p');
+ title.textContent=event.name;
+ date.textContent=[event.city,event.date,'N° '+event.number].join(' — ');
+ row.append(title,date);
+ if(!active||event.id!==activeEventId){
+  const button=document.createElement('button');
+  button.type='button';button.textContent=active?'Gérer les photos':'Voir les photos';
+  button.disabled=active&&(busy||importing);
+  button.onclick=()=>{
+   $('photoFilter').value=event.id;
+   if(!active){location.hash='#admin-galerie';return;}
+   activeEventId=event.id;
+   selected.clear();
+   render();
+   void refreshEventCode();
+  };
+  row.append(button);
+ }
+ return row;
+}
+async function refreshEventCode(){
+ const id=activeEventId, request=++eventCodeRequest;
+ eventCode=null;
+ $('photographerEventCode').textContent='';
+ $('qr').replaceChildren();
+ showEvent();
+ if(!id||!validUser())return;
+ const {data:code,error}=await client.rpc('v10_event_code',{target:id});
+ if(request!==eventCodeRequest||id!==activeEventId||!validUser())return;
+ if(!error&&/^[A-Z0-9]{6}$/.test(code||'')){
+  eventCode=code;
+  renderQr($('qr'),location.origin+'/#evenements='+code,'qr-evenement.png');
+ }
+ $('photographerEventCode').textContent=eventCode?'Code de l’événement · '+eventCode:'Code de l’événement indisponible.';
+ showEvent();
 }
 async function refreshEvents(){
  const version=++eventLoadVersion;
  eventsReady=false;showEvent();
  $('photographerEventCode').textContent='';
  if(!validUser()){eventRecords=[];activeEventId=null;$('syncStatus').textContent='Connecte-toi pour synchroniser les événements.';showEvent();return}
- const {data,error}=await client.from('events').select('*').eq('photographer_id',uid).order('started_at',{ascending:true});
- if(version!==eventLoadVersion||!validUser())return;
- if(error){$('syncStatus').textContent='Erreur Supabase : '+error.message;showEvent();return}
- eventRecords=(data||[]).map(asLocal);
- activeEventId=eventRecords.find(e=>e.status==='active')?.id||null;
- eventsReady=true;
- $('syncStatus').textContent=eventRecords.length+' événement(s) enregistré(s) dans Supabase.'+(localRecords.some(e=>!eventRecords.some(r=>r.id===e.id))?' Des événements locaux peuvent être importés.':'');
- showEvent();
- if(activeEventId){
-  const id=activeEventId;
-  const {data:code,error}=await client.rpc('v10_event_code',{target:id});
-  if(version===eventLoadVersion&&activeEventId===id&&validUser())$('photographerEventCode').textContent=error?'Code de l’événement indisponible.':code?'Code de l’événement · '+code:'';
+ const records=[];
+ const pageSize=500;
+ for(let from=0;;from+=pageSize){
+  const {data,error}=await client.from('events').select('*').eq('photographer_id',uid)
+    .order('started_at',{ascending:true}).order('id').range(from,from+pageSize-1);
+  if(version!==eventLoadVersion||!validUser())return;
+  if(error){$('syncStatus').textContent='Erreur Supabase : '+error.message;showEvent();return;}
+  records.push(...data);
+  if(data.length<pageSize)break;
  }
+ eventRecords=records.map(asLocal);
+ if(!eventRecords.some(e=>e.id===activeEventId&&e.status==='active'))
+  activeEventId=eventRecords.find(e=>e.status==='active')?.id||null;
+ eventsReady=true;
+ $('syncStatus').textContent='';
+ render();
+ await refreshEventCode();
 }
+
 $('startEvent').onclick=async()=>{
  if(!eventsReady||busy||activeEventId||!validUser())return;
  const city=$('eventCity').value.trim(),date=$('eventDate').value;
@@ -189,7 +235,7 @@ $('startEvent').onclick=async()=>{
  const {error}=await client.from('events').insert(asRemote(record));
  busy=false;
  if(error){$('syncStatus').textContent='Création impossible : '+error.message;await refreshEvents();return}
- if(validUser())location.hash='#admin-evenements';
+ if(validUser()){activeEventId=record.id;location.hash='#admin-evenements';}
  await refreshEvents();await loadPhotos();
 };
 $('finishEvent').onclick=async()=>{
@@ -217,11 +263,41 @@ $('importEvents').onclick=async()=>{
  await refreshEvents();
  $('syncStatus').textContent=imported+' événement(s) importé(s).'+(failures.length?' Erreurs : '+failures.join(' ; '):' Les originaux locaux sont conservés.');
 };
-const guestUrl=location.origin+'/';
-$('eventQrLink').onclick=()=>{
- $('qrBack').hash=location.hash==='#admin-evenements-termines'?'#admin-evenements-termines':'#admin-evenements';
-};
-try{new QRCode($('qr'),{text:guestUrl,width:210,height:210,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='QR indisponible : '+guestUrl}
+function renderQr(panel,url,filename){
+ panel.replaceChildren();
+ try{
+  const qr=document.createElement('div');
+  new QRCode(qr,{text:url,width:528,height:528,correctLevel:QRCode.CorrectLevel.M});
+  const source=qr.querySelector('canvas');
+  const print=document.createElement('canvas');
+  print.width=print.height=720;
+  const ctx=print.getContext('2d');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,720,720);
+  ctx.drawImage(source,96,96);
+  const png=print.toDataURL('image/png');
+  const image=new Image();image.alt='QR code';image.src=png;
+  const enlarge=document.createElement('button');
+  enlarge.type='button';enlarge.className='qr-enlarge';enlarge.setAttribute('aria-label','Agrandir le QR code');
+  enlarge.append(image);
+  enlarge.onclick=()=>{
+   const dialog=document.createElement('dialog');
+   dialog.className='qr-dialog';
+   const close=document.createElement('button');close.type='button';close.textContent='Fermer';
+   close.onclick=()=>dialog.close();
+   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+   dialog.append(close,image.cloneNode());
+   document.body.append(dialog);dialog.showModal();
+  };
+  const download=document.createElement('a');
+  download.className='pwa-home-link';download.href=png;download.download=filename;
+  download.textContent='Télécharger le QR code';
+  panel.append(enlarge,download);
+ }catch{
+  const link=document.createElement('a');link.href=url;link.textContent='Ouvrir le lien invité';
+  panel.append(link);
+ }
+}
+if(adminView)renderQr($('generalQr'),location.origin+'/#guestOptions','qr-invite-general.png');
 let guestToken=null,guestPage=0,guestModeVersion=0;
 let currentGuestView=null, guestExpiresAt=null,guestExpiryTimer;
 const guestBlobs=new Set();
@@ -348,7 +424,13 @@ function initGuestNavigation(){
   window.addEventListener('popstate',()=>renderGuestView(true));
   window.addEventListener('hashchange',()=>renderGuestView(true));
   if(fromPwa&&!location.hash)history.replaceState(null,'',location.pathname+location.search+'#guestOptions');
+  const scanned=/^#evenements=([A-Z0-9]{6})$/.exec(location.hash);
+  if(scanned)history.replaceState(null,'',location.pathname+location.search+'#evenements');
   renderGuestView(Boolean(location.hash));
+  if(scanned){
+   $('guestCode').value=scanned[1];
+   void verifyGuestCode(true);
+  }
 }
 async function requestGuestGallery(payload,version){
  const response=await fetch(new URL('/functions/v1/guest-gallery',config.url),{
@@ -432,7 +514,7 @@ $('prevPage').onclick=()=>showGuestPage(guestPage-1);
 $('nextPage').onclick=()=>showGuestPage(guestPage+1);
 $('spontaneous').onclick=()=>openGuestView('#photos-spontanees');
 $('eventGuest').onclick=()=>openGuestView('#evenements');
-$('verifyGuestCode').onclick=async()=>{
+async function verifyGuestCode(direct=false){
  const button=$('verifyGuestCode'),status=$('guestCodeStatus'),code=$('guestCode').value.trim();
  if(button.disabled||currentGuestView!=='#evenements')return;
  if(!/^[A-Z0-9]{6}$/.test(code)){status.textContent='Saisissez exactement 6 caractères.';return}
@@ -442,14 +524,19 @@ $('verifyGuestCode').onclick=async()=>{
   const res=await fetch(new URL('/functions/v1/guest-access',config.url),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
   const result=await res.json();
   if(version!==guestModeVersion)return;
-  if(res.ok&&result.valid&&result.event){guestToken=result.guest_token; guestExpiresAt=result.event.access_expires_at||null; $('guestEventName').textContent=result.event.event_name; openGuestView('#evenement')}
+  if(res.ok&&result.valid&&result.event){guestToken=result.guest_token; guestExpiresAt=result.event.access_expires_at||null; $('guestEventName').textContent=result.event.event_name; openGuestView(direct?'#galerie-evenement':'#evenement',direct)}
   else{status.textContent=result.error||'Code non reconnu. Réessayez.'}
  }catch(e){if(version===guestModeVersion)status.textContent='Connexion impossible. Réessayez dans quelques instants.'}
  finally{if(version===guestModeVersion)button.disabled=false}
-};
+}
+$('verifyGuestCode').onclick=()=>verifyGuestCode();
 $('guestCode').addEventListener('code:complete',()=>$('verifyGuestCode').click());
 $('guestCode').addEventListener('keydown',event=>{if(event.key==='Enter')$('verifyGuestCode').click();});
-if(!adminView){document.body.classList.add('guest');$('qrSection').classList.add('hidden');initGuestNavigation()}
+if(!adminView){
+ document.body.classList.add('guest');
+ $('guestHome').append(document.querySelector('.app-footer'));
+ initGuestNavigation();
+}
 else{$('guestHome').classList.add('hidden');$('pwaReturn').hidden=false}
 
 $('eventDate').value=new Date().toLocaleDateString('en-CA');updatePhotoFilters();showEvent();
@@ -468,7 +555,7 @@ let publishing=false;
 const workspace=window.photoWorkspace;
 const eventGrid=workspace.grid($('manage'),{selected,versions:eventVersions,changed:updateSelection});
 const savedGrid=workspace.grid($('galleryGrid'),{selected:new Set(),versions:new Map(),changed:()=>{}});
-const workingPhotos=()=>filteredPhotos().filter(x=>x.category===activeEventId);
+const workingPhotos=()=>items.filter(x=>x.category===activeEventId);
 const eligible=x=>x.record&&x.record.optimized_path===uid+'/'+x.record.event_id+'/'+x.record.id+'.jpg';
 function updateSelection(){
  const rows=selectedEventPhotos();
@@ -562,20 +649,20 @@ function render(){
  $('photographerMenu').hidden=!adminView||!ok||eventScreen||eventMenu||spontaneousScreen||qrScreen||galleryScreen;
  $('photographerEventsMenu').hidden=!adminView||!ok||!eventMenu;
  $('adminBackNav').hidden=!adminView||!ok||!(eventScreen||eventMenu||spontaneousScreen||qrScreen||galleryScreen);
- $('adminBackNav').querySelector('a').href=eventScreen||qrScreen||galleryScreen?'#admin-evenements-menu':'#';
+ $('adminBackNav').querySelector('a').href=qrScreen?'#admin-evenements':galleryScreen?'#admin-evenements-termines':eventScreen?'#admin-evenements-menu':'#';
+ if(adminView)$('pwaReturn').hidden=!$('adminBackNav').hidden;
  $('spontaneousLogin').hidden=ok;
  $('spontaneousLogout').hidden=!ok;
  $('adminLogin').hidden=!adminView;
  $('loginTitle').hidden=ok;
  $('qrSection').classList.toggle('hidden',!adminView||!ok||!qrScreen);
- $('eventTools').hidden=createScreen;
  $('eventCreate').hidden=!createScreen;
- $('eventMode').hidden=!createScreen&&!activeScreen;
- $('eventActive').hidden=!activeScreen;
+ $('eventActive').hidden=!activeScreen||!activeEventId;
  $('eventFinished').hidden=createScreen||activeScreen;
  $('eventWorkspaceTitle').textContent=createScreen?'Créer un événement':activeScreen?'Événements en cours':'Événements terminés';
  $('eventWorkspace').classList.toggle('hidden',!ok||!adminView||!eventScreen);
  $('gallery').classList.toggle('hidden',!ok||!adminView||!galleryScreen);
+ showEvent();
  eventGrid.render(activeScreen&&ok?workingPhotos().map(x=>eventCard(x,true)):[]);
  savedGrid.render(galleryScreen&&ok?shown.map(x=>eventCard(x)):[]);
  updateSelection();
@@ -611,7 +698,6 @@ async function loadPhotos(){
  render();
 }
 $('photoFilter').onchange=()=>{selected.clear();render()};
-$('back').onclick=()=>{location.hash='#admin-evenements';};
 $('eventName').oninput=render;$('eventDate').onchange=()=>{render();showEvent()};
 $('close').onclick=()=>{$('viewer').style.display='none'};
 async function registerEventPhoto(active,path,blob){
@@ -668,6 +754,8 @@ if(adminView){
   items=[];
   eventRecords=[];
   activeEventId=null;
+  eventCode=null;++eventCodeRequest;$('qr').replaceChildren();
+  document.querySelector('.qr-dialog[open]')?.close();
   eventsReady=false;
   selected.clear();
   eventVersions.clear();
