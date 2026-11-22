@@ -827,11 +827,24 @@ body.guest #guestHome > :is(.guest-nav, .foot9) {
   padding-top: clamp(5rem, 12svh, 7.5rem);
 }
 .instagram-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .3rem;
   width: fit-content;
   margin: 1rem auto 0;
   color: #f0d4a1;
 }
 .instagram-contact:has(#instagramContact[hidden]) { display: none; }
+
+#instagramContact:not([hidden]) {
+  width: 56px;
+  height: 56px;
+}
+
+#instagramContact > span {
+  transform: scale(2);
+}
 .pwa-hero h1 {
   margin: 0;
   color: #fff;
