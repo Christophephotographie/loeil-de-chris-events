@@ -33,16 +33,24 @@
   const consent = $('spontaneousConsent');
   const take = $('spontaneousTake');
   const clear = $('spontaneousClear');
+  const validate = $('spontaneousValidate');
   let cameraAttempt = 0;
 
-  function clearSelfie() {
-    cameraAttempt += 1;
+  function stopSelfiePreview() {
     video.srcObject?.getTracks().forEach((track) => track.stop());
     video.srcObject = null;
     video.hidden = true;
+    validate.hidden = validate.disabled = true;
+    take.hidden = false;
+    take.disabled = !hasAccess() || !consent.checked;
+    clear.textContent = 'Effacer le selfie';
+  }
+
+  function clearSelfie() {
+    cameraAttempt += 1;
+    stopSelfiePreview();
     canvas.width = canvas.height = 0;
     canvas.hidden = true;
-    take.disabled = !consent.checked;
     clear.disabled = true;
     status.textContent = '';
   }
@@ -138,12 +146,16 @@
     const current = () => attempt === cameraAttempt && hasAccess() && consent.checked;
     take.disabled = true;
     clear.disabled = false;
+    clear.textContent = 'Annuler';
     status.textContent = 'Ouverture de la caméra…';
-    let stream, timeout;
+    let stream, timeout, previewReady = false;
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw Error();
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-      if (!current()) return;
+      if (!current()) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       video.srcObject = stream;
       video.hidden = false;
       await Promise.race([
@@ -154,25 +166,36 @@
       ]);
       if (!current()) return;
       if (!video.videoWidth || !video.videoHeight) throw Error();
+      previewReady = true;
+      take.hidden = true;
+      validate.hidden = validate.disabled = false;
+      status.textContent = 'Cadrez votre visage, puis validez le selfie.';
+    } catch {
+      if (current()) {
+        clear.disabled = true;
+        status.textContent = 'Caméra indisponible. Vérifiez les permissions de votre navigateur.';
+      }
+    } finally {
+      clearTimeout(timeout);
+      if (!previewReady) {
+        if (attempt === cameraAttempt) stopSelfiePreview();
+        else stream?.getTracks().forEach((track) => track.stop());
+      }
+    }
+  };
+  validate.onclick = () => {
+    if (validate.disabled || !hasAccess() || !consent.checked ||
+        !video.srcObject || !video.videoWidth || !video.videoHeight) return;
+    try {
       canvas.width = Math.min(640, video.videoWidth);
       canvas.height = Math.round(canvas.width * video.videoHeight / video.videoWidth);
       canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
       canvas.hidden = false;
       status.textContent = 'Selfie capturé sur cet appareil.';
+      stopSelfiePreview();
     } catch {
-      if (!current()) return;
-      canvas.width = canvas.height = 0;
-      canvas.hidden = true;
-      clear.disabled = true;
-      status.textContent = 'Caméra indisponible. Vérifiez les permissions de votre navigateur.';
-    } finally {
-      clearTimeout(timeout);
-      stream?.getTracks().forEach((track) => track.stop());
-      if (attempt === cameraAttempt) {
-        video.srcObject = null;
-        video.hidden = true;
-        take.disabled = !hasAccess() || !consent.checked;
-      }
+      clearSelfie();
+      status.textContent = 'La capture a échoué. Vous pouvez réessayer.';
     }
   };
   window.addEventListener('pagehide', () => lockAccess());

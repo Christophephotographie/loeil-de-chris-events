@@ -39,12 +39,13 @@
   <div id="spontaneousSelfie" hidden>
   <p>Le selfie reste en mémoire sur cet appareil. Vous pouvez l’effacer à tout moment.</p>
   <label><input id="spontaneousConsent" type="checkbox" style="width:auto"> J’accepte la capture locale de mon selfie.</label>
-  <div>
-    <button id="spontaneousTake" type="button" disabled>Prendre un selfie</button>
-    <button id="spontaneousClear" type="button" class="secondary" disabled>Effacer le selfie</button>
-  </div>
   <video id="spontaneousVideo" autoplay muted playsinline hidden style="max-width:100%;width:320px"></video>
   <canvas id="spontaneousCapture" width="0" height="0" hidden style="max-width:100%;width:320px"></canvas>
+  <div>
+    <button id="spontaneousTake" type="button" disabled>Prendre un selfie</button>
+    <button id="spontaneousValidate" type="button" hidden disabled>Valider le selfie</button>
+    <button id="spontaneousClear" type="button" class="secondary" disabled>Effacer le selfie</button>
+  </div>
   <p id="spontaneousStatus" role="status"></p>
   <button id="spontaneousSearch" type="button" disabled aria-describedby="spontaneousAvailability">Rechercher mes photos</button>
   <p id="spontaneousAvailability">La recherche par selfie est désactivée. Aucune photo ne sera recherchée à partir de cette capture.</p>
