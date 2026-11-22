@@ -24,7 +24,7 @@ sed '/^create role /d' tests/v10-postgres-fixture.sql | pg -d upgrade
 for migration in supabase/migrations/*.sql; do
   pg -d fresh < "$migration"
   case "$migration" in
-    *20261120213744*|*20261120214702*|*20261121003716*|*20261122010500*) ;;
+    *20261120213744*|*20261120214702*|*20261121003716*|*20261122010500*|*20261122011300*) ;;
     *v10_storage_trigger_permissions.sql)
       pg -d upgrade -c 'grant select, update on public.events to supabase_storage_admin; alter function public.v10_assert_event_active(uuid) security definer'
       pg -d upgrade < "$migration" ;;
@@ -42,6 +42,7 @@ pg -d upgrade < supabase/migrations/20261120213744_spontaneous_visitor_limits.sq
 pg -d upgrade < supabase/migrations/20261120214702_purge_spontaneous_visitor_limits.sql
 pg -d upgrade < supabase/migrations/20261121003716_v10_alphanumeric_codes.sql
 pg -d upgrade < supabase/migrations/20261122010500_v10_diffusion_stop.sql
+pg -d upgrade < supabase/migrations/20261122011300_v10_guard_event_file_deletion.sql
 pg -d upgrade <<'SQL'
 do $$ begin
  assert exists(select from public.spontaneous_photos where filename='preserved.jpg');

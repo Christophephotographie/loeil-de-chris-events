@@ -74,6 +74,34 @@ set local role service_role;
 select pg_temp.check_gallery(:'ticket',:'auto_photo',1);
 \echo 'PostgreSQL : seul le nouvel import automatique est visible.'
 
+set local role authenticated;
+select public.v10_set_diffusion(true);
+update public.events set status='finished' where id=:'event';
+with removed as (
+ delete from storage.objects where bucket_id='event-photos-optimized' and name=:'auto_derivative' returning id
+)
+select 1 / case when count(*)=0 then 1 else 0 end as published_file_retained from removed;
+with removed as (
+ delete from public.photos where id=:'manual_photo' returning id
+)
+select 1 / case when count(*)=0 then 1 else 0 end as row_retained_until_files_deleted from removed;
+delete from storage.objects where bucket_id='event-photos-optimized' and name=:'manual_derivative' returning id \gset
+delete from storage.objects where bucket_id='event-photos' and name=:'manual_original' returning id \gset
+delete from public.photos where id=:'manual_photo' returning id \gset
+set local role service_role;
+select (public.v10_event_guest_gallery(:'ticket',:'auto_photo',0)->>'suspended')::boolean as stopped \gset
+\if :stopped
+\else
+\quit 2
+\endif
+set local role authenticated;
+select public.v10_set_diffusion(false);
+set local role service_role;
+select pg_temp.check_gallery(:'ticket',:'auto_photo',1);
+set local role authenticated;
+do $$ begin assert (select count(*) from public.photos)=1; end $$;
+\echo 'STOP : fermeture de l’événement, suppression explicite d’une photo retirée, conservation de la photo publiée et reprise.'
+
 reset role;
 reset request.jwt.sub;
 reset request.jwt.claims;

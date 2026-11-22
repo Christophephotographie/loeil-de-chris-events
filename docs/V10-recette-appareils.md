@@ -89,3 +89,18 @@ du scanner natif ni la mémoire disponible sur le téléphone.
 Les essais physiques ci-dessus sont en attente. Les navigateurs automatisés
 et les essais HTTP sur l’environnement de test sont consignés séparément
 dans les résultats de CI et le compte rendu de livraison.
+
+### Résultats serveur
+
+- PostgreSQL local, installation neuve et mise à niveau. L’arrêt persiste,
+  les anciens tickets sont refusés et les objets publiés restent protégés.
+  Le test transactionnel retire une photo, ferme l’événement, supprime les
+  deux fichiers de la photo retirée puis sa ligne, et vérifie qu’une autre
+  photo encore publiée redevient visible après reprise. Les données de ce
+  scénario sont fictives.
+- Supabase V10 hébergé. Les requêtes d’accès aux événements actif et terminé,
+  les anciens tickets et le code du jour sont refusés pendant l’arrêt.
+  Un téléchargement de la galerie active est aussi refusé. La remise en
+  service anonyme et la création d’un lien Storage signé depuis le compte
+  applicatif sont refusées. Une lecture privée du photographe reste
+  autorisée et la liste des événements est identique après l’essai.
