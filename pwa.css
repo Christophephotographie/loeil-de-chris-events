@@ -915,3 +915,5 @@ dialog.guest-photo-lightbox {
 #diffusionState { text-align: center; }
 #diffusionState[data-state="active"] { color: #8ee5a4; }
 #diffusionState[data-state="paused"] { color: #ffa0a0; }
+
+#spontaneousSelfie button[hidden] { display: none; }

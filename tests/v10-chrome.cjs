@@ -79,6 +79,7 @@ const { chromium } = require('playwright-core');
     assert.equal(await page.locator('#spontaneousSearch').isDisabled(), true);
     await page.locator('#spontaneousConsent').check();
     const validate = page.getByRole('button',{name:'Valider le selfie',exact:true});
+    assert.equal(await validate.isVisible(),false);
     await take.click();
     await validate.waitFor();
     await page.locator('#spontaneousVideo').waitFor();
