@@ -150,6 +150,7 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     assert.ok(frame.offset<1);
     assert.equal(frame.background,'rgb(255, 255, 255)');
     await page.getByRole('link',{name:'Événements',exact:true}).click();
+    await page.locator('#photographerEventsMenu').waitFor();
     assert.equal(await page.locator('#eventWorkspace').isVisible(),false);
     assert.equal(await page.locator('#generalQr').isVisible(),false);
     await page.getByRole('link',{name:'Créer un événement',exact:true}).click();
