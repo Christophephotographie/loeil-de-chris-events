@@ -212,7 +212,8 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     console.log('2. JPEG synthétique importé : octets originaux, dérivé et ligne en attente vérifiés.');
 
     const visitor=await guest.newPage();
-    await visitor.goto(origin+'/#guestOptions');
+    await visitor.goto(origin+'/');
+    await visitor.getByRole('link',{name:'Invité',exact:true}).click();
     await visitor.locator('#guestOptions').waitFor();
     await visitor.goto(origin+'/#evenements=AB2345');
     await visitor.locator('#guestGalleryStatus').getByText('Aucune photo publiée pour le moment.').waitFor();

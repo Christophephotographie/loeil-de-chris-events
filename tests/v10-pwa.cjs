@@ -25,7 +25,7 @@ const mockUser = {
       contentType: 'application/javascript',
       body: "window.spontaneousConfig = {url:'https://validation.invalid',key:'public-test'};"
     }));
-    let authorizedRequests = 0;
+    let authorizedRequests = 0, paused = false;
     let revocations = 0;
     let importedPhoto;
     let previewBytes;
@@ -38,6 +38,12 @@ const mockUser = {
       };
       const json = (body, status = 200) => route.fulfill({ json:body, status, headers });
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status:204, headers });
+      if (pathname.endsWith('/rpc/v10_diffusion_state')) return json(paused);
+      if (pathname.endsWith('/rpc/v10_set_diffusion')) {
+        assert.equal(route.request().headers().authorization,'Bearer mock-access');
+        paused=route.request().postDataJSON().pause;
+        return json(paused);
+      }
       if (pathname.endsWith('/photographer-pin')) {
         const {action,pin,token} = route.request().postDataJSON();
         if (action === 'logout') {
@@ -186,6 +192,14 @@ const mockUser = {
     await enter('039581');
     await menu.waitFor();
     assert.deepEqual(await menu.locator('.photographer-options a').allTextContents(),['Photos instantanées','Événements']);
+    const toggle=menu.locator('#diffusionToggle');
+    page.once('dialog',dialog=>dialog.accept());
+    await toggle.click();
+    await page.locator('#diffusionState').getByText('Diffusion suspendue',{exact:true}).waitFor();
+    assert.equal(await toggle.textContent(),'REMISE EN SERVICE');
+    page.once('dialog',dialog=>dialog.accept());
+    await toggle.click();
+    await page.locator('#diffusionState').getByText('Diffusion active',{exact:true}).waitFor();
     const generalQr=menu.locator('#generalQr');
     await generalQr.getByRole('img').waitFor();
     assert.equal(await generalQr.getByRole('link',{name:'Télécharger le QR code'}).getAttribute('download'),'qr-invite-general.png');

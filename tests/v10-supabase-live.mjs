@@ -83,6 +83,10 @@ const mine = await object('authenticated/'+original,{token:owner.token});
 assert.deepEqual(Buffer.from(await mine.arrayBuffer()),jpeg);
 await object('authenticated/'+original,{status:[400,401,403,404]});
 await object('authenticated/'+original,{token:other.token,status:[400,401,403,404]});
+await object('sign/'+original,{method:'POST',token:owner.token,body:{expiresIn:60},status:[400,401,403,404]});
+const signedBatch=await object('sign/event-photos',{method:'POST',token:owner.token,
+  body:{expiresIn:60,paths:[original.slice('event-photos/'.length)]},status:[200,400,401,403,404]});
+if(signedBatch.ok) assert.ok((await signedBatch.json()).every(item=>!item.signedURL));
 await rest('photos',{method:'POST',token:owner.token,status:201,body:{
   id:photo,event_id:event,storage_path:original.slice('event-photos/'.length),
   optimized_path:optimized.slice('event-photos-optimized/'.length),status:'pending'
@@ -100,11 +104,28 @@ assert.deepEqual((await gallery(ticket).then(r=>r.json())).photos,[{id:photo}]);
 const download = await gallery(ticket,{photo_id:photo});
 assert.equal(download.headers.get('cache-control'),'private, no-store');
 assert.deepEqual(Buffer.from(await download.arrayBuffer()),jpeg);
+const diffusion = (pause, token=owner.token, status=200) =>
+  rest('rpc/v10_set_diffusion',{method:'POST',token,status,body:{pause}});
+await diffusion(true,publicKey,[401,403]);
+await diffusion(true,visitor.token,403);
+await diffusion(true,legacyOwner.token,403);
+assert.equal(await diffusion(true).then(r=>r.json()),true);
+assert.equal(await rest('rpc/v10_diffusion_state',{method:'POST',body:{}}).then(r=>r.json()),true);
+await edge('guest-access',{code},{status:423});
+await gallery(ticket,{},423);
+await gallery(ticket,{photo_id:photo},423);
+await object('public/'+optimized,{status:[400,401,403,404]});
+await object('authenticated/'+optimized,{status:[400,401,403,404]});
+await object('authenticated/'+original,{token:owner.token});
 assert.equal((await patchPhoto({status:'withdrawn'}))[0].status,'withdrawn');
-await gallery(ticket,{photo_id:photo},404);
 const closed = await rest('events?id=eq.'+event,{method:'PATCH',token:owner.token,
   headers:{Prefer:'return=representation'},body:{status:'finished'}}).then(r=>r.json());
 assert.equal(Date.parse(closed[0].access_expires_at)-Date.parse(closed[0].finished_at),168*3600000);
+await edge('guest-access',{code},{status:423});
+await gallery(ticket,{photo_id:photo},423);
+assert.equal(await diffusion(false).then(r=>r.json()),false);
+await gallery(ticket,{photo_id:photo},404);
+console.log('STOP : ancien ticket, événement actif puis terminé, stockage privé, accès photographe et retrait après reprise.');
 sql(`alter table public.events disable trigger v10_event_closure;
 update public.events set finished_at=now()-interval '169 hours', access_expires_at=now()-interval '1 hour'
 where id='${event}'; alter table public.events enable trigger v10_event_closure;`);
@@ -122,6 +143,11 @@ const verified = await edge('spontaneous-access',{action:'verify',pin},{headers:
   'X-Spontaneous-Timestamp':timestamp, 'X-Spontaneous-Visitor':fingerprint, 'X-Spontaneous-Signature':signature
 }}).then(r=>r.json());
 assert.ok(verified.valid_for_ms > 0);
+await diffusion(true);
+await edge('spontaneous-access',{action:'verify',pin},{status:423,headers:{
+  'X-Spontaneous-Timestamp':timestamp, 'X-Spontaneous-Visitor':fingerprint, 'X-Spontaneous-Signature':signature
+}});
+await diffusion(false);
 const spontaneous = await Promise.all([0, 25].map(async age => {
   const id = randomUUID();
   const originalPath = owner.id+'/'+id;
@@ -168,12 +194,16 @@ assert.equal(spontaneous.length,2);
 console.log('Photos spontanées : import complet requis, accès privé, seuil de 24 h et suppression des deux objets avant la ligne.');
 await rest('rpc/v10_event_code',{method:'POST',token:legacyOwner.token,body:{target:event},status:403});
 await edge('spontaneous-access',{action:'photographer'},{token:legacyOwner.token,status:401});
+await diffusion(true);
 await edge('photographer-pin',{action:'logout',token:owner.token},{status:204});
+await diffusion(false,owner.token,403);
 assert.deepEqual(await rest('events?id=eq.'+event,{token:owner.token}).then(r=>r.json()),[]);
 await edge('spontaneous-access',{action:'photographer'},{token:owner.token,status:401});
 await object('authenticated/'+original,{token:owner.token,status:[400,401,403,404]});
 const reopened = await edge('photographer-pin',{action:'login',pin:personalCode}).then(response=>response.json());
 assert.notEqual(reopened.token,owner.token);
+assert.equal(await rest('rpc/v10_diffusion_state',{method:'POST',body:{}}).then(r=>r.json()),true);
+await diffusion(false,reopened.token);
 sql("update spontaneous_private.photographer_sessions set expires_at=now()-interval '1 second';");
 assert.deepEqual(await rest('events?id=eq.'+event,{token:reopened.token}).then(r=>r.json()),[]);
 console.log('Code personnel : tentatives concurrentes, blocage, sortie serveur, nouvelle session et expiration.');

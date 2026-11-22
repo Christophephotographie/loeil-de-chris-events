@@ -25,6 +25,7 @@ const { chromium } = require('playwright-core');
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type' };
     await page.route('https://validation.invalid/**', async (route) => {
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (route.request().url().endsWith('/v10_diffusion_state')) return route.fulfill({json:false,headers:cors});
       const request = route.request().postDataJSON();
       requests.push(request);
       if (request.action === 'photographer') throw Error('Unexpected photographer request');
@@ -40,8 +41,15 @@ const { chromium } = require('playwright-core');
     }));
     const origin = (process.env.V10_TEST_ORIGIN || 'http://127.0.0.1:8766')+'/';
     await page.goto(origin);
-    await page.goto(origin+'#guestOptions');
-    await page.locator('#guestOptions').waitFor();
+    for(const route of ['?invite=1','#guestOptions']){
+      await page.goto(origin+route);
+      assert.equal(await page.getByRole('link',{name:'Photographe',exact:true}).isVisible(),false);
+      await page.getByRole('link',{name:'Invité',exact:true}).click();
+      await page.locator('#guestOptions').waitFor();
+      await page.locator('#guestHomeLink').click();
+      await page.getByRole('link',{name:'Invité',exact:true}).waitFor();
+      assert.equal(await page.getByRole('link',{name:'Photographe',exact:true}).isVisible(),false);
+    }
     await page.goto(origin);
     assert.equal(await page.locator('#spontaneousGuest').isVisible(), false);
     await page.getByRole('link',{name:'Invité',exact:true}).click();

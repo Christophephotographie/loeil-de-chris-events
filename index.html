@@ -11,7 +11,7 @@
   <p class="pwa-slogan">Photographies de Marseille et d’ailleurs</p>
 </div>
   <nav class="pwa-actions" aria-label="Choisir un espace">
-    <a href="./?admin=1">Photographe</a>
+    <a id="publicPhotographer" href="./?admin=1">Photographe</a>
     <a id="guestStart" href="#guestOptions">Invité</a>
   </nav>
 </div>
@@ -58,7 +58,7 @@
     <button type="submit">Ouvrir le mode photographe</button>
   </form>
   <button id="spontaneousLogout" type="button" class="secondary" hidden>Quitter le mode photographe</button>
-<p id="authStatus" role="status"></p></section>
+<p id="authStatus" role="status"></p><p id="diffusionState" role="status" hidden></p></section>
 <section id="photographerMenu" hidden>
   <h2>Menu photographe</h2>
   <div class="photographer-options" aria-label="Rubriques photographe">
@@ -66,6 +66,7 @@
     <a class="photographer-tile" href="#admin-evenements-menu">Événements</a>
   </div>
   <h3>QR code général</h3><p>Ouvre l’accueil Invité.</p><div id="generalQr" class="qr-panel"></div>
+  <button id="diffusionToggle" type="button" disabled>STOP GÉNÉRAL</button>
 </section>
 <section id="photographerEventsMenu" hidden>
   <h2>Événements</h2>
@@ -115,6 +116,12 @@
 const $=id=>document.getElementById(id), config=window.spontaneousConfig;
 const adminView=location.pathname.replace(/\/$/,'')==='/photographe'||new URLSearchParams(location.search).has('admin');
 let photographerToken=null;
+const launchParams=new URLSearchParams(location.search);
+const guestOnly=!adminView&&(launchParams.get('invite')==='1'||(!location.search&&location.hash==='#guestOptions'&&!history.state?.guestDepth));
+if(guestOnly){
+ $('publicPhotographer').hidden=true;
+ if(launchParams.get('invite')!=='1')history.replaceState(null,'',location.pathname+'?invite=1');
+}
 const client=adminView&&config&&window.supabase?.createClient(config.url,config.key,{
  accessToken:async()=>photographerToken,
  global:{fetch:(input,options)=>{
@@ -168,7 +175,8 @@ function eventEntry(event,active){
  const row=document.createElement('li'),title=document.createElement('strong'),date=document.createElement('p');
  title.textContent=event.name;
  date.textContent=[event.city,event.date,'N° '+event.number].join(' — ');
- row.append(title,date);
+ const badge=document.createElement('small');badge.textContent=active?'En cours':'Terminé';
+ row.append(title,date,badge);
  if(!active||event.id!==activeEventId){
   const button=document.createElement('button');
   button.type='button';button.textContent=active?'Gérer les photos':'Voir les photos';
@@ -297,10 +305,36 @@ function renderQr(panel,url,filename){
   panel.append(link);
  }
 }
-if(adminView)renderQr($('generalQr'),location.origin+'/#guestOptions','qr-invite-general.png');
+if(adminView)renderQr($('generalQr'),location.origin+'/?invite=1','qr-invite-general.png');
 let guestToken=null,guestPage=0,guestModeVersion=0;
 let currentGuestView=null, guestExpiresAt=null,guestExpiryTimer;
 const guestBlobs=new Set();
+const suspendedMessage='Diffusion temporairement suspendue';
+let guestSuspended=false, checkingDiffusion=false;
+function showGuestDiffusion(paused){
+ if(paused===guestSuspended)return;
+ guestSuspended=paused;
+ if(paused&&isEventResult(currentGuestView)){
+  openGuestView('#evenements',true);
+ }
+ $('guestMessage').textContent=paused?suspendedMessage:'';
+ document.dispatchEvent(new CustomEvent('guest:diffusion',{detail:paused}));
+}
+async function checkGuestDiffusion(){
+ if(checkingDiffusion||!config||document.hidden)return;
+ checkingDiffusion=true;
+ try{
+  const response=await fetch(new URL('/rest/v1/rpc/v10_diffusion_state',config.url),{
+   method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},body:'{}',
+   cache:'no-store',signal:AbortSignal.timeout(4000)
+  });
+  if(response.ok){
+   const paused=await response.json();
+   if(typeof paused==='boolean')showGuestDiffusion(paused);
+  }
+ }catch{}finally{checkingDiffusion=false;}
+}
+
 const guestViews={
   '':{panel:'.pwa-hero',title:''},
   '#guestOptions':{panel:'#guestOptions',title:'Retrouvez vos photos',parent:''},
@@ -355,6 +389,7 @@ function renderGuestView(focus=false){
   const previous=currentGuestView;
   currentGuestView=view;
   document.body.classList.toggle('guest-code-screen',view==='#evenements'||view==='#photos-spontanees');
+  document.body.classList.toggle('guest-choice-screen',view==='#guestOptions');
   guestModeVersion++;
   if(!isEventResult(view)){guestToken=null;guestExpiresAt=null;}
   clearGuestPhotos();
@@ -362,7 +397,7 @@ function renderGuestView(focus=false){
   $('galleryAccessDeadline').textContent=galleryDeadline(guestExpiresAt);
   $('explore').disabled=false;
   watchGuestDeadline();
-  $('guestMessage').textContent='';
+  $('guestMessage').textContent=guestSuspended?suspendedMessage:'';
   $('guestCodeStatus').textContent='';
   $('verifyGuestCode').disabled=false;
   if(view==='#evenements')$('guestCode').dispatchEvent(new Event('code:reset'));
@@ -394,7 +429,7 @@ function openGuestView(view,replace=false){
 }
 
 function initGuestNavigation(){
-  $('guestHomeLink').href=fromPwa?'./accueil.html':'./';
+  $('guestHomeLink').href=guestOnly?'./?invite=1':fromPwa?'./accueil.html':'./';
   $('guestStart').onclick=event=>{
     event.preventDefault();
     openGuestView('#guestOptions');
@@ -425,6 +460,9 @@ function initGuestNavigation(){
   window.addEventListener('hashchange',()=>followGuestLocation(true));
   if(fromPwa&&!location.hash)history.replaceState(null,'',location.pathname+location.search+'#guestOptions');
   followGuestLocation(Boolean(location.hash));
+  void checkGuestDiffusion();
+  setInterval(checkGuestDiffusion,5000);
+  document.addEventListener('visibilitychange',checkGuestDiffusion);
 }
 
 function followGuestLocation(focus){
@@ -445,6 +483,10 @@ async function requestGuestGallery(payload,version){
   body:JSON.stringify({guest_token:guestToken,...payload})
  });
  if(!response.ok){
+  if(response.status===423){
+   if(version===guestModeVersion)showGuestDiffusion(true);
+   throw Error(suspendedMessage);
+  }
   if(response.status===410){
    if(version===guestModeVersion)expireGuestGallery();
    throw Error('La période d’accès à cette galerie est terminée.');
@@ -503,7 +545,8 @@ async function showGuestPage(page){
    };
    open.onclick=()=>{
     if(version!==guestModeVersion||!previewBlob)return;
-    window.photoWorkspace.lightbox({name:'Photo de l’événement',load:()=>previewBlob,download:save});
+    window.photoWorkspace.lightbox({name:'Photo de l’événement',
+     load:async()=>(await requestGuestGallery({photo_id:photo.id},version)).blob(),download:save});
    };
    figure.append(open,download);
    $('guestGrid').append(figure);
@@ -531,6 +574,7 @@ async function verifyGuestCode(direct=false){
   const res=await fetch(new URL('/functions/v1/guest-access',config.url),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
   const result=await res.json();
   if(version!==guestModeVersion)return;
+  if(res.status===423)showGuestDiffusion(true);
   if(res.ok&&result.valid&&result.event){guestToken=result.guest_token; guestExpiresAt=result.event.access_expires_at||null; $('guestEventName').textContent=result.event.event_name; openGuestView(direct?'#galerie-evenement':'#evenement',direct)}
   else{status.textContent=result.error||'Code non reconnu. Réessayez.'}
  }catch(e){if(version===guestModeVersion)status.textContent='Connexion impossible. Réessayez dans quelques instants.'}
@@ -575,7 +619,7 @@ function selectedEventPhotos(){
 async function changePublication(target,item=null){
  if(!validUser()||publishing||importing)return;
  const rows=target==='published'?selectedEventPhotos().filter(x=>x.record.status==='pending'):[item].filter(x=>eligible(x)&&x.record.status==='published');
- const versions=eventVersions,status=$('publicationStatus');
+ const versions=eventVersions,status=location.hash==='#admin-galerie'?$('galleryDate'):$('publicationStatus');
  const batch=rows.map(item=>({...item,id:item.record.id}));
  if(!workspace.confirmBatch(batch,target,versions,status))return;
  publishing=true;updateSelection();
@@ -617,13 +661,39 @@ function eventCard(item, manage=false){
   thumbnail:()=>eventThumbnail(item),original:()=>eventOriginal(item),
   editable:manage&&eligible(item)&&record.status==='pending',
   group:manage?record?.status:null,
-  action:manage&&eligible(item)?(
-   record.status==='withdrawn'?{label:'Remettre en brouillon',run:()=>restoreEventDraft(record)}:
+  action:eligible(item)?(
+   manage&&record.status==='withdrawn'?{label:'Remettre en brouillon',run:()=>restoreEventDraft(record)}:
    record.status==='published'?{label:'Retirer',run:()=>changePublication('withdrawn',item)}:null
   ):null,
+  deleteAction:eligible(item)?{label:'Supprimer',run:()=>deleteEventPhoto(item)}:null,
   published:record?.status==='published'&&eligible(item),publishedVersion:record?.published_version,
   chosen:message=>{$('publicationStatus').textContent=message;}
  };
+}
+async function deleteEventPhoto(item){
+ if(!validUser()||publishing||importing||!confirm('Supprimer définitivement cette photo et son original ?'))return;
+ const record=item.record;
+ publishing=true;
+ const feedback=location.hash==='#admin-galerie'?$('galleryDate'):$('publicationStatus');
+ try{
+  if(record.status!=='withdrawn'){
+   const {error}=await client.from('photos').update({status:'withdrawn'}).eq('id',record.id)
+    .eq('status',record.status).select('id').single();
+   if(error)throw error;
+  }
+  for(const [storage,path] of [['event-photos-optimized',record.optimized_path],[bucket,record.storage_path]]){
+   const {error}=await client.storage.from(storage).remove([path]);
+   if(error)throw error;
+  }
+  const {error}=await client.from('photos').delete().eq('id',record.id).eq('status','withdrawn').select('id').single();
+  if(error)throw error;
+  eventVersions.delete(record.id);
+  await loadPhotos();
+  feedback.textContent='Photo supprimée.';
+ }catch(error){
+  await loadPhotos();
+  feedback.textContent='Suppression interrompue. '+workspace.explain(error);
+ }finally{publishing=false;updateSelection();}
 }
 async function restoreEventDraft(record){
  if(!validUser()||publishing||importing)return;
@@ -700,6 +770,13 @@ async function loadPhotos(){
  if(version!==loadVersion||!validUser())return;
  const byPath=new Map(records.map(r=>[r.storage_path,r]));items=results.flatMap(x=>x.photos).map(x=>({...x,record:byPath.get(x.path)}));
  if(recordError)$('publicationStatus').textContent='Statuts incomplets : '+recordError;
+ const found=new Set(items.map(item=>item.path));
+ for(const record of records){
+  if(record.status==='withdrawn'&&!found.has(record.storage_path)){
+   items.push({name:record.storage_path.split('/').at(-1),path:record.storage_path,category:record.event_id,
+     label:'Suppression à terminer',record});
+  }
+ }
  const errors=results.filter(x=>x.error);
  $('status').textContent=items.length+' photo(s) enregistrée(s) dans Supabase.'+(errors.length?' Certaines catégories n’ont pas pu être chargées.':'');
  render();
@@ -750,12 +827,48 @@ if(adminView){
  const endpoint=new URL('/functions/v1/photographer-pin',config.url);
  try{localStorage.removeItem('loeil-spontaneous-auth');}catch{}
  let authAttempt=0, expiryTimer, expiresAt=0;
+ let paused=null, diffusionBusy=false, diffusionRevision=0;
+ const diffusion=$('diffusionToggle');
+ function showDiffusion(){
+  $('diffusionState').hidden=!validUser();
+  $('diffusionState').textContent=paused===null?'État de la diffusion indisponible':paused?'Diffusion suspendue':'Diffusion active';
+  diffusion.disabled=paused===null||diffusionBusy;
+  diffusion.classList.toggle('resume',paused===true);
+  diffusion.textContent=paused===true?'REMISE EN SERVICE':'STOP GÉNÉRAL';
+ }
+ async function refreshDiffusion(){
+  const revision=++diffusionRevision;
+  if(!validUser()||diffusionBusy)return;
+  const {data,error}=await client.rpc('v10_diffusion_state');
+  if(revision!==diffusionRevision||!validUser()||diffusionBusy)return;
+  paused=!error&&typeof data==='boolean'?data:null;
+  showDiffusion();
+ }
+ diffusion.onclick=async()=>{
+  if(!validUser()||paused===null||diffusionBusy)return;
+  const next=!paused, token=photographerToken;
+  if(!confirm(next?'Suspendre toutes les galeries invitées ?':'Rétablir la diffusion des photos publiées ?'))return;
+  diffusionBusy=true;showDiffusion();
+  try{
+   const {data,error}=await client.rpc('v10_set_diffusion',{pause:next});
+   if(token!==photographerToken)return;
+   paused=!error&&typeof data==='boolean'?data:null;
+   if(error)$('authStatus').textContent='Modification non confirmée. Vérification de l’état de diffusion…';
+  }finally{
+   diffusionBusy=false;
+   if(token===photographerToken){showDiffusion();void refreshDiffusion();}
+  }
+ };
+ setInterval(()=>{if(!document.hidden)void refreshDiffusion();},5000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshDiffusion();});
  const post=(payload, keepalive=false)=>fetch(endpoint,{
   method:'POST',body:JSON.stringify(payload),keepalive,cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(8000)
  });
  function changeIdentity(next,token=null){
   uid=next;
   photographerToken=token;
+  paused=null;++diffusionRevision;showDiffusion();
+  if(next)void refreshDiffusion();
   ++eventLoadVersion;
   ++loadVersion;
   items=[];

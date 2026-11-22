@@ -14,7 +14,8 @@ export const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 export function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers });
 }
-export function denied(data: { expired?: boolean; blocked?: boolean } | null) {
+export function denied(data: { expired?: boolean; blocked?: boolean; suspended?: boolean } | null) {
+  if (data?.suspended) return json({ valid:false, error:"Diffusion temporairement suspendue" }, 423);
   if (data?.expired) return json({ valid:false, expired:true, error:"La période d’accès à cette galerie est terminée." }, 410);
   if (data?.blocked) return json({ valid:false, error:"Trop de tentatives. Réessayez dans quelques minutes." }, 429);
   return json({ valid:false, error:"Code ou session indisponible. Vérifiez le code de l’événement." }, 403);

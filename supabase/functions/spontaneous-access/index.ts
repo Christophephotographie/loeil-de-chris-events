@@ -108,6 +108,7 @@ Deno.serve(async (request) => {
       candidate: body.pin, visitor_key: visitor,
     });
     if (error || !data) return json({ error: "Service indisponible" }, 503);
+    if (data.status === "suspended") return json({ error: "Diffusion temporairement suspendue" }, 423);
     if (data.status === "expired") return json({ error: "Le code du jour a expiré" }, 403);
     if (data.status === "valid") return json({ valid_for_ms: data.valid_for_ms }, 200);
     if (data.status === "blocked") return json({ retry_after: data.retry_after }, 429, data.retry_after);

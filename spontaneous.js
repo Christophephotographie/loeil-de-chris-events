@@ -87,6 +87,10 @@
     try {
       const { response, data } = await dailyAccess({ action: 'verify', pin });
       if (attempt !== accessAttempt) return;
+      if (response.status === 423) {
+        accessStatus.textContent = 'Diffusion temporairement suspendue';
+        return;
+      }
       if (response.status === 429) {
         accessStatus.textContent = 'Trop de tentatives depuis ce réseau. Réessayez dans ' +
           Math.max(1, Math.ceil(data.retry_after / 60)) + ' min.';
@@ -119,6 +123,10 @@
   pinInput.addEventListener('code:complete', () => accessForm.requestSubmit());
   document.addEventListener('guest:viewchange', ({detail}) => {
     if (detail.previous === '#photos-spontanees') lockAccess();
+  });
+  document.addEventListener('guest:diffusion', ({detail}) => {
+    if (detail) lockAccess('Diffusion temporairement suspendue');
+    else if (accessStatus.textContent === 'Diffusion temporairement suspendue') accessStatus.textContent = '';
   });
   consent.onchange = clearSelfie;
   $('spontaneousClear').onclick = clearSelfie;

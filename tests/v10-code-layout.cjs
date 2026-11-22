@@ -22,6 +22,7 @@ const { chromium, webkit, devices } = require('playwright-core');
       const respond = async route => {
         const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST,OPTIONS'};
         if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+        if(route.request().url().endsWith('/v10_diffusion_state')) return route.fulfill({json:false,headers});
         submissions.push(route.request().postDataJSON());
         return route.fulfill({status:403,json:{error:'Code incorrect.'},headers});
       };

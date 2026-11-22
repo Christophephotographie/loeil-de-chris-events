@@ -48,3 +48,44 @@ du scanner natif ni la mémoire disponible sur le téléphone.
 | Contrôler l’alignement Retour à gauche et Accueil à droite sur les fiches, les QR et les vues invitées | À faire | À faire |
 | Ouvrir Instagram depuis le pied de page après configuration de l’adresse | À faire | À faire |
 | Retoucher une photo haute résolution locale, contrôler le temps de traitement et la qualité Avant/Après, puis confirmer la version publiée | À faire | À faire |
+
+## Accueil QR et arrêt de diffusion
+
+- Le QR général nouveau et l’ancienne destination imprimée
+  `/#guestOptions` ouvrent un accueil avec le seul bouton Invité. L’adresse
+  habituelle conserve Photographe et Invité. Les QR événement utilisent le
+  contrôle d’accès de leur galerie.
+- Retour et Accueil sont aux extrémités. Les choix invités et les formulaires
+  sont descendus avec un espacement qui se réduit sur les écrans courts.
+  Le pied de page reste après le contenu sur les pages longues.
+- STOP GÉNÉRAL et REMISE EN SERVICE modifient l’état dans PostgreSQL via la
+  session photographe encore valide. Aucune suppression n’est déclenchée
+  par l’arrêt. Le retrait et la suppression d’une photo sont des actions
+  individuelles. Après reprise, seules les photos toujours publiées
+  redeviennent accessibles.
+- Les accès invités et chaque requête photo sont contrôlés côté serveur.
+  La photo est contrôlée une seconde fois après lecture du stockage.
+  Les réponses JPEG sont privées et non cachables. Les quatre espaces de
+  stockage sont privés et l’application n’émet pas d’URL signée de photo.
+  Les anciens liens de galerie et tickets sont contrôlés par le même état.
+  Une copie déjà enregistrée, une réponse dont l’envoi a déjà commencé ou
+  un fichier mis en cache hors de l’application ne peuvent pas être rappelés.
+  Une URL Storage signée hors de l’application et encore valable dépend de
+  sa propre expiration. Aucun lien de ce type n’est émis par la V10.
+- Un onglet invité ouvert efface ses aperçus à la prochaine vérification
+  d’état, toutes les cinq secondes au premier plan, ou lorsqu’une requête
+  photo reçoit le refus de suspension. La suspension est immédiate pour
+  les nouvelles requêtes au serveur.
+
+| Essai après les corrections STOP | iPhone · Safari physique | Android · Chrome physique |
+| --- | --- | --- |
+| Scanner l’ancien et le nouveau QR général, vérifier le bouton Invité seul, puis rejoindre les deux choix | À faire | À faire |
+| Scanner le QR de l’événement et ouvrir la galerie sans ressaisie | À faire | À faire |
+| Vérifier l’alignement Retour/Accueil, l’affichage du pied de page et l’accès aux codes avec clavier affiché | À faire | À faire |
+| Activer STOP, fermer et rouvrir l’application, constater la suspension depuis un second appareil et un ancien lien | À faire | À faire |
+| Retirer un JPEG fictif pendant le STOP, remettre en service, vérifier son refus et le téléchargement d’un JPEG resté publié | À faire | À faire |
+| Retoucher un JPEG EOS 90D haute résolution et vérifier comparaison, dimensions et qualité avant publication | À faire | À faire |
+
+Les essais physiques ci-dessus sont en attente. Les navigateurs automatisés
+et les essais HTTP sur l’environnement de test sont consignés séparément
+dans les résultats de CI et le compte rendu de livraison.
