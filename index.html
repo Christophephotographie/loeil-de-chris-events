@@ -57,7 +57,6 @@
     <input id="photographerPin" type="password" inputmode="numeric" autocomplete="off" data-code-entry="digits" pattern="[0-9]{6}" maxlength="6" required>
     <button type="submit">Ouvrir le mode photographe</button>
   </form>
-  <button id="spontaneousLogout" type="button" class="secondary" hidden>Quitter le mode photographe</button>
 <p id="authStatus" role="status"></p><p id="diffusionState" role="status" hidden></p></section>
 <section id="photographerMenu" hidden>
   <h2>Menu photographe</h2>
@@ -784,7 +783,6 @@ function render(){
  $('adminBackNav').querySelector('a').href=galleryScreen?'#admin-evenements-termines':eventScreen?'#admin-evenements-menu':'#';
  if(adminView)$('pwaReturn').hidden=!$('adminBackNav').hidden;
  $('spontaneousLogin').hidden=ok;
- $('spontaneousLogout').hidden=!ok;
  $('adminLogin').hidden=!adminView;
  $('loginTitle').hidden=ok;
  $('eventCreate').hidden=!createScreen;
@@ -884,8 +882,10 @@ if(adminView){
  let paused=null, diffusionBusy=false, diffusionRevision=0;
  const diffusion=$('diffusionToggle');
  function showDiffusion(){
-  $('diffusionState').hidden=!validUser();
-  $('diffusionState').textContent=paused===null?'État de la diffusion indisponible':paused?'Diffusion suspendue':'Diffusion active';
+  const indicator=$('diffusionState');
+  indicator.hidden=!validUser();
+  indicator.dataset.state=paused===null?'unavailable':paused?'paused':'active';
+  indicator.textContent=paused===null?'État de la diffusion indisponible':paused?'Diffusion suspendue':'Diffusion active';
   diffusion.disabled=paused===null||diffusionBusy;
   diffusion.classList.toggle('resume',paused===true);
   diffusion.textContent=paused===true?'REMISE EN SERVICE':'STOP GÉNÉRAL';
@@ -992,11 +992,6 @@ if(adminView){
   status.textContent='Session expirée. Saisissez de nouveau votre code.';
  }
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)expire();});
- $('spontaneousLogout').onclick=async()=>{
-  history.replaceState(null,'',location.pathname+location.search);
-  const closed=await leave();
-  if(!closed&&!uid)status.textContent='Session fermée sur cet appareil. Révocation serveur non confirmée.';
- };
  for(const link of document.querySelectorAll('[data-leave-photographer]'))link.addEventListener('click',async event=>{
   event.preventDefault();
   const destination=event.currentTarget.href;

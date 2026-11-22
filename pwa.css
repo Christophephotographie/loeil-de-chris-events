@@ -824,7 +824,7 @@ body.guest #guestHome > :is(.guest-nav, .foot9) {
 .guest.guest-choice-screen #guestHome > #guestOptions {
   width: 100%;
   margin-top: calc(-1 * var(--space-after-brand, 0px));
-  padding-top: clamp(5rem, 12svh, 7.5rem);
+  padding-top: calc(clamp(5rem, 12svh, 7.5rem) - 16px);
 }
 .instagram-contact {
   display: flex;
@@ -832,7 +832,7 @@ body.guest #guestHome > :is(.guest-nav, .foot9) {
   align-items: center;
   gap: .3rem;
   width: fit-content;
-  margin: 1rem auto 0;
+  margin: calc(1rem + 12px) auto 0;
   color: #f0d4a1;
 }
 .instagram-contact:has(#instagramContact[hidden]) { display: none; }
@@ -911,3 +911,7 @@ dialog.guest-photo-lightbox {
 
 /* Preserve both reference rows even on the guest-only QR route. */
 .guest-choice-screen #publicPhotographer[hidden] { display: grid; }
+
+#diffusionState { text-align: center; }
+#diffusionState[data-state="active"] { color: #8ee5a4; }
+#diffusionState[data-state="paused"] { color: #ffa0a0; }

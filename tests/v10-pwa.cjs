@@ -136,6 +136,12 @@ const mockUser = {
     assert.equal(await contact.getAttribute('href'),instagram);
     assert.equal(await contact.locator('span[aria-hidden=true]').count(),1);
     assert.equal(await contact.locator('img').count(),0);
+    assert.ok(await contact.evaluate(el=>{
+      const block=el.closest('.instagram-contact');
+      const actions=block.previousElementSibling.getBoundingClientRect();
+      return block.getBoundingClientRect().top-actions.bottom>=28 &&
+        el.firstElementChild.getBoundingClientRect().width===114;
+    }));
     const options=page.locator('#guestOptions');
     assert.equal(await options.getAttribute('tabindex'),null);
     assert.equal(await options.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
@@ -212,9 +218,12 @@ const mockUser = {
     await toggle.click();
     await page.locator('#diffusionState').getByText('Diffusion suspendue',{exact:true}).waitFor();
     assert.equal(await toggle.textContent(),'REMISE EN SERVICE');
+    assert.equal(await page.locator('#diffusionState').evaluate(el=>getComputedStyle(el).color),'rgb(255, 160, 160)');
     page.once('dialog',dialog=>dialog.accept());
     await toggle.click();
     await page.locator('#diffusionState').getByText('Diffusion active',{exact:true}).waitFor();
+    assert.deepEqual(await page.locator('#diffusionState').evaluate(el=>{const style=getComputedStyle(el);return [style.color,style.textAlign];}),['rgb(142, 229, 164)','center']);
+    assert.equal(await page.locator('#spontaneousLogout').count(),0);
     const generalQr=menu.locator('#generalQr');
     await generalQr.getByRole('img').waitFor();
     assert.equal(await generalQr.getByRole('link',{name:'Télécharger le QR code'}).getAttribute('download'),'qr-invite-general.png');
@@ -321,7 +330,9 @@ const mockUser = {
     assert.equal(await menu.isVisible(),false);
     await enter('039581');
     await menu.waitFor();
-    await page.locator('#spontaneousLogout').click();
+    await page.getByRole('link',{name:'Accueil',exact:true}).click();
+    assert.equal(revocations,2);
+    await page.goBack();
     await login.waitFor();
     await page.waitForFunction(()=>location.hash==='');
     assert.equal(await page.locator('#spontaneousDailyCode').textContent(),'');
