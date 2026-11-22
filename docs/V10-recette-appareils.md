@@ -104,3 +104,35 @@ dans les résultats de CI et le compte rendu de livraison.
   service anonyme et la création d’un lien Storage signé depuis le compte
   applicatif sont refusées. Une lecture privée du photographe reste
   autorisée et la liste des événements est identique après l’essai.
+
+## Cahier consolidé — QR unique et galerie invitée
+
+- Le QR général déjà imprimé (`/?invite=1`, ou l’ancien `/#guestOptions`)
+  ouvre directement « Photos spontanées » et « Événements ». L’accueil
+  public normal conserve Photographe et Invité. Le photographe peut agrandir
+  et télécharger le QR permanent. Les anciens liens QR événement sont
+  encore acceptés côté invité, via le contrôle du code et du STOP. La V10
+  ne génère plus de QR événement.
+- Après vérification du code, le serveur identifie l’événement. Son nom
+  s’affiche dans la fiche, au-dessus de la galerie et dans la visionneuse.
+  La grille affiche trois vignettes par ligne et charge les lots au
+  défilement. Fermer et Télécharger sont sous l’image dans le plein écran.
+- Télécharger vérifie à nouveau l’autorisation et propose le partage natif
+  si le navigateur le permet. Dans ce menu, « Enregistrer l’image » dépend
+  du téléphone. Le repli enregistre un JPEG dans les téléchargements sans
+  ouvrir d’onglet. Aucun enregistrement automatique dans Photos n’est garanti.
+- Le code du jour ouvre le parcours de capture locale. La recherche
+  et la consultation par selfie restent désactivées. La retouche locale
+  déjà livrée reste accessible, avec l’original séparé de la copie de travail.
+- La recette Chromium vérifie une galerie fictive de treize photos sur deux
+  lots, le nom réel, le toucher simple, le plein écran, le fichier téléchargé,
+  le partage simulé et le refus à expiration. Les suites serveur existantes
+  couvrent le STOP, les liens privés, la conservation des données et la
+  reprise après retrait.
+
+| Contrôle consolidé | iPhone · Safari physique | Android · Chrome physique |
+| --- | --- | --- |
+| Scanner le seul QR, vérifier les deux choix et saisir les codes à quatre et six caractères | À faire | À faire |
+| Contrôler la position du logo, des titres et des boutons avec le clavier affiché | À faire | À faire |
+| Faire défiler plus d’un lot, toucher une photo, fermer, puis vérifier le partage ou le téléchargement natif | À faire | À faire |
+| Publier un JPEG et un HEIC dans les deux modules, puis vérifier brouillons, retrait et STOP depuis un second appareil | À faire | À faire |

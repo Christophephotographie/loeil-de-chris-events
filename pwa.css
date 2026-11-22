@@ -89,18 +89,6 @@ body.pwa-shell.guest main {
   border-radius: 0 0 7px 7px;
 }
 
-.pwa-hero h1 {
-  margin: 0;
-  color: #fff;
-  font: normal clamp(2rem, 10.5vw, 6rem) / 1 Georgia, serif;
-  text-shadow: 0 2px 12px #000;
-}
-
-.pwa-hero h1 em {
-  color: #e2b666;
-  font: normal 1.43em / .85 Allura, Georgia, cursive;
-}
-
 .pwa-hero .pwa-slogan {
   display: flex;
   align-items: center;
@@ -172,8 +160,7 @@ body.pwa-shell.guest main {
 }
 
 .pwa-actions > :focus-visible,
-.pwa-home-link:focus-visible,
-.guest-options:focus-visible {
+.pwa-home-link:focus-visible {
   outline: 2px solid #ffedba;
   outline-offset: 4px;
 }
@@ -246,9 +233,10 @@ body.pwa-shell main {
 }
 
 .guest-nav > div {
-  display: flex;
-  justify-content: space-between;
-  gap: .75rem;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);
+  align-items: center;
+  gap: .25rem;
   margin: auto;
   padding-bottom: .7rem;
 }
@@ -270,7 +258,10 @@ body.pwa-shell main {
   text-decoration: none;
 }
 
+.guest-nav button { justify-self: start; }
 .guest-nav a {
+  grid-column: 3;
+  justify-self: end;
   background: #e0b872;
   color: #17110a;
 }
@@ -283,8 +274,10 @@ body.pwa-shell main {
 
 .guest-nav h2 {
   margin: 0;
-  padding: 0 0 .7rem;
-  font: normal clamp(1.4rem, 5vw, 2rem) / 1.2 Georgia, serif;
+  grid-column: 2;
+  padding: 0;
+  overflow-wrap: anywhere;
+  font: normal clamp(1.05rem, 4.3vw, 1.8rem) / 1.15 Georgia, serif;
 }
 
 .pwa-home-link {
@@ -806,18 +799,67 @@ body.guest #guestHome > :is(.guest-nav, .foot9) {
 }
 .guest-code-screen #guestHome,
 .guest-choice-screen #guestHome { min-height: 100svh; }
+/* Flow spacing leaves room to scroll when the keyboard reduces the viewport. */
 .guest.guest-code-screen #guestHome > #eventAccessForm,
 .guest.guest-code-screen #guestHome > #spontaneousGuest,
-.guest.guest-choice-screen #guestHome > #guestOptions {
-  margin-top: clamp(2rem, 19svh, 12rem);
+.guest.guest-event-screen #guestHome > #guestChoices {
+  margin-top: clamp(2rem, 28svh, 17rem);
 }
+.guest.guest-choice-screen #guestHome > #guestOptions {
+  width: 100%;
+  padding-top: clamp(1rem, 13svh, 8rem);
+}
+#guestOptions .pwa-brand { margin: 0 auto clamp(1rem, 11svh, 6rem); }
+.guest-brand-name,
+.pwa-hero h1 {
+  margin: 0;
+  color: #fff;
+  font: normal clamp(2rem, 10.5vw, 6rem) / 1 Georgia, serif;
+  text-shadow: 0 2px 12px #000;
+}
+.guest-brand-name em,
+.pwa-hero h1 em {
+  color: #e2b666;
+  font: normal 1.43em / .85 Allura, Georgia, cursive;
+}
+#guestOptionsTitle:focus, #guestNavTitle:focus { outline: none; }
+#guestChoices .pwa-actions button[disabled] { opacity: .7; }
 @media (max-height: 540px) {
   .guest.guest-code-screen #guestHome > #eventAccessForm,
   .guest.guest-code-screen #guestHome > #spontaneousGuest,
-  .guest.guest-choice-screen #guestHome > #guestOptions {
-    margin-top: 1rem;
-  }
+  .guest.guest-event-screen #guestHome > #guestChoices { margin-top: 1rem; }
+  #guestOptions .pwa-brand { margin-bottom: 1.25rem; }
 }
+#guestGallery { width: 100%; }
+#guestGalleryName { margin: .5rem 0; }
+#guestGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.3rem, 2vw, .75rem);
+}
+#guestGrid .guest-photo-open { aspect-ratio: 1; }
+#guestGrid img[hidden] { display: none; }
+#guestGalleryEnd { height: 1px; }
+dialog.guest-photo-lightbox {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: max(.5rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right))
+    max(.5rem,env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+  border: 0;
+  border-radius: 0;
+  background: #151311;
+}
+.guest-photo-lightbox[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
+.guest-photo-lightbox > header { justify-content: center; text-align: center; background: transparent; }
+.guest-photo-lightbox .photo-compare { display: grid; place-items: center; min-height: 0; margin: 0; }
+.guest-photo-lightbox .photo-compare figure { width: 100%; height: 100%; min-height: 0; margin: 0; background: transparent; }
+.guest-photo-lightbox .photo-compare img { width: 100%; height: 100%; max-height: none; object-fit: contain; }
+.guest-photo-lightbox > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .25rem; background: transparent; }
+.guest-photo-lightbox > footer p { flex-basis: 100%; margin: 0; font-size: .85rem; text-align: center; }
 #diffusionToggle {
   display: block;
   margin: 1rem auto;

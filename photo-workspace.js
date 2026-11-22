@@ -179,12 +179,14 @@
   function closePreview(){
     activeDialog?.close();
   }
-  function lightbox({name,load,label,caption,original,download}){
+  function lightbox({name,load,label,caption,original,download,guest=false}){
     closePreview();
     const dialog=document.createElement('dialog');
     dialog.className='photo-preview-dialog';
     dialog.innerHTML='<header><h2></h2><form method="dialog"><button>Fermer</button></form></header><div class="photo-compare"></div><footer><p role="status"></p></footer>';
     const heading=dialog.querySelector('h2'), comparison=dialog.querySelector('.photo-compare');
+    dialog.setAttribute('aria-labelledby','photo-lightbox-heading');
+    heading.id='photo-lightbox-heading';
     const footer=dialog.querySelector('footer'), status=footer.querySelector('[role=status]');
     heading.textContent=name;
     const urls=[];
@@ -236,14 +238,21 @@
       });
       compare.disabled=true;
     }
+    let downloadButton;
+    if(guest){
+      dialog.classList.add('guest-photo-lightbox');
+      footer.append(dialog.querySelector('form'));
+      status.textContent='';
+    }
     if(download){
-      const button=action('Télécharger',async()=>{
+      const button=downloadButton=action('Télécharger',async()=>{
         button.disabled=true;
-        try{await download();}
+        try{status.textContent=await download()||'';}
         catch(error){status.textContent=explain(error);}
         finally{button.disabled=false;}
       });
     }
+    if(downloadButton)downloadButton.disabled=true;
     dialog.addEventListener('close',()=>{
       for(const url of urls)URL.revokeObjectURL(url);
       if(activeDialog===dialog)activeDialog=null;
@@ -258,6 +267,10 @@
       shown=show(blob,label);
       status.textContent='';
       if(compare)compare.disabled=false;
+      if(downloadButton){
+        downloadButton.disabled=false;
+        if(guest&&navigator.canShare)status.textContent='Dans le menu de partage, choisissez « Enregistrer l’image » si cette action est proposée.';
+      }
     }).catch(error=>{if(dialog.open)status.textContent=explain(error);});
   }
 

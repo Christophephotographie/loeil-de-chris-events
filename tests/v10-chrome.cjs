@@ -44,10 +44,11 @@ const { chromium } = require('playwright-core');
     for(const route of ['?invite=1','#guestOptions']){
       await page.goto(origin+route);
       assert.equal(await page.getByRole('link',{name:'Photographe',exact:true}).isVisible(),false);
-      await page.getByRole('link',{name:'Invité',exact:true}).click();
       await page.locator('#guestOptions').waitFor();
+      assert.deepEqual(await page.locator('#guestOptions button').allTextContents(),['Photos spontanées','Événements']);
+      await page.locator('#eventGuest').click();
       await page.locator('#guestHomeLink').click();
-      await page.getByRole('link',{name:'Invité',exact:true}).waitFor();
+      await page.locator('#guestOptions').waitFor();
       assert.equal(await page.getByRole('link',{name:'Photographe',exact:true}).isVisible(),false);
     }
     await page.goto(origin);
@@ -95,11 +96,11 @@ const { chromium } = require('playwright-core');
     assert.equal(await page.locator('#spontaneousConsent').isChecked(), false);
     await page.locator('#guestCode').fill('123456');
 
-    await page.getByText('Événement de test', { exact: true }).waitFor();
+    await page.locator('#guestEventName').getByText('Événement de test', { exact: true }).waitFor();
     await page.locator('#explore').click();
     await page.locator('#guestGalleryStatus').filter({hasText:'Aucune photo publiée pour le moment.'}).waitFor();
     await page.goBack();
-    await page.getByText('Événement de test',{exact:true}).waitFor();
+    await page.locator('#guestEventName').getByText('Événement de test',{exact:true}).waitFor();
     await page.goForward();
     await page.locator('#guestGalleryStatus').filter({hasText:'Aucune photo publiée pour le moment.'}).waitFor();
     await page.locator('#guestHomeLink').click();

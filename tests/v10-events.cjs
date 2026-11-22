@@ -109,12 +109,18 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
           assert.equal(body.guest_token,'mock-guest');
           if(state.expired)return json({error:'La période d’accès à cette galerie est terminée.'},410);
           const visible=state.photos.filter(row=>row.status==='published');
+          if(state.galleryExtra&&visible.length){
+            const sample=visible[0];
+            for(let n=0;n<state.galleryExtra;n++)visible.push({...sample,id:'extra-'+n});
+          }
           if(body.photo_id){
             const photo=visible.find(row=>row.id===body.photo_id);
             if (!photo) return json({},404);
             return route.fulfill({contentType:'image/jpeg',body:state.objects.get('event-photos-optimized/'+photo.optimized_path),headers});
           }
-          return json({valid:true,access_expires_at:expiry,photos:visible.map(({id})=>({id})),has_more:false});
+          const page=body.page??0;
+          return json({valid:true,access_expires_at:expiry,
+            photos:visible.slice(page*12,page*12+12).map(({id})=>({id})),has_more:visible.length>(page+1)*12});
         }
         return json({},404);
       });
@@ -124,23 +130,12 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await page.locator('#photographerPin').fill('039581');
     await page.locator('#spontaneousLogin button').click();
     await page.getByRole('heading',{name:'Menu photographe'}).waitFor();
-    await page.getByRole('link',{name:'Événements',exact:true}).click();
-    assert.equal(await page.locator('#eventWorkspace').isVisible(),false);
-    assert.equal(await page.locator('#qrSection').isVisible(),false);
-    await page.getByRole('link',{name:'Créer un événement',exact:true}).click();
-    await page.locator('#eventCreate').waitFor();
-    assert.equal(await page.getByRole('link',{name:'Mes photos',exact:true}).isVisible(),false);
-    await page.locator('#eventName').fill('Recette');
-    await page.locator('#startEvent').click();
-    await page.getByText('Code de l’événement · AB2345',{exact:true}).waitFor();
-    assert.equal(new URL(page.url()).hash,'#admin-evenements');
-    await page.getByRole('link',{name:'QR code invité de l’événement',exact:true}).click();
-    const qr = page.locator('#qr');
+    const qr = page.locator('#generalQr');
     await qr.getByRole('img').waitFor();
     const [qrFile]=await Promise.all([
       page.waitForEvent('download'),qr.getByRole('link',{name:'Télécharger le QR code'}).click()
     ]);
-    assert.equal(qrFile.suggestedFilename(),'qr-evenement.png');
+    assert.equal(qrFile.suggestedFilename(),'qr-invite-general.png');
     const qrBytes=readFileSync(await qrFile.path());
     assert.equal(qrBytes.readUInt32BE(16),720);
     assert.equal(qrBytes.readUInt32BE(20),720);
@@ -154,7 +149,16 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     });
     assert.ok(frame.offset<1);
     assert.equal(frame.background,'rgb(255, 255, 255)');
-    await page.getByRole('link',{name:'Retour à l’événement',exact:true}).click();
+    await page.getByRole('link',{name:'Événements',exact:true}).click();
+    assert.equal(await page.locator('#eventWorkspace').isVisible(),false);
+    assert.equal(await page.locator('#generalQr').isVisible(),false);
+    await page.getByRole('link',{name:'Créer un événement',exact:true}).click();
+    await page.locator('#eventCreate').waitFor();
+    assert.equal(await page.getByRole('link',{name:'Mes photos',exact:true}).isVisible(),false);
+    await page.locator('#eventName').fill('Recette');
+    await page.locator('#startEvent').click();
+    await page.getByText('Code de l’événement · AB2345',{exact:true}).waitFor();
+    assert.equal(new URL(page.url()).hash,'#admin-evenements');
     await page.getByText('Code de l’événement · AB2345',{exact:true}).waitFor();
     assert.equal(await page.locator('#eventName').inputValue(),'Recette');
     await page.locator('#eventState').getByText('1 événement(s) en cours',{exact:true}).waitFor();
@@ -163,7 +167,7 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await page.getByRole('link',{name:'Événements terminés',exact:true}).click();
     await page.locator('#eventState').getByText('1 événement(s) terminé(s)',{exact:true}).waitFor();
     assert.deepEqual(await page.locator('#finishedEvents strong').allTextContents(),['Événement archivé']);
-    assert.equal(await page.locator('#eventQrLink').isVisible(),false);
+    assert.equal(await page.locator('#generalQr').isVisible(),false);
     await page.locator('#adminBackNav a').first().click();
     await page.getByRole('link',{name:'Événements en cours',exact:true}).click();
 
@@ -171,19 +175,17 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     console.log('1. Photographe : événement créé en publication manuelle.');
 
     const verifyModeChange = async () => {
-      await page.getByRole('link',{name:'Passer en mode invité',exact:true}).click();
+      await page.getByRole('link',{name:'Accueil',exact:true}).click();
       await page.getByRole('link',{name:'Photographe',exact:true}).waitFor();
       assert.equal(await page.getByRole('link',{name:'Invité',exact:true}).isVisible(),true);
       assert.equal(state.revocations,1);
       await page.goBack();
       await page.locator('#photographerPin').waitFor();
-      assert.equal(await page.locator('#qrSection').isVisible(),false);
+      assert.equal(await page.locator('#generalQr').isVisible(),false);
     };
     if (useWebKit) {
       // WebKit's interception does not expose the full file-upload body.
       // Keep the byte-level upload assertions in Chromium and the real Storage suite.
-      await page.getByRole('link',{name:'QR code invité de l’événement',exact:true}).click();
-      await page.locator('#qrSection').waitFor();
       await verifyModeChange();
       console.log('WebKit, profil iPhone : création, QR, retour, passage invité et verrouillage après retour navigateur OK');
       return;
@@ -218,9 +220,10 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await visitor.goto(origin+'/#evenements=AB2345');
     await visitor.locator('#guestGalleryStatus').getByText('Aucune photo publiée pour le moment.').waitFor();
     assert.equal(new URL(visitor.url()).hash,'#galerie-evenement');
+    assert.equal(new URL(visitor.url()).search,'?invite=1');
     const openGallery=async ()=>{
-      await visitor.goto(origin+'/');
-      await visitor.goto(origin+'/#evenements');
+      await visitor.goto(origin+'/?invite=1');
+      await visitor.locator('#eventGuest').click();
       await visitor.locator('#guestCode').fill('AB2345');
       await visitor.locator('#guestAccessDeadline').getByText(/Cette galerie est accessible jusqu/).waitFor();
       await visitor.locator('#explore').click();
@@ -352,26 +355,47 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await page.locator('#eventState').getByText('2 événement(s) terminé(s)',{exact:true}).waitFor();
     await page.locator('#adminBackNav a').first().click();
     await page.getByRole('link',{name:'Événements en cours',exact:true}).click();
-    assert.equal(await page.locator('#eventQrLink').isVisible(),false);
+    assert.equal(await page.locator('#generalQr').isVisible(),false);
     await page.getByRole('link',{name:'Accueil',exact:true}).click();
     await page.getByRole('link',{name:'Photographe',exact:true}).waitFor();
 
+    state.galleryExtra=12;
     await openGallery();
-    await visitor.getByRole('button',{name:'Agrandir la photo',exact:true}).tap();
+    await visitor.locator('#guestGalleryName').getByText('Recette',{exact:true}).waitFor();
+    await visitor.locator('#guestGrid figure').nth(11).scrollIntoViewIfNeeded();
+    await visitor.locator('#guestGrid figure').nth(12).waitFor();
+    assert.equal(await visitor.locator('#guestGrid figure').count(),13);
+    assert.equal(await visitor.locator('#guestGrid').evaluate(grid=>getComputedStyle(grid).gridTemplateColumns.split(' ').length),3);
+    assert.equal(await visitor.getByRole('button',{name:'Télécharger',exact:true}).count(),0);
+    assert.equal(await visitor.getByRole('button',{name:'Suivant',exact:true}).count(),0);
+    const firstPhoto=visitor.getByRole('button',{name:'Agrandir la photo',exact:true}).first();
+    await firstPhoto.tap();
     const guestPreview=visitor.locator('.photo-preview-dialog');
     await guestPreview.getByRole('img').waitFor();
+    await guestPreview.getByRole('heading',{name:'Recette',exact:true}).waitFor();
+    assert.equal(await guestPreview.locator('footer button').count(),2);
     await guestPreview.getByRole('button',{name:'Fermer',exact:true}).click();
-    await visitor.getByRole('button',{name:'Agrandir la photo',exact:true}).click();
+    await firstPhoto.click();
     const download=guestPreview.getByRole('button',{name:'Télécharger',exact:true});
     await download.waitFor();
     const [file]=await Promise.all([visitor.waitForEvent('download'),download.click()]);
     assert.equal(file.suggestedFilename(),'loeil-de-chris.jpg');
+    await visitor.evaluate(()=>{
+      Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
+      Object.defineProperty(navigator,'share',{configurable:true,value:({files})=>{
+        window.sharedPhoto=files.map(file=>[file.name,file.type,file.size]);
+        return Promise.resolve();
+      }});
+    });
+    await download.click();
+    await visitor.waitForFunction(()=>window.sharedPhoto?.[0]?.[2]>0);
+    assert.deepEqual(await visitor.evaluate(()=>window.sharedPhoto[0].slice(0,2)),['loeil-de-chris.jpg','image/jpeg']);
     state.expired=true;
     await download.click();
     await visitor.locator('#guestGalleryStatus').filter({hasText:'La période d’accès à cette galerie est terminée.'}).waitFor();
     assert.equal(await visitor.locator('#guestGrid img').count(),0);
     assert.equal(await guestPreview.isVisible(),false);
-    assert.equal(await visitor.locator('#nextPage').isDisabled(),true);
+    assert.equal(await visitor.locator('#guestGrid figure').count(),0);
     await visitor.goto(origin+'/');
     await visitor.goto(origin+'/#evenements');
     await visitor.locator('#guestCode').fill('AB2345');
