@@ -838,12 +838,12 @@ body.guest #guestHome > :is(.guest-nav, .foot9) {
 .instagram-contact:has(#instagramContact[hidden]) { display: none; }
 
 #instagramContact:not([hidden]) {
-  width: 56px;
-  height: 56px;
+  width: 132px;
+  height: 132px;
 }
 
 #instagramContact > span {
-  transform: scale(2);
+  transform: scale(6);
 }
 .pwa-hero h1 {
   margin: 0;
