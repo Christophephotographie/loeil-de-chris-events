@@ -33,9 +33,8 @@ selfie reste désactivée.
   Avant/Après et la validation manuelle restent disponibles. Les dimensions
   de la copie réduite sont indiquées avant publication et l’original est
   conservé pour l’impression.
-- Le pied de page commun affiche le profil Instagram lorsqu’une adresse
-  exacte est configurée dans `V10_INSTAGRAM_URL`. L’adresse n’était pas
-  renseignée dans la configuration publique au début de cette recette.
+- Le pied de page commun affiche le profil Instagram confirmé par le
+  propriétaire. Le lien ouvre le profil sans paramètres de suivi.
 
 Les tests automatisés couvrent les destinations invité des QR, le PNG
 téléchargé, le filtrage des fiches, l’alignement de la navigation et la

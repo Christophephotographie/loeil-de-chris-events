@@ -84,6 +84,13 @@ const mockUser = {
     });
 
     const page = await context.newPage();
+    const instagram='https://www.instagram.com/loeil_de_chris/';
+    for(const path of ['/accueil.html','/#guestOptions','/?admin=1']){
+      await page.goto(origin+path);
+      const link=page.getByRole('link',{name:'L’Œil de Chris sur Instagram'});
+      await link.waitFor();
+      assert.equal(await link.getAttribute('href'),instagram);
+    }
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(origin);

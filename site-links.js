@@ -1,8 +1,8 @@
 (() => {
-  if (typeof window.loeilInstagramUrl !== 'string') return;
+  const profile = window.loeilInstagramUrl ?? 'https://www.instagram.com/loeil_de_chris/';
   let url;
   try {
-    url = new URL(window.loeilInstagramUrl);
+    url = new URL(profile);
   } catch {
     return;
   }
