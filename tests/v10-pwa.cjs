@@ -175,7 +175,8 @@ const mockUser = {
     }
     await page.getByRole('link',{ name:'Invité',exact:true }).click();
     assert.match(page.url(), /pwa=invite#guestOptions/);
-    await page.locator('.pwa-hero').waitFor({state:'hidden'});
+    await page.locator('.pwa-hero .pwa-brand').waitFor();
+    await page.locator('#publicActions').waitFor({state:'hidden'});
     await page.getByRole('button',{ name:'Événements' }).click();
     await page.locator('#guestCode').fill('654');
     await page.locator('#guestBack').click();
