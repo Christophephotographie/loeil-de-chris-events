@@ -150,7 +150,7 @@ const mockUser = {
     assert.equal(manifest.display, 'standalone');
     assert.equal(manifest.start_url, './accueil.html');
     assert.equal(manifest.scope, './');
-    for (const icon of [...manifest.icons, { src:'./assets/apple-touch-icon.png', sizes:'180x180' }]) {
+    for (const icon of [...manifest.icons, { src:'./assets/loeil-icon-v2-180.png', sizes:'180x180' }]) {
       const blob = await (await page.request.get(new URL(icon.src, origin).href)).body();
       const [width, height] = icon.sizes.split('x').map(Number);
       assert.equal(blob.readUInt32BE(16), width);

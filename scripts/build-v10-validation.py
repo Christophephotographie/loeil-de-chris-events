@@ -15,6 +15,7 @@ ASSETS = (
     "site-links.js", "code-entry.js", "photo-workspace.js", "assets/marseille-vieux-port.jpg",
     "assets/allura-latin.woff2", "assets/allura-OFL.txt", "assets/apple-touch-icon.png",
     "assets/pwa-192.png", "assets/pwa-512.png",
+    "assets/loeil-icon-v2-180.png", "assets/loeil-icon-v2-192.png", "assets/loeil-icon-v2-512.png",
     "assets/vendor/heic-to-1.4.2.js", "assets/vendor/heic-to-LICENSE.txt",
 )
 
