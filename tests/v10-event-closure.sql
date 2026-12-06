@@ -42,7 +42,7 @@ set local role authenticated;
 
 update public.events set status='finished',finished_at='2020-01-01',access_expires_at='2099-01-01' where name='Recette V10';
 do $$ begin
- assert (select access_expires_at-finished_at=interval '168 hours' and finished_at>now()-interval '2 seconds'
+ assert (select access_expires_at-finished_at=interval '720 hours' and finished_at>now()-interval '2 seconds'
    from public.events where name='Recette V10');
  begin
   update public.events set status='active' where name='Recette V10';
@@ -64,13 +64,19 @@ end $$;
 reset role;
 set local role service_role;
 do $$
-declare code text; credential uuid; result jsonb;
+declare code text; credential uuid; ticket uuid; result jsonb;
 begin
  select e.code into code from spontaneous_private.event_codes e where event_id='21000000-0000-4000-8000-000000000001';
  result:=public.v10_event_guest_access(code);
  assert (result->>'valid')::boolean;
  credential:=(result->>'guest_token')::uuid;
  assert jsonb_array_length(public.v10_event_guest_gallery(credential,null,0)->'photos')=1;
+ assert (select expires_at>now()+interval '29 days' from spontaneous_private.event_guest_sessions where token=credential);
+ ticket:=(public.v10_event_guest_transfer(credential,null)->>'ticket')::uuid;
+ result:=public.v10_event_guest_transfer(null,ticket);
+ assert (result->>'valid')::boolean;
+ assert (result->>'guest_token')::uuid<>credential;
+ assert not (public.v10_event_guest_transfer(null,ticket)->>'valid')::boolean;
  assert jsonb_array_length(public.v10_event_guest_gallery(credential,'31000000-0000-4000-8000-000000000002',0)->'photos')=0;
 end $$;
 reset role;
@@ -84,17 +90,17 @@ end $$;
 reset role;
 -- Age the fixture without invoking the irreversible closure transition.
 alter table public.events disable trigger v10_event_closure;
-update public.events set finished_at=clock_timestamp()-interval '167 hours 59 minutes',
+update public.events set finished_at=clock_timestamp()-interval '719 hours 59 minutes',
  access_expires_at=clock_timestamp()+interval '1 minute' where name='Recette V10';
 do $$
 declare credential uuid;
 begin
  select token into credential from spontaneous_private.event_guest_sessions;
  assert (public.v10_event_guest_gallery(credential,null,0)->>'valid')::boolean;
- assert extract(epoch from ((timestamptz '2026-03-28 18:00+01'+interval '168 hours')-
-                             timestamptz '2026-03-28 18:00+01'))=604800;
+ assert extract(epoch from ((timestamptz '2026-03-28 18:00+01'+interval '720 hours')-
+                             timestamptz '2026-03-28 18:00+01'))=2592000;
 end $$;
-update public.events set finished_at=clock_timestamp()-interval '168 hours',
+update public.events set finished_at=clock_timestamp()-interval '720 hours',
  access_expires_at=clock_timestamp() where name='Recette V10';
 alter table public.events enable trigger v10_event_closure;
 set local role service_role;

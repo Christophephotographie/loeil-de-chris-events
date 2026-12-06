@@ -120,14 +120,14 @@ await object('authenticated/'+original,{token:owner.token});
 assert.equal((await patchPhoto({status:'withdrawn'}))[0].status,'withdrawn');
 const closed = await rest('events?id=eq.'+event,{method:'PATCH',token:owner.token,
   headers:{Prefer:'return=representation'},body:{status:'finished'}}).then(r=>r.json());
-assert.equal(Date.parse(closed[0].access_expires_at)-Date.parse(closed[0].finished_at),168*3600000);
+assert.equal(Date.parse(closed[0].access_expires_at)-Date.parse(closed[0].finished_at),720*3600000);
 await edge('guest-access',{code},{status:423});
 await gallery(ticket,{photo_id:photo},423);
 assert.equal(await diffusion(false).then(r=>r.json()),false);
 await gallery(ticket,{photo_id:photo},404);
 console.log('STOP : ancien ticket, événement actif puis terminé, stockage privé, accès photographe et retrait après reprise.');
 sql(`alter table public.events disable trigger v10_event_closure;
-update public.events set finished_at=now()-interval '169 hours', access_expires_at=now()-interval '1 hour'
+update public.events set finished_at=now()-interval '721 hours', access_expires_at=now()-interval '1 hour'
 where id='${event}'; alter table public.events enable trigger v10_event_closure;`);
 await edge('guest-access',{code},{status:410});
 await gallery(ticket,{photo_id:photo},410);

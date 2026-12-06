@@ -56,3 +56,5 @@ assert.equal((await gallery('POST',{guest_token,photo_id:photo})).status,410);
 assert.equal(reads,2);
 assert.equal((await access('POST',{code:'123456'})).status,410);
 console.log('Edge simulée : liste sans chemins, téléchargement non caché, refus direct et double contrôle à expiration OK');
+
+await import("./v10-event-guest-gateway.mjs");

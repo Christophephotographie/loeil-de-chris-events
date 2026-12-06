@@ -27,6 +27,7 @@ const { chromium, webkit, devices } = require('playwright-core');
         return route.fulfill({status:403,json:{error:'Code incorrect.'},headers});
       };
       await page.route('https://validation.invalid/**', respond);
+      await page.route('**/event-guest', respond);
       for (const [hash,id,count] of [['#photos-spontanees','spontaneousPin',4],['#evenements','guestCode',6]]) {
         await page.goto((process.env.V10_TEST_ORIGIN || 'http://127.0.0.1:8766')+'/'+hash);
         const input=page.locator('#'+id), entry=input.locator('..');
@@ -64,7 +65,7 @@ const { chromium, webkit, devices } = require('playwright-core');
         await page.waitForFunction(() => document.querySelector('#guestCodeStatus')?.textContent==='Code incorrect.' ||
           document.querySelector('#spontaneousAccessStatus')?.textContent==='Code incorrect.');
       }
-      assert.deepEqual(submissions,[{action:'verify',pin:'AB23'},{code:'AB23CD'}]);
+      assert.deepEqual(submissions,[{action:'verify',pin:'AB23'},{action:'access',code:'AB23CD'}]);
       await page.goto((process.env.V10_TEST_ORIGIN || 'http://127.0.0.1:8766')+'/?admin=1');
       const photographerPin=page.locator('#photographerPin');
       const photographerEntry=photographerPin.locator('..');

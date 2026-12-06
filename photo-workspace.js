@@ -179,7 +179,7 @@
   function closePreview(){
     activeDialog?.close();
   }
-  function lightbox({name,load,label,caption,original,download,guest=false}){
+  function lightbox({name,load,label,caption,original,download,guest=false,sequence}){
     closePreview();
     const dialog=document.createElement('dialog');
     dialog.className='photo-preview-dialog';
@@ -239,15 +239,84 @@
       compare.disabled=true;
     }
     let downloadButton;
+    let position=sequence?.index, navigationVersion=0, prefetched=new Map();
+    const counts=document.createElement('p');
+    function showCurrent(){
+      const version=++navigationVersion;
+      const selected=position;
+      const index=sequence?selected+1:1;
+      counts.textContent=index+' / '+(sequence?.length()||1);
+      status.textContent='Chargement de la photo…';
+      if(downloadButton)downloadButton.disabled=true;
+      for(const url of urls.splice(0))URL.revokeObjectURL(url);
+      comparison.replaceChildren();
+      const cached=prefetched.get(selected);
+      Promise.resolve().then(async()=>{
+        if(!sequence)return load();
+        const blob=await cached;
+        if(!blob)return sequence.load(selected);
+        await sequence.verify(selected);
+        return blob;
+      }).then(blob=>{
+        if(!dialog.open||version!==navigationVersion)return;
+        shown=show(blob,label);
+        status.textContent='';
+        if(compare)compare.disabled=false;
+        if(downloadButton){
+          downloadButton.disabled=false;
+          if(guest&&navigator.canShare)status.textContent='Dans le menu de partage, choisissez « Enregistrer l’image » si cette action est proposée.';
+        }
+        if(sequence){
+          const adjacent=new Map();
+          for(const next of [selected-1,selected+1]){
+            if(next>=0&&next<sequence.length())adjacent.set(next,
+              prefetched.get(next)||sequence.load(next).catch(()=>null));
+          }
+          prefetched=adjacent;
+        }
+      }).catch(error=>{
+        if(dialog.open&&version===navigationVersion)status.textContent=explain(error);
+      });
+    }
+    async function step(direction){
+      const next=position+direction;
+      if(next>=sequence.length())await sequence.extend();
+      if(!dialog.open||next!==position+direction)return;
+      if(next<0||next>=sequence.length())return;
+      position=next;showCurrent();
+    }
+    if(sequence){
+      counts.setAttribute('aria-live','polite');
+      footer.prepend(counts);
+      let start;
+      comparison.addEventListener('pointerdown',event=>{
+        if(event.isPrimary&&event.pointerType!=='mouse'){
+          start={x:event.clientX,y:event.clientY};
+          if(event.isTrusted)comparison.setPointerCapture(event.pointerId);
+        }
+      });
+      comparison.addEventListener('pointercancel',()=>{start=null;});
+      comparison.addEventListener('pointerup',event=>{
+        if(!start)return;
+        const dx=event.clientX-start.x,dy=event.clientY-start.y;
+        start=null;
+        if(Math.abs(dy)>45&&Math.abs(dy)>Math.abs(dx))step(dy<0?1:-1);
+      });
+      comparison.classList.add('photo-swipe');
+      dialog.addEventListener('keydown',event=>{
+        if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
+        event.preventDefault();step(event.key==='ArrowDown'?1:-1);
+      });
+    }
     if(guest){
       dialog.classList.add('guest-photo-lightbox');
       footer.append(dialog.querySelector('form'));
       status.textContent='';
     }
-    if(download){
+    if(download||sequence){
       const button=downloadButton=action('Télécharger',async()=>{
         button.disabled=true;
-        try{status.textContent=await download()||'';}
+        try{status.textContent=await (sequence?sequence.download(position):download())||'';}
         catch(error){status.textContent=explain(error);}
         finally{button.disabled=false;}
       });
@@ -257,21 +326,12 @@
       for(const url of urls)URL.revokeObjectURL(url);
       if(activeDialog===dialog)activeDialog=null;
       dialog.remove();
+      sequence?.closed();
     },{once:true});
     activeDialog=dialog;
     document.body.append(dialog);
     dialog.showModal();
-    status.textContent='Chargement de la photo…';
-    Promise.resolve().then(load).then(blob=>{
-      if(!dialog.open)return;
-      shown=show(blob,label);
-      status.textContent='';
-      if(compare)compare.disabled=false;
-      if(downloadButton){
-        downloadButton.disabled=false;
-        if(guest&&navigator.canShare)status.textContent='Dans le menu de partage, choisissez « Enregistrer l’image » si cette action est proposée.';
-      }
-    }).catch(error=>{if(dialog.open)status.textContent=explain(error);});
+    showCurrent();
   }
 
   function publishedPreview(photo){

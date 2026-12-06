@@ -917,3 +917,21 @@ dialog.guest-photo-lightbox {
 #diffusionState[data-state="paused"] { color: #ffa0a0; }
 
 #spontaneousSelfie button[hidden] { display: none; }
+
+#guestSavedEvents { max-width: 32rem; margin-inline: auto; }
+#savedGuestEventList { list-style: none; padding: 0; }
+#guestInstallDialog {
+  width: min(91vw, 30rem);
+  max-height: 85dvh;
+  overflow: auto;
+  padding: 1.25rem;
+  color: #fff;
+  background: #191714;
+  border: 1px solid #aa8d57;
+  border-radius: 1rem;
+  text-align: center;
+}
+#guestInstallDialog::backdrop { background: #000a; }
+#guestInstallDialog img { display: block; margin-inline: auto; }
+#guestInstallDialog p { color: #ede6d7; }
+.guest-photo-lightbox .photo-swipe { touch-action: none; user-select: none; }

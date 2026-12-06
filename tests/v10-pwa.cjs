@@ -183,7 +183,7 @@ const mockUser = {
     assert.match(page.url(), /pwa=invite#guestOptions/);
     await page.locator('.pwa-hero .pwa-brand').waitFor();
     await page.locator('#publicActions').waitFor({state:'hidden'});
-    await page.getByRole('button',{ name:'Événements' }).click();
+    await page.getByRole('button',{ name:'Événements', exact:true }).click();
     await page.locator('#guestCode').fill('654');
     await page.locator('#guestBack').click();
     await page.getByRole('button',{ name:'Photos spontanées' }).click();

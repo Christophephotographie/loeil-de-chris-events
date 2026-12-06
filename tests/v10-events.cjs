@@ -18,6 +18,7 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     const context = await browser.newContext({...devices['iPhone 13'],acceptDownloads:true});
     const guest = await browser.newContext({...devices['iPhone 13'],acceptDownloads:true});
     for (const session of [context, guest]) {
+      let remembered=false;
       await session.route('https://cdn.jsdelivr.net/**',route=>route.fulfill({
         contentType:'application/javascript',
         path:route.request().url().includes('supabase-js')?process.env.V10_SDK_JS:process.env.V10_QR_JS
@@ -27,7 +28,7 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
         contentType: 'application/javascript',
         body: `window.spontaneousConfig = {url:'${backend}',key:'public-test'};`
       }));
-      await session.route(backend+'/**', async route => {
+      await session.route(url=>url.origin===backend||url.pathname==='/event-guest', async route => {
         const request=route.request(), endpoint=new URL(request.url()), path=endpoint.pathname, method=request.method();
         const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'};
         const json=(body,status=200)=>route.fulfill({json:body,status,headers});
@@ -99,14 +100,18 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
           state.objects.set(key,bytes);
           return json({Key:key});
         }
-        if(path.endsWith('/guest-access')){
-          assert.equal(request.postDataJSON().code,'AB2345');
-          return state.expired?json({valid:false,error:'La période d’accès à cette galerie est terminée.'},410):
-            json({valid:true,guest_token:'mock-guest',event:{event_name:'Recette',access_expires_at:expiry}});
+        if(path==='/event-guest'&&request.postDataJSON().action==='list'){
+          return json({events:state.expired||!remembered?[]:[{id:'mock-event',event_name:'Recette',access_expires_at:expiry}]});
         }
-        if(path.endsWith('/guest-gallery')){
+        if(path==='/event-guest'&&request.postDataJSON().action==='access'){
+          assert.equal(request.postDataJSON().code,'AB2345');
+          if(!state.expired)remembered=true;
+          return state.expired?json({valid:false,error:'La période d’accès à cette galerie est terminée.'},410):
+            json({valid:true,event:{id:'mock-event',event_name:'Recette',access_expires_at:expiry}});
+        }
+        if(path==='/event-guest'&&request.postDataJSON().action==='gallery'){
           const body=request.postDataJSON();
-          assert.equal(body.guest_token,'mock-guest');
+          assert.equal(body.eventId,'mock-event');
           if(state.expired)return json({error:'La période d’accès à cette galerie est terminée.'},410);
           const visible=state.photos.filter(row=>row.status==='published');
           if(state.galleryExtra&&visible.length){
@@ -116,6 +121,7 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
           if(body.photo_id){
             const photo=visible.find(row=>row.id===body.photo_id);
             if (!photo) return json({},404);
+            if(body.verify_only)return json({valid:true});
             return route.fulfill({contentType:'image/jpeg',body:state.objects.get('event-photos-optimized/'+photo.optimized_path),headers});
           }
           const page=body.page??0;
@@ -222,10 +228,16 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await visitor.locator('#guestGalleryStatus').getByText('Aucune photo publiée pour le moment.').waitFor();
     assert.equal(new URL(visitor.url()).hash,'#galerie-evenement');
     assert.equal(new URL(visitor.url()).search,'?invite=1');
+    await visitor.getByRole('button',{name:'Plus tard',exact:true}).click();
+    const reopened=await guest.newPage();
+    await reopened.goto(origin+'/?invite=1');
+    await reopened.locator('#myGuestEvents').click();
+    await reopened.getByRole('button',{name:'Recette',exact:true}).waitFor();
+    await reopened.close();
     const openGallery=async ()=>{
       await visitor.goto(origin+'/?invite=1');
-      await visitor.locator('#eventGuest').click();
-      await visitor.locator('#guestCode').fill('AB2345');
+      await visitor.locator('#myGuestEvents').click();
+      await visitor.getByRole('button',{name:'Recette',exact:true}).click();
       await visitor.locator('#guestAccessDeadline').getByText(/Cette galerie est accessible jusqu/).waitFor();
       await visitor.locator('#explore').click();
     };
@@ -234,8 +246,9 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
       await visitor.locator('#guestGalleryStatus').filter({hasText:'Aucune photo publiée pour le moment.'}).waitFor();
       assert.equal(await visitor.locator('#guestGrid img').count(),0);
     };
-    const expectPhoto=async ()=>{
-      await openGallery();
+    const expectPhoto=async (reopen=true)=>{
+      if(reopen)await openGallery();
+      await visitor.bringToFront();
       const preview=visitor.locator('#guestGrid img');
       await preview.waitFor();
       assert.equal(await preview.count(),1);
@@ -285,9 +298,9 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await comparison.getByRole('button',{name:'Fermer',exact:true}).click();
 
     console.log('4. Photographe : version sublimée publiée et distincte de l’original.');
-    await expectPhoto();
+    await expectPhoto(false);
     assert.deepEqual(await pixels(visitor.locator('#guestGrid img')),published);
-    console.log('5. Invité : même version publiée que dans l’aperçu photographe.');
+    console.log('5. Invité : nouvelle photo affichée sans rafraîchissement, même version que chez le photographe.');
 
     page.once('dialog',dialog=>dialog.accept());
     await manualCard.getByRole('button',{name:'Retirer',exact:true}).click();
@@ -374,6 +387,14 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     const guestPreview=visitor.locator('.photo-preview-dialog');
     await guestPreview.getByRole('img').waitFor();
     await guestPreview.getByRole('heading',{name:'Recette',exact:true}).waitFor();
+    await guestPreview.getByText('1 / 13',{exact:true}).waitFor();
+    const swipe=guestPreview.locator('.photo-swipe');
+    await swipe.dispatchEvent('pointerdown',{pointerId:1,isPrimary:true,pointerType:'touch',clientX:120,clientY:380});
+    await swipe.dispatchEvent('pointerup',{pointerId:1,isPrimary:true,pointerType:'touch',clientX:120,clientY:180});
+    await guestPreview.getByText('2 / 13',{exact:true}).waitFor();
+    await guestPreview.getByRole('img').waitFor();
+    await guestPreview.press('ArrowUp');
+    await guestPreview.getByText('1 / 13',{exact:true}).waitFor();
     assert.equal(await guestPreview.locator('footer button').count(),2);
     await guestPreview.getByRole('button',{name:'Fermer',exact:true}).click();
     await firstPhoto.click();

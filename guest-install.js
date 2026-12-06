@@ -1,0 +1,71 @@
+(() => {
+  const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+  let promptEvent;
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault();
+    promptEvent=event;
+  });
+  const button = document.getElementById('installGuestApp');
+  if(!button)return;
+  const dialog=document.getElementById('guestInstallDialog');
+  const help=document.getElementById('guestInstallHelp');
+  const transfer=document.getElementById('guestInstallTransfer');
+  const status=document.getElementById('guestInstallStatus');
+  const fallback=document.getElementById('guestInstallTransferFallback');
+  const field=document.getElementById('guestInstallTicket');
+  dialog.addEventListener('close',()=>{field.value='';fallback.hidden=true;});
+  let eventId;
+  function show(id,automatic=false){
+    if(installed()||dialog.open)return;
+    if(automatic){
+      try{
+        if(localStorage.getItem('v10-install-offered'))return;
+        localStorage.setItem('v10-install-offered','1');
+      }catch{}
+    }
+    eventId=id;
+    transfer.hidden=true;help.hidden=true;status.textContent='';
+    dialog.showModal();
+  }
+  window.guestInstall={show};
+  const buttons=[button,document.getElementById('installFromEvent')];
+  for(const entry of buttons)entry.hidden=installed();
+  window.addEventListener('appinstalled',()=>{for(const entry of buttons)entry.hidden=true;dialog.close();});
+  document.getElementById('guestInstallNow').onclick=async()=>{
+    if(promptEvent){
+      const native=promptEvent;promptEvent=null;
+      try{
+        await native.prompt();
+        if((await native.userChoice).outcome==='accepted'){dialog.close();return;}
+      }catch{}
+    }
+    const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||
+      (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    help.textContent=apple
+      ? 'Dans Safari, touchez Partager ↑, puis « Sur l’écran d’accueil » et « Ajouter ».'
+      : 'Ouvrez le menu du navigateur et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil » si cette option est proposée.';
+    help.hidden=false;
+    transfer.hidden=!eventId;
+  };
+  transfer.onclick=async()=>{
+    transfer.disabled=true;
+    try{
+      const response=await fetch('./event-guest',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'transfer',eventId}),cache:'no-store'});
+      const data=await response.json();
+      if(!response.ok)throw Error(data.error);
+      if(!dialog.open)return;
+      let instruction;
+      try{
+        await navigator.clipboard.writeText(data.ticket);
+        instruction='Code de transfert copié.';
+      }catch{
+        fallback.hidden=false;field.value=data.ticket;
+        field.focus();field.select();
+        instruction='Copiez le code affiché.';
+      }
+      status.textContent=instruction+' Ouvrez le raccourci, choisissez « Invité », puis « Mes événements » et « Récupérer mon accès ». Collez le code dans les 10 minutes.';
+    }catch(error){status.textContent=error.message||'Impossible de copier le code de transfert.';}
+    finally{transfer.disabled=false;}
+  };
+})();

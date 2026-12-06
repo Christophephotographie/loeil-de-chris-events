@@ -33,19 +33,19 @@ const { chromium } = require('playwright-core');
       if (request.pin === '2222') return route.fulfill({status:429,json:{retry_after:900},headers:cors});
       return route.fulfill({json:{valid_for_ms: request.pin === '9999' ? 800 : 60000},headers:cors});
     });
-    await page.route('**/functions/v1/guest-access', (route) => route.fulfill({ json: {
-      valid: true, event: { event_name: 'Événement de test' }, guest_token: 'event-fixture'
-    }, headers: cors }));
-    await page.route('**/functions/v1/guest-gallery', (route) => route.fulfill({
-      json: { valid: true, photos: [], has_more: false }, headers: cors
-    }));
+    await page.route('**/event-guest', (route) => {
+      const { action }=route.request().postDataJSON();
+      const event={id:'event-fixture',event_name:'Événement de test'};
+      return route.fulfill({ json: action==='access'?{valid:true,event}:
+        action==='list'?{events:[event]}:{valid:true,photos:[],has_more:false} });
+    });
     const origin = (process.env.V10_TEST_ORIGIN || 'http://127.0.0.1:8766')+'/';
     await page.goto(origin);
     for(const route of ['?invite=1','#guestOptions']){
       await page.goto(origin+route);
       assert.equal(await page.getByRole('link',{name:'Photographe',exact:true}).isVisible(),false);
       await page.locator('#guestOptions').waitFor();
-      assert.deepEqual(await page.locator('#guestOptions button').allTextContents(),['Photos spontanées','Événements']);
+      assert.deepEqual(await page.locator('#guestOptions button').allTextContents(),['Photos spontanées','Événements','Mes événements']);
       await page.locator('#eventGuest').click();
       await page.locator('#guestHomeLink').click();
       await page.locator('#guestOptions').waitFor();
@@ -109,6 +109,7 @@ const { chromium } = require('playwright-core');
     await page.locator('#guestCode').fill('123456');
 
     await page.locator('#guestEventName').getByText('Événement de test', { exact: true }).waitFor();
+    await page.getByRole('button',{name:'Plus tard',exact:true}).click();
     await page.locator('#explore').click();
     await page.locator('#guestGalleryStatus').filter({hasText:'Aucune photo publiée pour le moment.'}).waitFor();
     await page.goBack();
