@@ -138,6 +138,7 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await page.locator('#photographerPin').fill('039581');
     await page.locator('#spontaneousLogin button').click();
     await page.getByRole('heading',{name:'Menu photographe'}).waitFor();
+    await capture(page,'07-menu-photographe');
     const qr = page.locator('#generalQr');
     await qr.getByRole('img').waitFor();
     const [qrFile]=await Promise.all([
@@ -226,6 +227,15 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await visitor.goto(origin+'/');
     await visitor.getByRole('link',{name:'Invité',exact:true}).click();
     await visitor.locator('#guestOptions').waitFor();
+    const framing=page=>page.locator('#guestHome .pwa-hero').evaluate(async hero=>{
+      await document.fonts.ready;
+      const box=el=>{const {x,y,width,height}=el.getBoundingClientRect();return [x,y,width,height];};
+      const photo=getComputedStyle(hero,'::before');
+      return {hero:box(hero),logo:box(hero.querySelector('.pwa-brand h1')),
+        signature:box(hero.querySelector('.pwa-slogan')),image:photo.backgroundImage,position:photo.backgroundPosition};
+    });
+    const reference=await framing(visitor);
+    const referenceWidth=(await visitor.locator('#eventGuest').boundingBox()).width;
     await capture(visitor,'01-accueil-invite');
     await visitor.locator('#eventGuest').click();
     await visitor.locator('#guestCode').waitFor();
@@ -239,7 +249,13 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await reopened.goto(origin+'/?invite=1');
     await reopened.locator('#myGuestEvents').click();
     await reopened.getByRole('button',{name:'Recette',exact:true}).waitFor();
-    assert.match(await reopened.locator('body').evaluate(el=>getComputedStyle(el).backgroundImage),/marseille-vieux-port/);
+    assert.deepEqual(await framing(reopened),reference);
+    const savedButton=reopened.getByRole('button',{name:'Recette',exact:true});
+    const installBox=await reopened.locator('#installGuestApp').boundingBox();
+    const savedBox=await savedButton.boundingBox();
+    assert.equal(savedBox.width,referenceWidth);
+    assert.ok(installBox.y>=savedBox.y+savedBox.height);
+    assert.equal(await reopened.locator('#guestSavedEvents img').count(),0);
     await capture(reopened,'03-evenements-memorises');
     await reopened.locator('#installGuestApp').click();
     await reopened.locator('#guestInstallHelp').getByText(/Sur l’écran d’accueil/).waitFor();
@@ -386,6 +402,7 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     state.galleryExtra=12;
     await openGallery();
     await visitor.locator('#guestGalleryName').getByText('Recette',{exact:true}).waitFor();
+    await capture(visitor,'08-galerie-evenements');
     await visitor.locator('#guestGrid figure').nth(11).scrollIntoViewIfNeeded();
     await visitor.locator('#guestGrid figure').nth(12).waitFor();
     assert.equal(await visitor.locator('#guestGrid figure').count(),13);
@@ -412,6 +429,9 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     assert.equal(await third.getAttribute('aria-current'),'true');
     await guestPreview.getByText('3 / 13',{exact:true}).waitFor();
     await guestPreview.locator('.photo-compare img').waitFor();
+    assert.match(await guestPreview.evaluate(el=>getComputedStyle(el).backgroundImage),/marseille-vieux-port/);
+    const arrow=guestPreview.getByRole('button',{name:'Photo suivante',exact:true});
+    assert.deepEqual(await arrow.evaluate(el=>[getComputedStyle(el).borderWidth,getComputedStyle(el).backgroundColor]),['0px','rgba(0, 0, 0, 0)']);
     await capture(visitor,'04-visionneuse-evenements',false);
     assert.equal(await guestPreview.getByRole('button',{name:/^(Fermer|Télécharger)$/}).count(),2);
     await guestPreview.getByRole('button',{name:'Fermer',exact:true}).click();

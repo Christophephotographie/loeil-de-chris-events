@@ -299,7 +299,6 @@
         if(compare){compare.disabled=false;compare.hidden=details?!details.original:false;}
         if(downloadButton){
           downloadButton.disabled=false;
-          if(guest&&navigator.canShare)status.textContent='Dans le menu de partage, choisissez « Enregistrer l’image » si cette action est proposée.';
         }
         if(sequence){
           const adjacent=new Map();
@@ -352,16 +351,16 @@
           }).catch(()=>{});
         }
       },{root:strip});
-      function arrow(text,label,direction){
+      function arrow(label,direction){
         const button=document.createElement('button');
-        button.type='button';button.className='viewer-arrow '+(direction<0?'viewer-previous':'viewer-next');button.textContent=text;
+        button.type='button';button.className='viewer-arrow '+(direction<0?'viewer-previous':'viewer-next');
         button.setAttribute('aria-label',label);
         button.onclick=()=>void step(direction);
         comparison.after(button);
         return button;
       }
-      previous=arrow('‹','Photo précédente',-1);
-      nextButton=arrow('›','Photo suivante',1);
+      previous=arrow('Photo précédente',-1);
+      nextButton=arrow('Photo suivante',1);
       let start;
       const reset=()=>{
         start=null;
@@ -400,9 +399,16 @@
     if(download||sequence){
       const button=downloadButton=action('Télécharger',async()=>{
         button.disabled=true;
-        try{status.textContent=await (sequence?sequence.download(position):download())||'';}
-        catch(error){status.textContent=explain(error);}
-        finally{if(dialog.open&&shown?.isConnected)button.disabled=false;}
+        const version=navigationVersion;
+        status.textContent='Préparation du téléchargement…';
+        try{
+          const message=await (sequence?sequence.download(position):download());
+          if(dialog.open&&version===navigationVersion)status.textContent=message||'';
+        }catch(error){
+          if(dialog.open&&version===navigationVersion)status.textContent=explain(error);
+        }finally{
+          if(dialog.open&&version===navigationVersion&&shown?.isConnected)button.disabled=false;
+        }
       });
     }
     if(downloadButton)downloadButton.disabled=true;

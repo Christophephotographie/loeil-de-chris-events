@@ -1,3 +1,11 @@
+/* Shared Marseille artwork, framing and tonal treatment from the guest landing. */
+:root {
+  --marseille-photo: url("./assets/marseille-vieux-port.jpg");
+  --marseille-position: center 43%;
+  --marseille-shade: linear-gradient(to bottom, #08080822 0%, #08080800 23%,
+    #0808085e 42%, #08080816 57%, #0808083b 72%, var(--marseille-footer, #080808f0) 100%);
+}
+
 @font-face {
   font-family: Allura;
   src: url("./assets/allura-latin.woff2") format("woff2");
@@ -49,13 +57,12 @@ body.pwa-shell.guest main {
 }
 
 .pwa-hero::before {
-  background: url("./assets/marseille-vieux-port.jpg") center 43% / cover no-repeat;
+  background: var(--marseille-photo) var(--marseille-position) / cover no-repeat;
   filter: grayscale(1);
 }
 
 .pwa-hero::after {
-  background: linear-gradient(to bottom, #08080822 0%, #08080800 23%,
-    #0808085e 42%, #08080816 57%, #0808083b 72%, #080808f0 100%);
+  background: var(--marseille-shade);
 }
 
 .pwa-brand {
@@ -470,8 +477,8 @@ body.guest-code-screen #guestHome {
   min-height: 100vh;
   min-height: 100dvh;
   background:
-    linear-gradient(#08080878, #080808ad),
-    url("./assets/marseille-vieux-port.jpg") center 43% / cover no-repeat;
+    var(--marseille-shade),
+    var(--marseille-photo) var(--marseille-position) / cover no-repeat;
 }
 
 .guest.guest-code-screen #guestHome > #eventAccessForm,
@@ -529,12 +536,20 @@ body.guest-code-screen #guestHome {
 }
 
 body.pwa-shell:not(.guest),
-body.guest:not(.guest-code-screen):has(#guestChoices:not([hidden]), #guestGallery:not([hidden]), #guestSavedEvents:not([hidden])) {
+body.guest:not(.guest-code-screen):has(#guestChoices:not([hidden]), #guestGallery:not([hidden])) {
   min-height: 100vh;
   min-height: 100dvh;
-  background:
-    linear-gradient(#10100f76, #10100fbd),
-    url("./assets/marseille-vieux-port.jpg") center 43% / cover no-repeat;
+  position: relative;
+  isolation: isolate;
+  background: #080808;
+}
+body.pwa-shell:not(.guest)::before,
+body.guest:not(.guest-code-screen):has(#guestChoices:not([hidden]), #guestGallery:not([hidden]))::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--marseille-shade), var(--marseille-photo) var(--marseille-position) / cover no-repeat;
 }
 
 #spontaneousLogin .code-entry {
@@ -799,29 +814,29 @@ body.guest #guestHome > :is(.guest-nav, .foot9) {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
 .guest-code-screen #guestHome,
-.guest-choice-screen #guestHome { min-height: 100svh; }
+.guest-choice-screen #guestHome, .guest-saved-screen #guestHome { min-height: 100svh; }
 /* Flow spacing leaves room to scroll when the keyboard reduces the viewport. */
 .guest.guest-code-screen #guestHome > #eventAccessForm,
 .guest.guest-code-screen #guestHome > #spontaneousGuest,
 .guest.guest-event-screen #guestHome > #guestChoices {
   margin-top: clamp(2rem, 28svh, 17rem);
 }
-.guest-choice-screen #guestHome { position: relative; isolation: isolate; }
-.guest-choice-screen #guestHome > .pwa-hero::after {
-  background: linear-gradient(to bottom, #08080822 0%, #08080800 23%,
-    #0808085e 42%, #08080816 57%, #0808083b 72%, #080808 100%);
+.guest-choice-screen #guestHome, .guest-saved-screen #guestHome { position: relative; isolation: isolate; }
+:is(.guest-choice-screen, .guest-saved-screen) #guestHome > .pwa-hero::after {
+  --marseille-footer: #080808;
 }
-.guest-choice-screen #guestHome > .pwa-hero {
+:is(.guest-choice-screen, .guest-saved-screen) #guestHome > .pwa-hero {
   z-index: -1;
   flex: none;
   min-height: calc(100svh - var(--landing-footer-height, 79px));
 }
-.guest-choice-screen #guestHome > .guest-nav {
+:is(.guest-choice-screen, .guest-saved-screen) #guestHome > .guest-nav {
   position: absolute;
   inset-inline: 0;
 }
-.guest-choice-screen #publicActions { visibility: hidden; }
-.guest.guest-choice-screen #guestHome > #guestOptions {
+:is(.guest-choice-screen, .guest-saved-screen) #publicActions { visibility: hidden; }
+.guest.guest-choice-screen #guestHome > #guestOptions,
+.guest.guest-saved-screen #guestHome > #guestSavedEvents {
   width: 100%;
   margin-top: calc(-1 * var(--space-after-brand, 0px));
   padding-top: calc(clamp(5rem, 12svh, 7.5rem) - 16px);
@@ -883,7 +898,7 @@ dialog.guest-photo-lightbox {
     max(.5rem,env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
   border: 0;
   border-radius: 0;
-  background: #151311;
+  background: var(--marseille-shade), var(--marseille-photo) var(--marseille-position) / cover no-repeat #080808;
 }
 .guest-photo-lightbox[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
 .guest-photo-lightbox > header { justify-content: center; text-align: center; background: transparent; }
@@ -910,7 +925,7 @@ dialog.guest-photo-lightbox {
 }
 
 /* Preserve both reference rows even on the guest-only QR route. */
-.guest-choice-screen #publicPhotographer[hidden] { display: grid; }
+:is(.guest-choice-screen, .guest-saved-screen) #publicPhotographer[hidden] { display: grid; }
 
 #diffusionState { text-align: center; }
 #diffusionState[data-state="active"] { color: #8ee5a4; }
@@ -918,7 +933,6 @@ dialog.guest-photo-lightbox {
 
 #spontaneousSelfie button[hidden] { display: none; }
 
-#guestSavedEvents { max-width: 32rem; margin-inline: auto; }
 #savedGuestEventList { list-style: none; padding: 0; }
 #guestInstallDialog {
   width: min(91vw, 30rem);
@@ -960,10 +974,6 @@ dialog.guest-photo-lightbox {
   :where(button, a[href], .pick) { transition: none; }
 }
 
-.saved-event-brand img { display: block; margin: .5rem auto; border-radius: .65rem; }
-#guestSavedTitle { font: normal clamp(1.4rem, 5vw, 2rem) Georgia, serif; }
-#savedGuestEventList { width: min(100%, 29rem); margin: 1.25rem auto; }
-#savedGuestEventList button { width: 100%; background-color: #141414ac; overflow-wrap: anywhere; }
 .guest-recovery-link { color: #f0d4a1; background: transparent; text-decoration: underline; }
 .guest-install-tile:not([hidden]) {
   display: grid;
@@ -993,11 +1003,11 @@ dialog.photo-sequence[open] { grid-template-columns: minmax(0, 1fr); overflow: h
   transform: translateY(-50%);
   padding: 0;
   margin: 0;
-  border: 1px solid #e2bb7580;
-  border-radius: 50%;
+  border: 0;
+  background: transparent;
   color: #fff;
-  background: #171410a8;
-  font: normal 1.9rem/1 system-ui;
+  display: grid;
+  place-items: center;
 }
 .photo-sequence .viewer-arrow:disabled { visibility: hidden; }
 .photo-sequence .viewer-next { inset-inline-end: max(.75rem, env(safe-area-inset-right)); }
@@ -1024,4 +1034,95 @@ dialog.photo-sequence[open] { grid-template-columns: minmax(0, 1fr); overflow: h
 }
 .viewer-thumbnails button[aria-current] { border-color: #e2bb75; box-shadow: none; }
 .viewer-thumbnails img { width: 100%; height: 100%; object-fit: cover; border-radius: 2px; }
-#guestSavedEvents:has(.guest-install-tile:not([hidden])) > .saved-event-brand { display: none; }
+
+
+#savedGuestEventList { padding: 0; margin-block: 0; }
+#savedGuestEventList button { width: 100%; overflow-wrap: anywhere; }
+#savedGuestStatus:empty { display: none; }
+.saved-install { margin-block: .8rem; }
+.saved-install:has(button[hidden]) { display: none; }
+#installGuestApp::after {
+  content: "↓";
+  border: 0;
+  width: auto;
+  height: auto;
+  transform: none;
+}
+
+.photo-sequence .viewer-arrow::before {
+  content: "";
+  width: .66rem;
+  height: .66rem;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  filter: drop-shadow(0 1px 3px #000);
+}
+.photo-sequence .viewer-next::before { transform: rotate(45deg); }
+.photo-sequence .viewer-previous::before { transform: rotate(-135deg); }
+.photo-sequence .viewer-arrow:active { scale: .88; color: #f0c77d; }
+
+body.pwa-shell:not(.guest-choice-screen) :is(
+  .guest-photo-lightbox > footer button,
+  #guestInstallDialog button,
+  #restoreGuestForm button,
+  .guest-code-screen #guestHome button:not(.guest-nav button),
+  #adminLogin button,
+  #spontaneousManage button:not(.photo-thumbnail),
+  #eventWorkspace button:not(.photo-thumbnail, .qr-enlarge),
+  #gallery button:not(.photo-thumbnail),
+  .photo-import button,
+  .photo-import .instant-file-picker,
+  .photo-import .pick
+) {
+  min-height: 44px;
+  border: 1.5px solid #f1ece3;
+  border-radius: 999px;
+  color: #fff;
+  background-color: #0c0c0cd9;
+  font-weight: 650;
+}
+.guest-photo-lightbox > footer form { margin: 0; }
+.guest-photo-lightbox > footer [role="status"]:not(:empty) {
+  background: #080808c7;
+  border-radius: 999px;
+  padding: .25rem .5rem;
+}
+
+
+.photographer-brand {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  border-bottom-color: #e2bb7540;
+}
+.photographer-brand h1 {
+  font: normal clamp(2rem, 8vw, 4.5rem) / 1 Georgia, serif;
+}
+.photographer-brand h1 em {
+  color: #e2b666;
+  font: normal 1.43em / .85 Allura, Georgia, cursive;
+}
+.pwa-shell:not(.guest) #adminBackNav a {
+  min-height: 48px;
+  min-width: 92px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#guestGalleryName { font: normal clamp(1.4rem, 6vw, 2.25rem) Georgia, serif; }
+.pwa-shell:not(.guest) :is(#adminBackNav, #pwaReturn) a {
+  font: 650 .95rem / 1.2 system-ui, -apple-system, sans-serif;
+  color: #ffe3ad;
+}
+.pwa-shell:not(.guest) :is(#adminBackNav, #pwaReturn) a[data-leave-photographer] {
+  border-color: #e0b872;
+  background: #e0b872;
+  color: #17110a;
+}
+.photographer-tile {
+  min-height: 48px;
+  border: 1.5px solid #f1ece3;
+  border-radius: 999px;
+  background: #0c0c0cd9;
+  color: #fff;
+}

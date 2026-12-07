@@ -5,7 +5,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/loeil-icon-v2-180.png">
 <link rel="stylesheet" href="./pwa.css">
-</head><body class="pwa-shell"><main><nav id="adminBackNav" class="admin-back return-bar" aria-label="Navigation photographe" hidden><a class="pwa-home-link" href="#">‹ Retour</a><a class="pwa-home-link" data-leave-photographer href="./accueil.html">Accueil</a></nav><nav id="pwaReturn" class="pwa-return return-bar" aria-label="Accueil" hidden><a class="pwa-home-link" data-leave-photographer href="./accueil.html">Accueil</a></nav><header><h1>L’Œil de Chris</h1></header><section id="guestHome"><div class="pwa-hero">
+</head><body class="pwa-shell"><main><nav id="adminBackNav" class="admin-back return-bar" aria-label="Navigation photographe" hidden><a class="pwa-home-link" href="#">‹ Retour</a><a class="pwa-home-link" data-leave-photographer href="./accueil.html">Accueil</a></nav><nav id="pwaReturn" class="pwa-return return-bar" aria-label="Accueil" hidden><a class="pwa-home-link" data-leave-photographer href="./accueil.html">Accueil</a></nav><header class="photographer-brand"><div class="pwa-brand"><h1>L’Œil de <em>Chris</em></h1><p class="pwa-slogan">Photographies de Marseille et d’ailleurs</p></div></header><section id="guestHome"><div class="pwa-hero">
   <div class="pwa-brand">
   <h1>L’Œil de <em>Chris</em></h1>
   <p class="pwa-slogan">Photographies de Marseille et d’ailleurs</p>
@@ -52,19 +52,20 @@
   <p id="spontaneousAvailability">La recherche par selfie est désactivée. Aucune photo ne sera recherchée à partir de cette capture.</p>
   </div>
 </div>
-<div id="guestSavedEvents" hidden>
-  <div class="saved-event-brand"><img src="./assets/loeil-icon-v2-180.png" width="82" height="82" alt="L’Œil de Chris"></div>
-  <button type="button" id="installGuestApp" class="guest-install-tile" hidden><img src="./assets/loeil-icon-v2-180.png" alt="" width="58" height="58"><span>Installer l’application</span></button>
+<div id="guestSavedEvents" class="guest-options" hidden>
   <h2 id="guestSavedTitle" tabindex="-1">Mes événements en cours</h2>
   <ul id="savedGuestEventList" class="pwa-actions"></ul>
   <p id="savedGuestStatus" role="status"></p>
+  <div class="pwa-actions saved-install">
+    <button type="button" id="installGuestApp" hidden>Installer l’application</button>
+  </div>
   <button type="button" class="guest-recovery-link" id="restoreGuestAccess" aria-expanded="false" aria-controls="restoreGuestForm">Récupérer mon accès</button>
   <form id="restoreGuestForm" hidden>
     <label for="guestTransferCode">Code de transfert</label>
     <input id="guestTransferCode" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="36" required>
     <button>Récupérer la galerie</button>
   </form>
-</div><div id="eventAccessForm" class="hidden"><label for="guestCode">Saisissez le code de l’événement à 6 caractères</label><input id="guestCode" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" autocorrect="off" data-code-entry pattern="[A-Z0-9]{6}" maxlength="6" autocomplete="one-time-code"><button id="verifyGuestCode">Vérifier le code</button><p id="guestCodeStatus" role="status" aria-live="polite"></p></div><div id="guestChoices" class="hidden"><button type="button" id="installFromEvent" class="guest-install-tile" hidden><img src="./assets/loeil-icon-v2-180.png" alt="" width="58" height="58"><span>Installer l’application</span></button><h2 id="guestEventName"></h2><p id="guestAccessDeadline"></p><p id="guestShareStatus" role="status"></p><div class="pwa-actions"><button id="explore" type="button">Explorer la galerie</button><button id="shareGuestEvent" type="button" hidden>Partager mon accès</button><button id="selfie" type="button" disabled>Retrouver mes photos (à venir)</button></div></div><div id="guestGallery" class="hidden"><button id="installFromGallery" class="guest-install-tile" type="button" hidden><img src="./assets/loeil-icon-v2-180.png" alt="" width="58" height="58"><span>Installer l’application</span></button><h3 id="guestGalleryName"></h3><p id="galleryAccessDeadline"></p><button id="shareGuestGallery" class="guest-recovery-link" type="button">Partager mon accès</button><p id="galleryShareStatus" role="status"></p><p id="guestGalleryStatus" role="status"></p><div class="grid" id="guestGrid"></div><div id="guestGalleryEnd" aria-hidden="true"></div></div></section><section id="adminLogin" hidden><h2 id="loginTitle">Connexion photographe</h2>
+</div><div id="eventAccessForm" class="hidden"><label for="guestCode">Saisissez le code de l’événement à 6 caractères</label><input id="guestCode" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" autocorrect="off" data-code-entry pattern="[A-Z0-9]{6}" maxlength="6" autocomplete="one-time-code"><button id="verifyGuestCode">Vérifier le code</button><p id="guestCodeStatus" role="status" aria-live="polite"></p></div><div id="guestChoices" class="hidden"><button type="button" id="installFromEvent" class="guest-install-tile" hidden><img src="./assets/loeil-icon-v2-180.png" alt="" width="58" height="58"><span>Installer l’application</span></button><h2 id="guestEventName"></h2><p id="guestAccessDeadline"></p><p id="guestShareStatus" role="status"></p><div class="pwa-actions"><button id="explore" type="button">Explorer la galerie</button><button id="shareGuestEvent" type="button" hidden>Partager mon accès</button><button id="selfie" type="button" disabled>Retrouver mes photos (à venir)</button></div></div><div id="guestGallery" class="hidden"><button id="installFromGallery" class="guest-install-tile" type="button" hidden><img src="./assets/loeil-icon-v2-180.png" alt="" width="58" height="58"><span>Installer l’application</span></button><h3 id="guestGalleryName" tabindex="-1"></h3><p id="galleryAccessDeadline"></p><button id="shareGuestGallery" class="guest-recovery-link" type="button">Partager mon accès</button><p id="galleryShareStatus" role="status"></p><p id="guestGalleryStatus" role="status"></p><div class="grid" id="guestGrid"></div><div id="guestGalleryEnd" aria-hidden="true"></div></div></section><section id="adminLogin" hidden><h2 id="loginTitle">Connexion photographe</h2>
   <form id="spontaneousLogin" hidden>
     <label for="photographerPin">Code personnel à six chiffres</label>
     <input id="photographerPin" type="password" inputmode="numeric" autocomplete="off" data-code-entry="digits" pattern="[0-9]{6}" maxlength="6" required>
@@ -420,7 +421,7 @@ function clearGuestPhotos(){
 // Keep the original hero grid sized like the public home. The guest block
 // starts after its brand and may extend naturally beyond the first screen.
 function syncGuestLanding(){
- if(currentGuestView!=='#guestOptions')return;
+ if(currentGuestView!=='#guestOptions'&&currentGuestView!=='#mes-evenements')return;
  const landing=$('guestHome'), hero=landing.querySelector('.pwa-hero');
  const footer=landing.querySelector('.app-footer');
  landing.style.setProperty('--landing-footer-height',footer.getBoundingClientRect().height+'px');
@@ -464,13 +465,13 @@ function renderGuestView(focus=false){
     element.hidden=key!==view;
     element.classList.remove('hidden');
   }
-  const choices=view==='#guestOptions';
+  const choices=view==='#guestOptions'||view==='#mes-evenements';
   const hero=$('guestHome').querySelector('.pwa-hero');
   hero.hidden=Boolean(view)&&!choices;
   $('publicActions').inert=choices;
   syncGuestLanding();
   $('guestNav').hidden=!view||(guestOnly&&view==='#guestOptions');
-  $('guestNavTitle').hidden=view==='#guestOptions'||view==='#mes-evenements';
+  $('guestNavTitle').hidden=view==='#guestOptions'||view==='#mes-evenements'||view==='#galerie-evenement';
   $('guestNavTitle').textContent=guestViews[view].title;
   $('pwaReturn').hidden=Boolean(view)||!fromPwa;
   document.dispatchEvent(new CustomEvent('guest:viewchange',{detail:{view,previous}}));
@@ -478,7 +479,7 @@ function renderGuestView(focus=false){
   if(view==='#galerie-evenement'&&guestEventId&&(!guestExpiresAt||Date.parse(guestExpiresAt)>Date.now()))showGuestGallery(guestModeVersion);
   if(focus){
     window.scrollTo(0,0);
-    const target=view==='#guestOptions'?$('guestOptionsTitle'):view==='#mes-evenements'?$('guestSavedTitle'):view?$('guestNavTitle'):$('guestStart');
+    const target=view==='#guestOptions'?$('guestOptionsTitle'):view==='#mes-evenements'?$('guestSavedTitle'):view==='#galerie-evenement'?$('guestGalleryName'):view?$('guestNavTitle'):$('guestStart');
     target.focus({preventScroll:true});
   }
 }
