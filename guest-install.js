@@ -29,7 +29,7 @@
     if(!automatic)document.getElementById("guestInstallNow").click();
   }
   window.guestInstall={show};
-  const buttons=[button,document.getElementById('installFromEvent'),document.getElementById('installFromGallery')];
+  const buttons=[button,document.getElementById('installFromEvent')];
   for(const entry of buttons)entry.hidden=installed();
   window.addEventListener('appinstalled',()=>{for(const entry of buttons)entry.hidden=true;dialog.close();});
   document.getElementById('guestInstallNow').onclick=async event=>{

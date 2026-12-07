@@ -402,6 +402,12 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     state.galleryExtra=12;
     await openGallery();
     await visitor.locator('#guestGalleryName').getByText('Recette',{exact:true}).waitFor();
+    const gallery=visitor.locator('#guestGallery');
+    assert.equal(await gallery.getByRole('button',{name:'Installer l’application',exact:true}).count(),0);
+    assert.equal(await gallery.evaluate(panel=>panel.firstElementChild.id),'guestGalleryName');
+    await gallery.getByRole('button',{name:'Partager mon accès',exact:true}).waitFor();
+    await visitor.getByRole('navigation',{name:'Navigation invité'}).getByRole('button',{name:/Retour/}).waitFor();
+    await visitor.getByRole('navigation',{name:'Navigation invité'}).getByRole('link',{name:/Accueil/}).waitFor();
     await capture(visitor,'08-galerie-evenements');
     await visitor.locator('#guestGrid figure').nth(11).scrollIntoViewIfNeeded();
     await visitor.locator('#guestGrid figure').nth(12).waitFor();
