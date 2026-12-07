@@ -18,3 +18,9 @@ La visionneuse conserve ses miniatures, son compteur, le balayage horizontal et 
 Reste à faire sur iPhone avec Safari et la PWA installée, Android avec Chrome et la PWA installée, et Mac avec Safari et Chrome. Vérifier le cadrage en portrait et paysage, l’ajout au lanceur, le transfert d’accès si nécessaire, le zoom, le balayage, le défilement et le recentrage de la bande, le fichier effectivement téléchargé et le retour à la bonne position. Sur Mac, vérifier aussi le focus, le survol, les flèches du clavier, Échap et le trackpad.
 
 Les captures fournies proviennent de Chromium avec le profil iPhone émulé.
+
+## Installation depuis l’accueil principal
+
+Le bouton « Installer l’appli » est proposé sous « Invité » sur l’accueil public et son équivalent utilisé au lancement de la PWA. Il réutilise le fichier d’icône du manifeste. Sur les fenêtres très basses, un espace sous le décor évite le chevauchement avec le pied de page. La galerie d’événement conserve son affichage sans bouton d’installation.
+
+Les tests Chromium contrôlent le positionnement des liens d’accueil, les instructions Safari avec un profil iPhone, le déclenchement d’une invitation native simulée avec un profil Pixel, le masquage en mode autonome simulé et l’affichage en grand écran. L’installation native et le démarrage depuis un raccourci restent à vérifier sur iPhone, Android et Mac physiques.

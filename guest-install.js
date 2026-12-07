@@ -5,15 +5,14 @@
     event.preventDefault();
     promptEvent=event;
   });
-  const button = document.getElementById('installGuestApp');
-  if(!button)return;
   const dialog=document.getElementById('guestInstallDialog');
+  if(!dialog)return;
   const help=document.getElementById('guestInstallHelp');
   const transfer=document.getElementById('guestInstallTransfer');
   const status=document.getElementById('guestInstallStatus');
   const fallback=document.getElementById('guestInstallTransferFallback');
   const field=document.getElementById('guestInstallTicket');
-  dialog.addEventListener('close',()=>{field.value='';fallback.hidden=true;});
+  if(field)dialog.addEventListener('close',()=>{field.value='';fallback.hidden=true;});
   let eventId;
   function show(id,automatic=false){
     if(installed()||dialog.open)return;
@@ -24,12 +23,15 @@
       }catch{}
     }
     eventId=id;
-    transfer.hidden=true;help.hidden=true;status.textContent='';
+    if(transfer)transfer.hidden=true;
+    help.hidden=true;status.textContent='';
     dialog.showModal();
     if(!automatic)document.getElementById("guestInstallNow").click();
   }
   window.guestInstall={show};
-  const buttons=[button,document.getElementById('installFromEvent')];
+  const homeButtons=[...document.querySelectorAll('[data-home-install]')];
+  for(const entry of homeButtons)entry.onclick=()=>show();
+  const buttons=[...homeButtons,...['installGuestApp','installFromEvent'].map(id=>document.getElementById(id)).filter(Boolean)];
   for(const entry of buttons)entry.hidden=installed();
   window.addEventListener('appinstalled',()=>{for(const entry of buttons)entry.hidden=true;dialog.close();});
   document.getElementById('guestInstallNow').onclick=async event=>{
@@ -51,9 +53,9 @@
       ? 'Dans Safari, touchez Partager ↑, puis « Sur l’écran d’accueil » et « Ajouter ».'
       : 'Ouvrez le menu du navigateur et choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil » si cette option est proposée.';
     help.hidden=false;
-    transfer.hidden=!eventId;
+    if(transfer)transfer.hidden=!eventId;
   };
-  transfer.onclick=async()=>{
+  if(transfer)transfer.onclick=async()=>{
     transfer.disabled=true;
     try{
       const response=await fetch('./event-guest',{method:'POST',headers:{'Content-Type':'application/json'},

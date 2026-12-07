@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="./pwa.css">
   <script src="./spontaneous-config.js" defer></script>
   <script src="./site-links.js" defer></script>
+  <script src="./guest-install.js" defer></script>
 </head>
 <body class="pwa-launch">
   <main>
@@ -24,9 +25,22 @@
       <nav class="pwa-actions" aria-label="Choisir un espace">
         <a href="./?admin=1">Photographe</a>
         <a href="./?pwa=invite#guestOptions">Invité</a>
+        <div class="home-install">
+          <button type="button" class="home-install-button" data-home-install hidden>
+            <img src="./assets/loeil-icon-v2-192.png" width="56" height="56" alt="">
+            <span>Installer l’appli</span>
+          </button>
+        </div>
       </nav>
     </div>
   </main>
   <footer class="social-footer foot9">L’Œil de Chris © 2026 — Photographie <a class="instagram-link" aria-label="L’Œil de Chris sur Instagram" hidden><span aria-hidden="true"></span></a></footer>
+  <dialog id="guestInstallDialog" aria-labelledby="guestInstallTitle">
+    <h2 id="guestInstallTitle">Installer L’Œil de Chris</h2>
+    <p id="guestInstallHelp" hidden></p>
+    <p id="guestInstallStatus" role="status"></p>
+    <button id="guestInstallNow" type="button">Ajouter à mon écran d’accueil</button>
+    <form method="dialog"><button>Fermer</button></form>
+  </dialog>
 </body>
 </html>

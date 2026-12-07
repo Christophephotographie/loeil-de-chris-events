@@ -169,6 +169,59 @@ const mockUser = {
     assert.equal(await page.getByRole('link', { name:'Invité', exact:true })
       .evaluate((link) => document.activeElement === link), true);
     await page.locator('h1').click();
+    const appButton=page.getByRole('button',{name:'Installer l’appli',exact:true});
+    await appButton.waitFor();
+    assert.equal(await appButton.locator('img').getAttribute('src'), manifest.icons[0].src);
+    const guestAction=page.getByRole('link',{name:'Invité',exact:true});
+    const boxes=async()=>Promise.all([photographerLink.boundingBox(),guestAction.boundingBox()]);
+    const withInstall=await boxes();
+    await page.locator('[data-home-install]').evaluate(el=>el.hidden=true);
+    assert.deepEqual(await boxes(),withInstall);
+    await page.locator('[data-home-install]').evaluate(el=>el.hidden=false);
+    await appButton.click();
+    await page.locator('#guestInstallHelp').getByText(/Sur l’écran d’accueil/).waitFor();
+    await page.getByRole('button',{name:'Fermer',exact:true}).click();
+    await page.locator('#guestInstallDialog').waitFor({state:'hidden'});
+
+    const android=await browser.newContext(devices['Pixel 7']);
+    try{
+      const phone=await android.newPage();
+      await phone.goto(origin+'/accueil.html');
+      await phone.evaluate(()=>{
+        const prompt=new Event('beforeinstallprompt',{cancelable:true});
+        prompt.prompt=async()=>{window.installPromptCalls=(window.installPromptCalls||0)+1;};
+        prompt.userChoice=Promise.resolve({outcome:'accepted'});
+        window.dispatchEvent(prompt);
+      });
+      await phone.getByRole('button',{name:'Installer l’appli',exact:true}).click();
+      await phone.waitForFunction(()=>window.installPromptCalls===1);
+      await phone.locator('#guestInstallDialog').waitFor({state:'hidden'});
+      await phone.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
+      await phone.getByRole('button',{name:'Installer l’appli',exact:true}).waitFor({state:'hidden'});
+    }finally{await android.close();}
+
+    const desktop=await browser.newContext({viewport:{width:1440,height:900},
+      userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36'});
+    try{
+      const mac=await desktop.newPage();
+      await mac.goto(origin+'/');
+      const install=mac.getByRole('button',{name:'Installer l’appli',exact:true});
+      const iconBox=await install.boundingBox(),inviteBox=await mac.getByRole('link',{name:'Invité',exact:true}).boundingBox();
+      assert.ok(iconBox.y>=inviteBox.y+inviteBox.height);
+      assert.ok(Math.abs((iconBox.x+iconBox.width/2)-(inviteBox.x+inviteBox.width/2))<1);
+      await install.click();
+      await mac.locator('#guestInstallHelp').getByText(/Ouvrez le menu du navigateur/).waitFor();
+    }finally{await desktop.close();}
+
+    const installed=await browser.newContext(devices['iPhone 13']);
+    try{
+      await installed.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
+      const home=await installed.newPage();
+      for(const path of ['/','/accueil.html']){
+        await home.goto(origin+path);
+        assert.equal(await home.locator('[data-home-install]').evaluate(button=>button.hidden),true);
+      }
+    }finally{await installed.close();}
     if (process.env.V10_SCREENSHOT) {
       await page.screenshot({ path:process.env.V10_SCREENSHOT, scale:'css' });
     }
