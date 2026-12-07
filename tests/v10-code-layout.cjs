@@ -28,10 +28,17 @@ const { chromium, webkit, devices } = require('playwright-core');
       };
       await page.route('https://validation.invalid/**', respond);
       await page.route('**/event-guest', respond);
+      const assertValidationAlignment=async (entry,button)=>{
+        const slots=await entry.boundingBox();
+        const action=await button.boundingBox();
+        assert.ok(Math.abs((slots.x+slots.width/2)-(action.x+action.width/2))<1);
+        assert.ok(action.y-slots.y-slots.height>=16&&action.y-slots.y-slots.height<=20);
+      };
       for (const [hash,id,count] of [['#photos-spontanees','spontaneousPin',4],['#evenements','guestCode',6]]) {
         await page.goto((process.env.V10_TEST_ORIGIN || 'http://127.0.0.1:8766')+'/'+hash);
         const input=page.locator('#'+id), entry=input.locator('..');
         await entry.waitFor();
+        await assertValidationAlignment(entry,page.getByRole('button',{name:'Vérifier le code',exact:true}));
         const stats=await entry.evaluate(node=>{
           const bounds=node.getBoundingClientRect();
           const cell=node.querySelector('.code-entry-slots span').getBoundingClientRect();
@@ -70,6 +77,7 @@ const { chromium, webkit, devices } = require('playwright-core');
       const photographerPin=page.locator('#photographerPin');
       const photographerEntry=photographerPin.locator('..');
       await photographerPin.waitFor();
+      await assertValidationAlignment(photographerEntry,page.getByRole('button',{name:'Ouvrir le mode photographe',exact:true}));
       const geometry=await photographerEntry.evaluate(entry=>{
         const bounds=entry.getBoundingClientRect();
         const slots=[...entry.querySelectorAll('.code-entry-slots span')].map(cell=>cell.getBoundingClientRect());
