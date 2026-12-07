@@ -45,7 +45,7 @@ const { chromium } = require('playwright-core');
       await page.goto(origin+route);
       assert.equal(await page.getByRole('link',{name:'Photographe',exact:true}).isVisible(),false);
       await page.locator('#guestOptions').waitFor();
-      assert.deepEqual(await page.locator('#guestOptions button').allTextContents(),['Photos spontanées','Événements','Mes événements']);
+      assert.deepEqual(await page.locator('#guestOptions button').allTextContents(),['Photos spontanées','Mes événements en cours','Événement futur']);
       await page.locator('#eventGuest').click();
       await page.locator('#guestHomeLink').click();
       await page.locator('#guestOptions').waitFor();

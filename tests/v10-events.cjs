@@ -8,6 +8,8 @@ const backend = 'https://supabase-v10.invalid';
 const owner = '9dcf30f9-c055-4ff8-8ac6-3a1bdbb54de5';
 const expiry = new Date(Date.now() + 3600000).toISOString();
 const archived = {id:'18f6870e-444a-4655-a343-3f3fca8e7145',name:'Événement archivé',city:'Marseille',event_date:'2025-01-15',event_number:1,status:'finished'};
+const captures=process.env.V10_UX_CAPTURES;
+const capture=(page,name,fullPage=true)=>captures&&page.screenshot({path:join(captures,name+'.png'),fullPage,scale:'css'});
 const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:0};
 
 (async () => {
@@ -224,6 +226,10 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await visitor.goto(origin+'/');
     await visitor.getByRole('link',{name:'Invité',exact:true}).click();
     await visitor.locator('#guestOptions').waitFor();
+    await capture(visitor,'01-accueil-invite');
+    await visitor.locator('#eventGuest').click();
+    await visitor.locator('#guestCode').waitFor();
+    await capture(visitor,'02-evenement-futur');
     await visitor.goto(origin+'/#evenements=AB2345');
     await visitor.locator('#guestGalleryStatus').getByText('Aucune photo publiée pour le moment.').waitFor();
     assert.equal(new URL(visitor.url()).hash,'#galerie-evenement');
@@ -233,13 +239,17 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await reopened.goto(origin+'/?invite=1');
     await reopened.locator('#myGuestEvents').click();
     await reopened.getByRole('button',{name:'Recette',exact:true}).waitFor();
+    assert.match(await reopened.locator('body').evaluate(el=>getComputedStyle(el).backgroundImage),/marseille-vieux-port/);
+    await capture(reopened,'03-evenements-memorises');
+    await reopened.locator('#installGuestApp').click();
+    await reopened.locator('#guestInstallHelp').getByText(/Sur l’écran d’accueil/).waitFor();
+    await capture(reopened,'05-installation-safari',false);
     await reopened.close();
     const openGallery=async ()=>{
       await visitor.goto(origin+'/?invite=1');
       await visitor.locator('#myGuestEvents').click();
       await visitor.getByRole('button',{name:'Recette',exact:true}).click();
-      await visitor.locator('#guestAccessDeadline').getByText(/Cette galerie est accessible jusqu/).waitFor();
-      await visitor.locator('#explore').click();
+      await visitor.locator('#galleryAccessDeadline').getByText(/Cette galerie est accessible jusqu/).waitFor();
     };
     const expectEmpty=async ()=>{
       await openGallery();
@@ -389,13 +399,21 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await guestPreview.getByRole('heading',{name:'Recette',exact:true}).waitFor();
     await guestPreview.getByText('1 / 13',{exact:true}).waitFor();
     const swipe=guestPreview.locator('.photo-swipe');
-    await swipe.dispatchEvent('pointerdown',{pointerId:1,isPrimary:true,pointerType:'touch',clientX:120,clientY:380});
-    await swipe.dispatchEvent('pointerup',{pointerId:1,isPrimary:true,pointerType:'touch',clientX:120,clientY:180});
+    await swipe.dispatchEvent('pointerdown',{pointerId:1,isPrimary:true,pointerType:'touch',clientX:220,clientY:280});
+    await swipe.dispatchEvent('pointerup',{pointerId:1,isPrimary:true,pointerType:'touch',clientX:100,clientY:280});
     await guestPreview.getByText('2 / 13',{exact:true}).waitFor();
     await guestPreview.getByRole('img').waitFor();
-    await guestPreview.press('ArrowUp');
+    await guestPreview.press('ArrowLeft');
     await guestPreview.getByText('1 / 13',{exact:true}).waitFor();
-    assert.equal(await guestPreview.locator('footer button').count(),2);
+    await guestPreview.getByRole('button',{name:'Photo suivante',exact:true}).click();
+    await guestPreview.getByText('2 / 13',{exact:true}).waitFor();
+    const third=guestPreview.getByRole('button',{name:'Afficher la photo 3',exact:true});
+    await third.tap();
+    assert.equal(await third.getAttribute('aria-current'),'true');
+    await guestPreview.getByText('3 / 13',{exact:true}).waitFor();
+    await guestPreview.locator('.photo-compare img').waitFor();
+    await capture(visitor,'04-visionneuse-evenements',false);
+    assert.equal(await guestPreview.getByRole('button',{name:/^(Fermer|Télécharger)$/}).count(),2);
     await guestPreview.getByRole('button',{name:'Fermer',exact:true}).click();
     await firstPhoto.click();
     const download=guestPreview.getByRole('button',{name:'Télécharger',exact:true});

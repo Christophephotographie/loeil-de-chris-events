@@ -183,7 +183,7 @@ const mockUser = {
     assert.match(page.url(), /pwa=invite#guestOptions/);
     await page.locator('.pwa-hero .pwa-brand').waitFor();
     await page.locator('#publicActions').waitFor({state:'hidden'});
-    await page.getByRole('button',{ name:'Événements', exact:true }).click();
+    await page.getByRole('button',{ name:'Événement futur', exact:true }).click();
     await page.locator('#guestCode').fill('654');
     await page.locator('#guestBack').click();
     await page.getByRole('button',{ name:'Photos spontanées' }).click();
@@ -300,6 +300,12 @@ const mockUser = {
     await row.getByRole('button',{name:'Agrandir recette.png'}).click();
     await dialog.getByText('Version publiée',{exact:true}).waitFor();
     await dialog.getByRole('img',{name:'Après',exact:true}).waitFor();
+    await dialog.getByText('1 / 1',{exact:true}).waitFor();
+    assert.equal(await dialog.getByRole('button',{name:'Afficher la photo 1',exact:true}).getAttribute('aria-current'),'true');
+    await dialog.getByRole('button',{name:'Télécharger',exact:true}).waitFor();
+    if(process.env.V10_UX_CAPTURES){
+      await page.screenshot({path:path.join(process.env.V10_UX_CAPTURES,'06-visionneuse-spontanees.png'),scale:'css'});
+    }
     assert.equal(await dialog.getByRole('img',{name:'Avant',exact:true}).count(),0);
     await dialog.getByRole('button',{name:'Comparer avec l’original'}).click();
     await dialog.getByRole('img',{name:'Avant',exact:true}).waitFor();

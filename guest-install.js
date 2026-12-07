@@ -26,18 +26,24 @@
     eventId=id;
     transfer.hidden=true;help.hidden=true;status.textContent='';
     dialog.showModal();
+    if(!automatic)document.getElementById("guestInstallNow").click();
   }
   window.guestInstall={show};
-  const buttons=[button,document.getElementById('installFromEvent')];
+  const buttons=[button,document.getElementById('installFromEvent'),document.getElementById('installFromGallery')];
   for(const entry of buttons)entry.hidden=installed();
   window.addEventListener('appinstalled',()=>{for(const entry of buttons)entry.hidden=true;dialog.close();});
-  document.getElementById('guestInstallNow').onclick=async()=>{
+  document.getElementById('guestInstallNow').onclick=async event=>{
+    const action=event.currentTarget;
+    if(action.disabled)return;
     if(promptEvent){
       const native=promptEvent;promptEvent=null;
+      action.disabled=true;
+      status.textContent='Ouverture de l’installation…';
       try{
         await native.prompt();
         if((await native.userChoice).outcome==='accepted'){dialog.close();return;}
       }catch{}
+      finally{action.disabled=false;status.textContent='';}
     }
     const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||
       (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

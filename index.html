@@ -26,8 +26,8 @@
   <h2 id="guestOptionsTitle" tabindex="-1">Retrouvez vos photos</h2>
   <div class="pwa-actions">
     <button id="spontaneous" type="button">Photos spontanées</button>
-    <button id="eventGuest" type="button">Événements</button>
-    <button id="myGuestEvents" type="button">Mes événements</button>
+    <button id="myGuestEvents" type="button">Mes événements en cours</button>
+    <button id="eventGuest" type="button">Événement futur</button>
   </div>
   <div class="instagram-contact">Me contacter <a id="instagramContact" class="instagram-link" aria-label="Contacter L’Œil de Chris sur Instagram" hidden><span aria-hidden="true"></span></a></div>
 </div><div id="guestMessage" role="status" aria-live="polite"></div><div id="spontaneousGuest" hidden>
@@ -53,16 +53,18 @@
   </div>
 </div>
 <div id="guestSavedEvents" hidden>
-  <ul id="savedGuestEventList"></ul>
+  <div class="saved-event-brand"><img src="./assets/loeil-icon-v2-180.png" width="82" height="82" alt="L’Œil de Chris"></div>
+  <button type="button" id="installGuestApp" class="guest-install-tile" hidden><img src="./assets/loeil-icon-v2-180.png" alt="" width="58" height="58"><span>Installer l’application</span></button>
+  <h2 id="guestSavedTitle" tabindex="-1">Mes événements en cours</h2>
+  <ul id="savedGuestEventList" class="pwa-actions"></ul>
   <p id="savedGuestStatus" role="status"></p>
-  <button type="button" id="restoreGuestAccess">Récupérer mon accès</button>
+  <button type="button" class="guest-recovery-link" id="restoreGuestAccess" aria-expanded="false" aria-controls="restoreGuestForm">Récupérer mon accès</button>
   <form id="restoreGuestForm" hidden>
     <label for="guestTransferCode">Code de transfert</label>
     <input id="guestTransferCode" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="36" required>
     <button>Récupérer la galerie</button>
   </form>
-  <button type="button" id="installGuestApp" class="secondary" hidden>Installer l’application</button>
-</div><div id="eventAccessForm" class="hidden"><label for="guestCode">Saisissez le code de l’événement à 6 caractères</label><input id="guestCode" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" autocorrect="off" data-code-entry pattern="[A-Z0-9]{6}" maxlength="6" autocomplete="one-time-code"><button id="verifyGuestCode">Vérifier le code</button><p id="guestCodeStatus" role="status" aria-live="polite"></p></div><div id="guestChoices" class="hidden"><h2 id="guestEventName"></h2><p id="guestAccessDeadline"></p><p id="guestShareStatus" role="status"></p><div class="pwa-actions"><button id="explore" type="button">Explorer la galerie</button><button id="installFromEvent" class="secondary" type="button" hidden>Installer l’application</button><button id="shareGuestEvent" type="button" hidden>Partager mon accès</button><button id="selfie" type="button" disabled>Retrouver mes photos (à venir)</button></div></div><div id="guestGallery" class="hidden"><h3 id="guestGalleryName"></h3><p id="galleryAccessDeadline"></p><p id="guestGalleryStatus" role="status"></p><div class="grid" id="guestGrid"></div><div id="guestGalleryEnd" aria-hidden="true"></div></div></section><section id="adminLogin" hidden><h2 id="loginTitle">Connexion photographe</h2>
+</div><div id="eventAccessForm" class="hidden"><label for="guestCode">Saisissez le code de l’événement à 6 caractères</label><input id="guestCode" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" autocorrect="off" data-code-entry pattern="[A-Z0-9]{6}" maxlength="6" autocomplete="one-time-code"><button id="verifyGuestCode">Vérifier le code</button><p id="guestCodeStatus" role="status" aria-live="polite"></p></div><div id="guestChoices" class="hidden"><button type="button" id="installFromEvent" class="guest-install-tile" hidden><img src="./assets/loeil-icon-v2-180.png" alt="" width="58" height="58"><span>Installer l’application</span></button><h2 id="guestEventName"></h2><p id="guestAccessDeadline"></p><p id="guestShareStatus" role="status"></p><div class="pwa-actions"><button id="explore" type="button">Explorer la galerie</button><button id="shareGuestEvent" type="button" hidden>Partager mon accès</button><button id="selfie" type="button" disabled>Retrouver mes photos (à venir)</button></div></div><div id="guestGallery" class="hidden"><button id="installFromGallery" class="guest-install-tile" type="button" hidden><img src="./assets/loeil-icon-v2-180.png" alt="" width="58" height="58"><span>Installer l’application</span></button><h3 id="guestGalleryName"></h3><p id="galleryAccessDeadline"></p><button id="shareGuestGallery" class="guest-recovery-link" type="button">Partager mon accès</button><p id="galleryShareStatus" role="status"></p><p id="guestGalleryStatus" role="status"></p><div class="grid" id="guestGrid"></div><div id="guestGalleryEnd" aria-hidden="true"></div></div></section><section id="adminLogin" hidden><h2 id="loginTitle">Connexion photographe</h2>
   <form id="spontaneousLogin" hidden>
     <label for="photographerPin">Code personnel à six chiffres</label>
     <input id="photographerPin" type="password" inputmode="numeric" autocomplete="off" data-code-entry="digits" pattern="[0-9]{6}" maxlength="6" required>
@@ -370,8 +372,8 @@ async function checkGuestDiffusion(){
 const guestViews={
   '':{panel:'.pwa-hero',title:''},
   '#guestOptions':{panel:'#guestOptions',title:'Retrouvez vos photos',parent:''},
-  '#mes-evenements':{panel:'#guestSavedEvents',title:'Mes événements',parent:'#guestOptions'},
-  '#evenements':{panel:'#eventAccessForm',title:'Événements',parent:'#guestOptions'},
+  '#mes-evenements':{panel:'#guestSavedEvents',title:'Mes événements en cours',parent:'#guestOptions'},
+  '#evenements':{panel:'#eventAccessForm',title:'Événement futur',parent:'#guestOptions'},
   '#photos-spontanees':{panel:'#spontaneousGuest',title:'Photos spontanées',parent:'#guestOptions'},
   '#evenement':{panel:'#guestChoices',title:'Votre événement',parent:'#mes-evenements'},
   '#galerie-evenement':{panel:'#guestGallery',title:'Galerie de l’événement',parent:'#evenement'}
@@ -444,8 +446,10 @@ function renderGuestView(focus=false){
   document.body.classList.toggle('guest-code-screen',view==='#evenements'||view==='#photos-spontanees');
   document.body.classList.toggle('guest-choice-screen',view==='#guestOptions');
   document.body.classList.toggle('guest-event-screen',view==='#evenement');
+  document.body.classList.toggle('guest-saved-screen',view==='#mes-evenements');
   guestModeVersion++;
-  if(!isEventResult(view)){guestEventId=null;guestExpiresAt=null;guestEventName='';$('guestShareStatus').textContent='';}
+  if(!isEventResult(view)){guestEventId=null;guestExpiresAt=null;guestEventName='';}
+  $('guestShareStatus').textContent=$('galleryShareStatus').textContent='';
   clearGuestPhotos();
   $('guestAccessDeadline').textContent=galleryDeadline(guestExpiresAt);
   $('galleryAccessDeadline').textContent=galleryDeadline(guestExpiresAt);
@@ -466,7 +470,7 @@ function renderGuestView(focus=false){
   $('publicActions').inert=choices;
   syncGuestLanding();
   $('guestNav').hidden=!view||(guestOnly&&view==='#guestOptions');
-  $('guestNavTitle').hidden=view==='#guestOptions';
+  $('guestNavTitle').hidden=view==='#guestOptions'||view==='#mes-evenements';
   $('guestNavTitle').textContent=guestViews[view].title;
   $('pwaReturn').hidden=Boolean(view)||!fromPwa;
   document.dispatchEvent(new CustomEvent('guest:viewchange',{detail:{view,previous}}));
@@ -474,7 +478,7 @@ function renderGuestView(focus=false){
   if(view==='#galerie-evenement'&&guestEventId&&(!guestExpiresAt||Date.parse(guestExpiresAt)>Date.now()))showGuestGallery(guestModeVersion);
   if(focus){
     window.scrollTo(0,0);
-    const target=view==='#guestOptions'?$('guestOptionsTitle'):view?$('guestNavTitle'):$('guestStart');
+    const target=view==='#guestOptions'?$('guestOptionsTitle'):view==='#mes-evenements'?$('guestSavedTitle'):view?$('guestNavTitle'):$('guestStart');
     target.focus({preventScroll:true});
   }
 }
@@ -498,7 +502,8 @@ function initGuestNavigation(){
     openGuestView('#guestOptions');
   };
   $('guestBack').onclick=()=>{
-    const parent=guestViews[currentGuestView].parent;
+    const parent=currentGuestView==='#galerie-evenement'&&history.state?.guestParent==='#mes-evenements'
+      ?'#mes-evenements':guestViews[currentGuestView].parent;
     if(history.state?.guestParent===parent)history.back();
     else if(parent===''&&fromPwa)location.assign('./accueil.html');
     else openGuestView(parent,true);
@@ -628,7 +633,8 @@ function showGuestGallery(version){
    if(!current())return;
    const scroll=window.scrollY, sequence=photos.slice();
    window.photoWorkspace.lightbox({name:guestEventName,guest:true,sequence:{
-    index:sequence.findIndex(item=>item.id===photo.id),length:()=>sequence.length,
+    index:sequence.findIndex(item=>item.id===photo.id),length:()=>sequence.length,more:()=>more,
+    thumbnail:i=>figures.get(sequence[i].id)?.url,
     extend:async()=>{
      if(more)await loadPage();
      for(const item of photos){
@@ -722,13 +728,13 @@ function guestApi(payload,signal){
  return fetch('./event-guest',{method:'POST',headers:{'Content-Type':'application/json'},
   cache:'no-store',body:JSON.stringify(payload),signal});
 }
-function openSavedEvent(event,direct=false){
+function openSavedEvent(event,direct=false,keepHistory=false){
  guestEventId=event.id;
  guestExpiresAt=event.access_expires_at||null;
  guestEventName=event.event_name;
  $('guestEventName').textContent=guestEventName;
  $('shareGuestEvent').hidden=false;
- openGuestView(direct?'#galerie-evenement':'#evenement',direct);
+ openGuestView(direct||keepHistory?'#galerie-evenement':'#evenement',direct);
 }
 let savedEvents=[];
 async function refreshSavedEvents(){
@@ -752,37 +758,39 @@ async function refreshSavedEvents(){
   for(const event of savedEvents){
    const item=document.createElement('li'),button=document.createElement('button');
    button.type='button';button.textContent=event.event_name;
-   button.onclick=()=>openSavedEvent(event);
+   button.onclick=()=>openSavedEvent(event,false,true);
    item.append(button);list.append(item);
   }
-  const add=document.createElement('button');
-  add.type='button';add.textContent='Saisir un code événement';
-  add.onclick=()=>openGuestView('#evenements');
-  status.append(' ',add);
+
  }catch(error){if(version===guestModeVersion)status.textContent=error.message;}
 }
 $('myGuestEvents').onclick=()=>openGuestView('#mes-evenements');
 $('installGuestApp').onclick=()=>window.guestInstall.show(savedEvents.length===1?savedEvents[0].id:null);
-$('installFromEvent').onclick=()=>window.guestInstall.show(guestEventId);
+$('installFromEvent').onclick=$('installFromGallery').onclick=()=>window.guestInstall.show(guestEventId);
 $('restoreGuestAccess').onclick=()=>{
- $('restoreGuestForm').hidden=false;
- $('guestTransferCode').focus();
+ const form=$('restoreGuestForm');
+ form.hidden=!form.hidden;
+ $('restoreGuestAccess').setAttribute('aria-expanded',String(!form.hidden));
+ if(!form.hidden)$('guestTransferCode').focus();
 };
 $('restoreGuestForm').onsubmit=async event=>{
  event.preventDefault();
  const form=event.currentTarget,button=form.querySelector('button'),input=$('guestTransferCode');
  const version=guestModeVersion;
+ if(button.disabled)return;
  button.disabled=true;
+ $('savedGuestStatus').textContent='Récupération de l’accès…';
  try{
   const response=await guestApi({action:'restore',ticket:input.value.trim()});
   const data=await response.json();
   if(version!==guestModeVersion)return;
   if(!response.ok)throw Error(data.error);
-  form.reset();form.hidden=true;openSavedEvent(data.event);
+  form.reset();form.hidden=true;$('restoreGuestAccess').setAttribute('aria-expanded','false');openSavedEvent(data.event);
  }catch(error){if(version===guestModeVersion)$('savedGuestStatus').textContent=error.message;}
  finally{button.disabled=false;}
 };
-$('shareGuestEvent').onclick=async()=>{
+$('shareGuestEvent').onclick=$('shareGuestGallery').onclick=async event=>{
+ const status=$(event.currentTarget.id==='shareGuestGallery'?'galleryShareStatus':'guestShareStatus');
  const url=new URL('./',location.href);
  url.searchParams.set('invite','1');
  url.searchParams.set('event',guestEventId);
@@ -790,9 +798,9 @@ $('shareGuestEvent').onclick=async()=>{
   if(navigator.share)await navigator.share({title:guestEventName,text:'Ce lien nécessite un accès déjà autorisé.',url:url.href});
   else{
    await navigator.clipboard.writeText(url.href);
-   $('guestShareStatus').textContent='Lien copié. L’ouverture nécessite un accès déjà autorisé.';
+   status.textContent='Lien copié. L’ouverture nécessite un accès déjà autorisé.';
   }
- }catch(error){if(error.name!=='AbortError')$('guestShareStatus').textContent='Impossible de partager le lien.';}
+ }catch(error){if(error.name!=='AbortError')status.textContent='Impossible de partager le lien.';}
 };
 $('explore').onclick=()=>openGuestView('#galerie-evenement');
 $('spontaneous').onclick=()=>openGuestView('#photos-spontanees');
