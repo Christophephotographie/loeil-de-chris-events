@@ -197,7 +197,9 @@ const mockUser = {
       await phone.waitForFunction(()=>window.installPromptCalls===1);
       await phone.locator('#guestInstallDialog').waitFor({state:'hidden'});
       await phone.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
-      await phone.getByRole('button',{name:'Installer l’appli',exact:true}).waitFor({state:'hidden'});
+      await phone.getByRole('button',{name:'Installer l’appli',exact:true}).waitFor();
+      await phone.getByRole('button',{name:'Installer l’appli',exact:true}).click();
+      await phone.locator('#guestInstallHelp').getByText(/Ouvrez le menu du navigateur/).waitFor();
     }finally{await android.close();}
 
     const desktop=await browser.newContext({viewport:{width:1440,height:900},

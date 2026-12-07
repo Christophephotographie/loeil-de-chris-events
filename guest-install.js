@@ -1,5 +1,6 @@
 (() => {
-  const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+  const standalone = matchMedia('(display-mode: standalone)');
+  const isStandalone = () => standalone.matches || navigator.standalone === true;
   let promptEvent;
   window.addEventListener('beforeinstallprompt',event=>{
     event.preventDefault();
@@ -15,7 +16,7 @@
   if(field)dialog.addEventListener('close',()=>{field.value='';fallback.hidden=true;});
   let eventId;
   function show(id,automatic=false){
-    if(installed()||dialog.open)return;
+    if(isStandalone()||dialog.open)return;
     if(automatic){
       try{
         if(localStorage.getItem('v10-install-offered'))return;
@@ -32,8 +33,18 @@
   const homeButtons=[...document.querySelectorAll('[data-home-install]')];
   for(const entry of homeButtons)entry.onclick=()=>show();
   const buttons=[...homeButtons,...['installGuestApp','installFromEvent'].map(id=>document.getElementById(id)).filter(Boolean)];
-  for(const entry of buttons)entry.hidden=installed();
-  window.addEventListener('appinstalled',()=>{for(const entry of buttons)entry.hidden=true;dialog.close();});
+  function updateVisibility(){
+    const hidden=isStandalone();
+    for(const entry of buttons)entry.hidden=hidden;
+  }
+  updateVisibility();
+  standalone.addEventListener('change',updateVisibility);
+  window.addEventListener('pageshow',updateVisibility);
+  window.addEventListener('appinstalled',()=>{
+    promptEvent=null;
+    dialog.close();
+    updateVisibility();
+  });
   document.getElementById('guestInstallNow').onclick=async event=>{
     const action=event.currentTarget;
     if(action.disabled)return;

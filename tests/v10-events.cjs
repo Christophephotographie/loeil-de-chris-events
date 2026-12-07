@@ -251,6 +251,20 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await reopened.getByRole('button',{name:'Recette',exact:true}).waitFor();
     assert.deepEqual(await framing(reopened),reference);
     const savedButton=reopened.getByRole('button',{name:'Recette',exact:true});
+    const installButton=reopened.locator('#installGuestApp');
+    await installButton.waitFor();
+    await reopened.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
+    await installButton.waitFor();
+    await reopened.evaluate(()=>{
+      Object.defineProperty(navigator,'standalone',{configurable:true,value:true});
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    await installButton.waitFor({state:'hidden'});
+    await reopened.evaluate(()=>{
+      delete navigator.standalone;
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    await installButton.waitFor();
     const installBox=await reopened.locator('#installGuestApp').boundingBox();
     const savedBox=await savedButton.boundingBox();
     assert.equal(savedBox.width,referenceWidth);

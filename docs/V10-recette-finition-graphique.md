@@ -24,3 +24,7 @@ Les captures fournies proviennent de Chromium avec le profil iPhone émulé.
 Le bouton « Installer l’appli » est proposé sous « Invité » sur l’accueil public et son équivalent utilisé au lancement de la PWA. Il réutilise le fichier d’icône du manifeste. Sur les fenêtres très basses, un espace sous le décor évite le chevauchement avec le pied de page. La galerie d’événement conserve son affichage sans bouton d’installation.
 
 Les tests Chromium contrôlent le positionnement des liens d’accueil, les instructions Safari avec un profil iPhone, le déclenchement d’une invitation native simulée avec un profil Pixel, le masquage en mode autonome simulé et l’affichage en grand écran. L’installation native et le démarrage depuis un raccourci restent à vérifier sur iPhone, Android et Mac physiques.
+
+## Visibilité des commandes d’installation
+
+La notification d’installation de Chrome ne masque plus les commandes dans l’onglet resté en mode navigateur. Leur visibilité suit le mode d’affichage autonome ou le signal Safari, y compris au retour sur une page déjà ouverte. Les tests simulent la notification d’installation en navigation, le retour de page en mode autonome et le retour au mode navigateur dans « Mes événements en cours ». Aucun bouton n’est ajouté aux galeries. Les captures sont issues d’un profil iPhone émulé.
