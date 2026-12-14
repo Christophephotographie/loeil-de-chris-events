@@ -15,7 +15,7 @@ trap cleanup EXIT
 
 npm install --cache "$suite/npm-cache" --prefix "$suite" --no-audit --no-fund --ignore-scripts playwright-core@1.60.0
 export NODE_PATH="$suite/node_modules"
-export PLAYWRIGHT_BROWSERS_PATH="$suite/browsers"
+export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$suite/browsers}"
 if [[ -z "${CHROME_BIN:-}" ]]; then
   node "$suite/node_modules/playwright-core/cli.js" install chromium --only-shell
 fi

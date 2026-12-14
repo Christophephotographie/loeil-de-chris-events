@@ -76,10 +76,11 @@ jobs:
           bash tests/v10-recette.sh
       - name: Run V10 Chromium and WebKit recipes
         timeout-minutes: 10
-        env:
-          V10_TEST_WEBKIT: "1"
-          V10_WEBKIT_INSTALL_DEPS: "1"
-        run: bash tests/v10-events-browser.sh
+        run: |
+          docker run --rm --init --ipc=host \
+            -e V10_TEST_WEBKIT=1 -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+            -v "$PWD:/work:ro" -w /work \
+            mcr.microsoft.com/playwright:v1.60.0-noble bash tests/v10-events-browser.sh
       - name: Build V10 assets
         env:
           INSTAGRAM_URL: ${{ vars.V10_INSTAGRAM_URL }}
