@@ -4,6 +4,17 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/loeil-icon-v2-180.png">
+<script>
+const guestLaunch = (() => {
+  const params = new URLSearchParams(location.search);
+  const admin = location.pathname.replace(/\/$/,'') === '/photographe' || params.has('admin');
+  const eventLink = /^#evenements=([A-Z0-9]{6})$/;
+  const legacyGuest = !location.search && location.hash === '#guestOptions' && !history.state?.guestDepth;
+  const guestOnly = !admin && (params.get('invite') === '1' || legacyGuest || eventLink.test(location.hash));
+  document.documentElement.classList.toggle('guest-qr-entry', guestOnly);
+  return {params, admin, guestOnly, eventLink};
+})();
+</script>
 <link rel="stylesheet" href="./pwa.css">
 </head><body class="pwa-shell"><main><nav id="adminBackNav" class="admin-back return-bar" aria-label="Navigation photographe" hidden><a class="pwa-home-link" href="#">‹ Retour</a><a class="pwa-home-link" data-leave-photographer href="./accueil.html">Accueil</a></nav><nav id="pwaReturn" class="pwa-return return-bar" aria-label="Accueil" hidden><a class="pwa-home-link" data-leave-photographer href="./accueil.html">Accueil</a></nav><header class="photographer-brand"><div class="pwa-brand"><h1>L’Œil de <em>Chris</em></h1><p class="pwa-slogan">Photographies de Marseille et d’ailleurs</p></div></header><section id="guestHome"><div class="pwa-hero">
   <div class="pwa-brand">
@@ -146,12 +157,8 @@
 <script>
 (async()=>{
 const $=id=>document.getElementById(id), config=window.spontaneousConfig;
-const adminView=location.pathname.replace(/\/$/,'')==='/photographe'||new URLSearchParams(location.search).has('admin');
+const {params:launchParams, admin:adminView, guestOnly, eventLink:oldEventLink}=guestLaunch;
 let photographerToken=null;
-const launchParams=new URLSearchParams(location.search);
-const oldEventLink=/^#evenements=([A-Z0-9]{6})$/;
-const oldGeneralLink=!location.search&&location.hash==='#guestOptions'&&!history.state?.guestDepth;
-const guestOnly=!adminView&&(launchParams.get('invite')==='1'||oldGeneralLink||oldEventLink.test(location.hash));
 $('publicPhotographer').hidden=guestOnly;
 if(guestOnly&&launchParams.get('invite')!=='1'){
  launchParams.set('invite','1');
@@ -343,7 +350,7 @@ function renderQr(panel,url,filename){
   panel.append(link);
  }
 }
-if(adminView)renderQr($('generalQr'),location.origin+'/?invite=1','qr-invite-general.png');
+if(adminView)renderQr($('generalQr'),location.origin+'/?invite=1#guestOptions','qr-invite-general.png');
 let guestEventId=null,guestModeVersion=0,guestEventName='';
 let galleryObserver,previewObserver,galleryRequests,galleryRefreshTimer;
 let currentGuestView=null, guestExpiresAt=null,guestExpiryTimer;
@@ -437,6 +444,10 @@ function syncGuestLanding(){
 
 function renderGuestView(focus=false){
   let view=Object.hasOwn(guestViews,location.hash)?location.hash:'';
+  if(guestOnly&&!view){
+    view='#guestOptions';
+    history.replaceState(null,'',location.pathname+location.search+view);
+  }
   if(isEventResult(view)&&history.state?.guestEvent){
     const event=history.state.guestEvent;
     guestEventId=event.id;guestEventName=event.event_name;guestExpiresAt=event.access_expires_at;
@@ -512,11 +523,12 @@ function initGuestNavigation(){
     const parent=currentGuestView==='#galerie-evenement'&&history.state?.guestParent==='#mes-evenements'
       ?'#mes-evenements':guestViews[currentGuestView].parent;
     if(history.state?.guestParent===parent)history.back();
+    else if(parent===''&&guestOnly)openGuestView('#guestOptions',true);
     else if(parent===''&&fromPwa)location.assign('./accueil.html');
     else openGuestView(parent,true);
   };
   $('guestHomeLink').onclick=event=>{
-    if(fromPwa)return;
+    if(fromPwa&&!guestOnly)return;
     event.preventDefault();
     if(guestOnly){openGuestView('#guestOptions',true);return;}
     const depth=history.state?.guestDepth;

@@ -21,10 +21,12 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     const guest = await browser.newContext({...devices['iPhone 13'],acceptDownloads:true});
     for (const session of [context, guest]) {
       let remembered=false;
-      await session.route('https://cdn.jsdelivr.net/**',route=>route.fulfill({
-        contentType:'application/javascript',
-        path:route.request().url().includes('supabase-js')?process.env.V10_SDK_JS:process.env.V10_QR_JS
-      }));
+      await session.route('https://cdn.jsdelivr.net/**',route=>{
+        const isSdk=route.request().url().includes('supabase-js');
+        if(isSdk)return route.fulfill({contentType:'application/javascript',path:process.env.V10_SDK_JS});
+        return route.fulfill({contentType:'application/javascript',body:readFileSync(process.env.V10_QR_JS,'utf8')+
+          ';QRCode=new Proxy(QRCode,{construct(target,args){window.encodedQrUrl=args[1].text;return Reflect.construct(target,args);}});'});
+      });
       // Keep the browser test independent of the remote V10 project.
       await session.route('**/spontaneous-config.js', route => route.fulfill({
         contentType: 'application/javascript',
@@ -145,6 +147,25 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
       page.waitForEvent('download'),qr.getByRole('link',{name:'Télécharger le QR code'}).click()
     ]);
     assert.equal(qrFile.suggestedFilename(),'qr-invite-general.png');
+    const qrUrl=await page.evaluate(()=>window.encodedQrUrl);
+    assert.equal(qrUrl,origin+'/?invite=1#guestOptions');
+    const scan=await guest.newPage();
+    for(const entry of [qrUrl,origin+'/?invite=1',origin+'/#guestOptions']){
+      await scan.goto(entry);
+      await scan.getByRole('heading',{name:'Retrouvez vos photos'}).waitFor();
+      assert.equal(await scan.locator('#publicActions').isVisible(),false);
+      assert.deepEqual(await scan.locator('#guestOptions button').allTextContents(),
+        ['Photos spontanées','Mes événements en cours','Événement futur']);
+      await scan.locator('#eventGuest').click();
+      await scan.locator('#guestBack').click();
+      await scan.locator('#guestOptions').waitFor();
+      await scan.locator('#myGuestEvents').click();
+      await scan.locator('#guestHomeLink').click();
+      await scan.locator('#guestOptions').waitFor();
+      assert.equal(await scan.locator('#publicActions').isVisible(),false);
+    }
+    await capture(scan,'09-qr-accueil-invite');
+    await scan.close();
     const qrBytes=readFileSync(await qrFile.path());
     assert.equal(qrBytes.readUInt32BE(16),720);
     assert.equal(qrBytes.readUInt32BE(20),720);
@@ -422,10 +443,18 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await gallery.getByRole('button',{name:'Partager mon accès',exact:true}).waitFor();
     await visitor.getByRole('navigation',{name:'Navigation invité'}).getByRole('button',{name:/Retour/}).waitFor();
     await visitor.getByRole('navigation',{name:'Navigation invité'}).getByRole('link',{name:/Accueil/}).waitFor();
-    await capture(visitor,'08-galerie-evenements');
+    const backdrop=await visitor.locator('body').evaluate(body=>({
+      color:getComputedStyle(body).backgroundColor,
+      image:getComputedStyle(body).backgroundImage,
+      fixedImage:getComputedStyle(body,'::before').backgroundImage
+    }));
+    assert.deepEqual(backdrop,{color:'rgb(255, 255, 255)',image:'none',fixedImage:'none'});
     await visitor.locator('#guestGrid figure').nth(11).scrollIntoViewIfNeeded();
     await visitor.locator('#guestGrid figure').nth(12).waitFor();
     assert.equal(await visitor.locator('#guestGrid figure').count(),13);
+    await visitor.evaluate(()=>window.scrollTo(0,0));
+    if(captures)await visitor.locator('#guestGrid img').first().evaluate(img=>img.decode());
+    await capture(visitor,'08-galerie-evenements');
     assert.equal(await visitor.locator('#guestGrid').evaluate(grid=>getComputedStyle(grid).gridTemplateColumns.split(' ').length),3);
     assert.equal(await visitor.getByRole('button',{name:'Télécharger',exact:true}).count(),0);
     assert.equal(await visitor.getByRole('button',{name:'Suivant',exact:true}).count(),0);

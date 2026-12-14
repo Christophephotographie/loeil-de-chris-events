@@ -536,7 +536,7 @@ body.guest-code-screen #guestHome {
 }
 
 body.pwa-shell:not(.guest),
-body.guest:not(.guest-code-screen):has(#guestChoices:not([hidden]), #guestGallery:not([hidden])) {
+body.guest:not(.guest-code-screen):has(#guestChoices:not([hidden])) {
   min-height: 100vh;
   min-height: 100dvh;
   position: relative;
@@ -544,7 +544,7 @@ body.guest:not(.guest-code-screen):has(#guestChoices:not([hidden]), #guestGaller
   background: #080808;
 }
 body.pwa-shell:not(.guest)::before,
-body.guest:not(.guest-code-screen):has(#guestChoices:not([hidden]), #guestGallery:not([hidden]))::before {
+body.guest:not(.guest-code-screen):has(#guestChoices:not([hidden]))::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -1165,3 +1165,22 @@ body.pwa-shell:not(.guest-choice-screen) :is(
 @media (max-height: 500px) {
   body:not(.guest-choice-screen, .guest-saved-screen) .pwa-hero:has(.home-install-button:not([hidden])) { margin-bottom: 4.5rem; }
 }
+
+/* A QR entry never displays the mode selector, including before scripts load. */
+.guest-qr-entry #publicActions { visibility: hidden; }
+
+body.pwa-shell.guest:has(#guestGallery:not([hidden])) {
+  color-scheme: light;
+  background: #fff;
+  color: #181818;
+}
+#guestGallery p,
+#guestGallery .guest-recovery-link,
+body.guest:has(#guestGallery:not([hidden])) #guestMessage,
+body.guest:has(#guestGallery:not([hidden])) .app-footer {
+  color: #3a3023;
+}
+body.guest:has(#guestGallery:not([hidden])) .app-footer .instagram-link {
+  color: #765324;
+}
+body.guest:has(#guestGallery:not([hidden])) .photo-preview-dialog { color-scheme: dark; }

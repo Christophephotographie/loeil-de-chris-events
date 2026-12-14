@@ -28,3 +28,11 @@ Les tests Chromium contrôlent le positionnement des liens d’accueil, les inst
 ## Visibilité des commandes d’installation
 
 La notification d’installation de Chrome ne masque plus les commandes dans l’onglet resté en mode navigateur. Leur visibilité suit le mode d’affichage autonome ou le signal Safari, y compris au retour sur une page déjà ouverte. Les tests simulent la notification d’installation en navigation, le retour de page en mode autonome et le retour au mode navigateur dans « Mes événements en cours ». Aucun bouton n’est ajouté aux galeries. Les captures sont issues d’un profil iPhone émulé.
+
+## Galerie blanche et accès invité par QR
+
+La galerie d’événement utilise un fond blanc uni. La visionneuse garde son décor et ses commandes. Les tests navigateur vérifient le fond de la page, les trois colonnes, le chargement vertical des photos et le fonctionnement de la visionneuse.
+
+Le QR général encode `/?invite=1#guestOptions`. Les exemplaires qui encodent déjà `/?invite=1` ou `/#guestOptions` restent utilisables. Les anciens QR spécifiques `/#evenements=CODE` gardent leur accès direct à l’événement. Un ancien tirage contenant uniquement l’adresse publique `/` doit être remplacé pour ouvrir directement l’espace invité, car cette adresse reste celle de l’accueil principal.
+
+La recette automatisée contrôle l’adresse encodée par le générateur, les deux variantes historiques, les trois entrées invitées et les boutons Retour et Accueil. Les captures sont réalisées avec des données de recette. Le scan papier et le défilement sur appareils physiques restent à vérifier.
