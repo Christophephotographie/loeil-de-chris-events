@@ -169,7 +169,7 @@ const mockUser = {
     assert.equal(await page.getByRole('link', { name:'Invité', exact:true })
       .evaluate((link) => document.activeElement === link), true);
     await page.locator('h1').click();
-    const appButton=page.getByRole('button',{name:'Installer l’appli',exact:true});
+    const appButton=page.getByRole('button',{name:'Comment installer l’appli',exact:true});
     await appButton.waitFor();
     assert.equal(await appButton.locator('img').getAttribute('src'), manifest.icons[0].src);
     const guestAction=page.getByRole('link',{name:'Invité',exact:true});
@@ -180,7 +180,10 @@ const mockUser = {
     await page.locator('[data-home-install]').evaluate(el=>el.hidden=false);
     await appButton.click();
     await page.locator('#guestInstallHelp').getByText(/Sur l’écran d’accueil/).waitFor();
-    await page.getByRole('button',{name:'Fermer',exact:true}).click();
+    assert.equal(await page.locator('#guestInstallHelp li').count(),4);
+    assert.equal(await page.locator('#guestInstallNow').isVisible(),false);
+    if(process.env.V10_UX_CAPTURES)await page.screenshot({path:path.join(process.env.V10_UX_CAPTURES,'10-guide-safari-accueil.png'),scale:'css'});
+    await page.getByRole('button',{name:'Plus tard',exact:true}).click();
     await page.locator('#guestInstallDialog').waitFor({state:'hidden'});
 
     const android=await browser.newContext(devices['Pixel 7']);
@@ -197,9 +200,9 @@ const mockUser = {
       await phone.waitForFunction(()=>window.installPromptCalls===1);
       await phone.locator('#guestInstallDialog').waitFor({state:'hidden'});
       await phone.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));
-      await phone.getByRole('button',{name:'Installer l’appli',exact:true}).waitFor();
-      await phone.getByRole('button',{name:'Installer l’appli',exact:true}).click();
-      await phone.locator('#guestInstallHelp').getByText(/Ouvrez le menu du navigateur/).waitFor();
+      await phone.getByRole('button',{name:'Comment installer l’appli',exact:true}).click();
+      await phone.locator('#guestInstallHelp').getByText(/Ouvrez le menu ⋮/).waitFor();
+      assert.equal(await phone.locator('#guestInstallNow').isVisible(),false);
     }finally{await android.close();}
 
     const desktop=await browser.newContext({viewport:{width:1440,height:900},
@@ -222,6 +225,7 @@ const mockUser = {
       for(const path of ['/','/accueil.html']){
         await home.goto(origin+path);
         assert.equal(await home.locator('[data-home-install]').evaluate(button=>button.hidden),true);
+        assert.equal(await home.locator('[data-home-install]').isVisible(),false);
       }
     }finally{await installed.close();}
     if (process.env.V10_SCREENSHOT) {

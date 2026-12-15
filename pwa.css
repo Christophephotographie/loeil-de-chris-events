@@ -905,7 +905,8 @@ dialog.guest-photo-lightbox {
     max(.5rem,env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
   border: 0;
   border-radius: 0;
-  background: var(--marseille-shade), var(--marseille-photo) var(--marseille-position) / cover no-repeat #080808;
+  background: #fff;
+  color: #242424;
 }
 .guest-photo-lightbox[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; }
 .guest-photo-lightbox > header { justify-content: center; text-align: center; background: transparent; }
@@ -1069,7 +1070,6 @@ dialog.photo-sequence[open] { grid-template-columns: minmax(0, 1fr); overflow: h
 .photo-sequence .viewer-arrow:active { scale: .88; color: #f0c77d; }
 
 body.pwa-shell:not(.guest-choice-screen) :is(
-  .guest-photo-lightbox > footer button,
   #guestInstallDialog button,
   #restoreGuestForm button,
   .guest-code-screen #guestHome button:not(.guest-nav button),
@@ -1184,3 +1184,44 @@ body.guest:has(#guestGallery:not([hidden])) .app-footer .instagram-link {
   color: #765324;
 }
 body.guest:has(#guestGallery:not([hidden])) .photo-preview-dialog { color-scheme: dark; }
+
+.guest-photo-lightbox .viewer-frames > p,
+.guest-photo-lightbox .published-photo-label { color: #62451e; }
+.guest-photo-lightbox .viewer-thumbnails { background: #fff; }
+.guest-photo-lightbox .viewer-arrow { color: #242424; }
+.guest-photo-lightbox .viewer-arrow::before { filter: drop-shadow(0 1px 2px #fff); }
+body.pwa-shell .guest-photo-lightbox > footer button {
+  min-height: 44px;
+  border: 1.5px solid #62451e;
+  border-radius: 999px;
+  font-weight: 650;
+  background: #fff;
+  color: #242424;
+}
+.guest-photo-lightbox > footer [role="status"]:not(:empty) { background: #fff; }
+
+.install-steps {
+  display: grid;
+  gap: .55rem;
+  padding-inline-start: 1.7rem;
+  text-align: start;
+}
+.install-steps span {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  margin-inline-end: .25rem;
+  border: 1px solid #e2bb75;
+  border-radius: .3rem;
+  color: #e2bb75;
+}
+[data-home-install][hidden],
+#installFromEvent[hidden],
+#guestInstallDialog [hidden] { display: none; }
+#guestInstallDialog:has(#guestInstallHelp:not([hidden])) [data-install-intro] { display: none; }
+#guestInstallDialog form[method="dialog"] {
+  position: sticky;
+  bottom: 0;
+  background: #191714;
+}

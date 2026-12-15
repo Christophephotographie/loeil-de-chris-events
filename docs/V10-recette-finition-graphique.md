@@ -36,3 +36,9 @@ La galerie d’événement utilise un fond blanc uni. La visionneuse garde son d
 Le QR général encode `/?invite=1#guestOptions`. Les exemplaires qui encodent déjà `/?invite=1` ou `/#guestOptions` restent utilisables. Les anciens QR spécifiques `/#evenements=CODE` gardent leur accès direct à l’événement. Un ancien tirage contenant uniquement l’adresse publique `/` doit être remplacé pour ouvrir directement l’espace invité, car cette adresse reste celle de l’accueil principal.
 
 La recette automatisée contrôle l’adresse encodée par le générateur, les deux variantes historiques, les trois entrées invitées et les boutons Retour et Accueil. Les captures sont réalisées avec des données de recette. Le scan papier et le défilement sur appareils physiques restent à vérifier.
+
+## Visionneuse blanche et installation guidée
+
+La visionneuse utilise un fond blanc uni jusque derrière les miniatures. Les chevrons, le compteur et les commandes sont adaptés au fond blanc. La recette vérifie le fond, le balayage, la sélection dans la bande et le téléchargement.
+
+Le parcours Safari présente quatre étapes illustrées et masque la commande devenue inopérante. « Plus tard » ferme la fenêtre. La recette iPhone émulée vérifie aussi la génération du code de transfert simulée et la récupération via le formulaire invité. Le profil Android vérifie le déclenchement de l’invitation native simulée et les instructions de secours lorsqu’elle est indisponible. Le masquage en mode autonome reste vérifié par automatisation. Une installation réelle sur iPhone et Android reste à tester.

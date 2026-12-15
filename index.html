@@ -138,10 +138,10 @@ const guestLaunch = (() => {
 <dialog id="guestInstallDialog" aria-labelledby="guestInstallTitle">
   <img src="./assets/loeil-icon-v2-180.png" alt="L’Œil de Chris" width="72" height="72">
   <h2 id="guestInstallTitle">Gardez vos souvenirs à portée de main !</h2>
-  <p>Ajoutez L’Œil de Chris à votre écran d’accueil pour retrouver vos photos à tout moment, sans scanner de nouveau le QR code ni ressaisir votre code d’accès.</p>
-  <p>Vos photos restent accessibles jusqu’à 30 jours après la fin de l’événement.</p>
-  <p id="guestInstallHelp" hidden></p>
-  <button type="button" id="guestInstallNow">Ajouter à mon écran d’accueil</button>
+  <p data-install-intro>Ajoutez L’Œil de Chris à votre écran d’accueil pour retrouver vos photos à tout moment, sans scanner de nouveau le QR code ni ressaisir votre code d’accès.</p>
+  <p data-install-intro>Vos photos restent accessibles jusqu’à 30 jours après la fin de l’événement.</p>
+  <div id="guestInstallHelp" hidden></div>
+  <button type="button" id="guestInstallNow" hidden>Ajouter à mon écran d’accueil</button>
   <button type="button" id="guestInstallTransfer" hidden>Copier un code de transfert</button>
   <div id="guestInstallTransferFallback" hidden>
     <label for="guestInstallTicket">Code temporaire à copier</label>

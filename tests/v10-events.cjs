@@ -104,6 +104,16 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
           state.objects.set(key,bytes);
           return json({Key:key});
         }
+        if(path==='/event-guest'&&['transfer','restore'].includes(request.postDataJSON().action)){
+          const ticket='a17f1354-4c8f-463a-95d2-59e2bc61822b';
+          const body=request.postDataJSON();
+          if(body.action==='transfer'){
+            assert.equal(body.eventId,'mock-event');
+            return json({ticket});
+          }
+          assert.equal(body.ticket,ticket);
+          return json({event:{id:'mock-event',event_name:'Recette',access_expires_at:expiry}});
+        }
         if(path==='/event-guest'&&request.postDataJSON().action==='list'){
           return json({events:state.expired||!remembered?[]:[{id:'mock-event',event_name:'Recette',access_expires_at:expiry}]});
         }
@@ -295,6 +305,15 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     await reopened.locator('#installGuestApp').click();
     await reopened.locator('#guestInstallHelp').getByText(/Sur l’écran d’accueil/).waitFor();
     await capture(reopened,'05-installation-safari',false);
+    assert.equal(await reopened.locator('#guestInstallNow').isVisible(),false);
+    await reopened.locator('#guestInstallTransfer').click();
+    await reopened.locator('#guestInstallStatus').getByText(/Code de transfert copié|Copiez le code affiché/).waitFor();
+    await reopened.getByRole('button',{name:'Plus tard',exact:true}).click();
+    await reopened.locator('#guestInstallDialog').waitFor({state:'hidden'});
+    await reopened.locator('#restoreGuestAccess').click();
+    await reopened.locator('#guestTransferCode').fill('a17f1354-4c8f-463a-95d2-59e2bc61822b');
+    await reopened.locator('#restoreGuestForm button').click();
+    await reopened.locator('#guestEventName').getByText('Recette',{exact:true}).waitFor();
     await reopened.close();
     const openGallery=async ()=>{
       await visitor.goto(origin+'/?invite=1');
@@ -478,7 +497,10 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     assert.equal(await third.getAttribute('aria-current'),'true');
     await guestPreview.getByText('3 / 13',{exact:true}).waitFor();
     await guestPreview.locator('.photo-compare img').waitFor();
-    assert.match(await guestPreview.evaluate(el=>getComputedStyle(el).backgroundImage),/marseille-vieux-port/);
+    assert.deepEqual(await guestPreview.evaluate(el=>[
+      getComputedStyle(el).backgroundColor,getComputedStyle(el).backgroundImage,
+      getComputedStyle(el.querySelector('.viewer-thumbnails')).backgroundColor
+    ]),['rgb(255, 255, 255)','none','rgb(255, 255, 255)']);
     const arrow=guestPreview.getByRole('button',{name:'Photo suivante',exact:true});
     assert.deepEqual(await arrow.evaluate(el=>[getComputedStyle(el).borderWidth,getComputedStyle(el).backgroundColor]),['0px','rgba(0, 0, 0, 0)']);
     await capture(visitor,'04-visionneuse-evenements',false);
