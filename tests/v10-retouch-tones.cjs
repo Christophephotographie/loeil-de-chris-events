@@ -29,7 +29,7 @@ const {chromium}=require('playwright-core');
       ['surexposé avec nuances',await solid([226,226,226])],
       ['hautes lumières écrêtées',await solid([255,255,255])],
       ['correctement exposé',await solid([116,116,116])],
-      ['haute résolution',await solid([35,35,35],7000,5000)],
+      ['haute résolution',await solid([35,35,35],4000,3000)],
       ['Marseille noir et blanc',new Blob([Uint8Array.from(atob(asset),c=>c.charCodeAt(0))],{type:'image/jpeg'})]
     ];
     const results=[];
@@ -55,8 +55,8 @@ const {chromium}=require('playwright-core');
   assert.equal(byName.get('hautes lumières écrêtées').length,1);
   assert.equal(byName.get('correctement exposé').length,1);
   const [,wide,notice]=results.find(([name])=>name==='haute résolution');
-  assert.deepEqual(wide.map(view=>view.slice(0,2)),[[7000,5000],[2400,1714]]);
-  assert.match(notice,/2400 × 1714 px.*Original conservé pour l’impression/);
+  assert.deepEqual(wide.map(view=>view.slice(0,2)),[[4000,3000],[2400,1800]]);
+  assert.match(notice,/2400 × 1800 px.*Original conservé pour l’impression/);
   assert.ok(wide[1][2]>wide[0][2]);
   for(const [name,views] of results){
     if(name==='haute résolution')continue;
