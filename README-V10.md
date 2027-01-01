@@ -46,6 +46,10 @@ session Supabase pour les événements et les photos spontanées. La procédure
 de déploiement et de création du compte est décrite dans le [guide de validation
 HTTPS](docs/V10-validation-HTTPS.md).
 
+La configuration locale pointe également vers ce projet de validation et sa
+passerelle HTTPS, jamais vers la base de production. Pour tester depuis le
+navigateur, servir le dépôt avec `python3 -m http.server 8766 --bind 127.0.0.1`.
+
 ## Code du jour
 
 Supabase calcule la date dans le fuseau `Europe/Paris` et génère le code
