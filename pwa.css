@@ -108,6 +108,13 @@ body.pwa-shell.guest main {
   text-shadow: 0 2px 8px #000;
 }
 
+.pwa-hero .pwa-dedication {
+  margin: .9rem 0 0;
+  color: #f5d894;
+  font: normal clamp(1.35rem, 5vw, 2rem) / 1.2 Allura, Georgia, cursive;
+  text-shadow: 0 2px 8px #000, 0 0 18px #000;
+}
+
 .pwa-slogan::before,
 .pwa-slogan::after {
   content: "";
