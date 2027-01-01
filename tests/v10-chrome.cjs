@@ -146,7 +146,7 @@ const { chromium } = require('playwright-core');
     await page.goto(origin + '?admin=1');
     await page.locator('#spontaneousLogin').waitFor();
     assert.equal(await page.locator('#spontaneousDailyCode').isVisible(), false);
-    await page.locator('header h1').getByText('L’Œil de Chris',{exact:true}).waitFor();
+    await page.locator('header h1').getByText('Cul de Muge',{exact:true}).waitFor();
     assert.equal(await page.locator('#spontaneousManage').isVisible(), false);
     assert.deepEqual(failures, []);
     console.log('Chromium: QR, consent, camera, erasure, disabled search, events, admin login OK');
