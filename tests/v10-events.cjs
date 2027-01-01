@@ -21,6 +21,14 @@ const state = {event:null,photos:[],objects:new Map(),expired:false,revocations:
     const guest = await browser.newContext({...devices['iPhone 13'],acceptDownloads:true});
     for (const session of [context, guest]) {
       let remembered=false;
+      await session.route('**/assets/vendor/supabase-js-2.89.0.min.js', route => route.fulfill({
+        contentType:'application/javascript', path:process.env.V10_SDK_JS
+      }));
+      await session.route('**/assets/vendor/qrcodejs-1.0.0.min.js', route => route.fulfill({
+        contentType:'application/javascript',
+        body:readFileSync(process.env.V10_QR_JS,'utf8')+
+          ';QRCode=new Proxy(QRCode,{construct(target,args){window.encodedQrUrl=args[1].text;return Reflect.construct(target,args);}});'
+      }));
       await session.route('https://cdn.jsdelivr.net/**',route=>{
         const isSdk=route.request().url().includes('supabase-js');
         if(isSdk)return route.fulfill({contentType:'application/javascript',path:process.env.V10_SDK_JS});

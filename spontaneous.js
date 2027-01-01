@@ -14,13 +14,27 @@
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers.Authorization = 'Bearer ' + token;
     const endpoint = token ? new URL('/functions/v1/spontaneous-access', config.url) : config.accessUrl;
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(payload),
-      credentials: 'omit',
-      cache: 'no-store'
-    });
+    let response;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      try {
+        response = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+          credentials: 'omit',
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        break;
+      } catch (error) {
+        if (attempt === 1) throw error;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    if (!response) throw Error('La vérification du code est indisponible.');
     return { response, data: await response.json() };
   }
 

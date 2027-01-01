@@ -9,6 +9,16 @@ const { chromium } = require('playwright-core');
     const failures = [];
     const requests = [];
     page.on('pageerror', (error) => failures.push(error.message));
+    await page.route('**/assets/vendor/supabase-js-2.89.0.min.js', async (route) => {
+      await route.fulfill({ contentType:'application/javascript', body:`window.supabase = { createClient: () => ({ auth: {
+        getSession: async () => ({data:{session:null}}),
+        onAuthStateChange: (cb) => setTimeout(() => cb('INITIAL_SESSION', null), 0)
+      } }) };` });
+    });
+    await page.route('**/assets/vendor/qrcodejs-1.0.0.min.js', async (route) => {
+      await route.fulfill({ contentType:'application/javascript',
+        body:'window.QRCode = function(el, opts) { el.dataset.qrValue = opts.text; }; QRCode.CorrectLevel = {M: 0};' });
+    });
     await page.route('https://cdn.jsdelivr.net/**', async (route) => {
       const script = route.request().url().includes('supabase-js')
         ? `window.supabase = { createClient: () => ({ auth: {

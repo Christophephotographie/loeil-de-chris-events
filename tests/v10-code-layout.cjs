@@ -11,6 +11,12 @@ const { chromium, webkit, devices } = require('playwright-core');
     for (const profile of useWebKit ? profiles.slice(0,1) : profiles) {
       const page = await browser.newPage(profile);
       const submissions = [];
+      await page.route('**/assets/vendor/supabase-js-2.89.0.min.js', route => route.fulfill({
+        contentType:'application/javascript', path:process.env.V10_SDK_JS
+      }));
+      await page.route('**/assets/vendor/qrcodejs-1.0.0.min.js', route => route.fulfill({
+        contentType:'application/javascript', path:process.env.V10_QR_JS
+      }));
       await page.route('https://cdn.jsdelivr.net/**', route => route.fulfill({
         contentType:'application/javascript',
         path:route.request().url().includes('supabase-js')?process.env.V10_SDK_JS:process.env.V10_QR_JS

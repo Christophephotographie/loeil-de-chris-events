@@ -17,6 +17,8 @@ ASSETS = (
     "assets/pwa-192.png", "assets/pwa-512.png",
     "assets/loeil-icon-v2-180.png", "assets/loeil-icon-v2-192.png", "assets/loeil-icon-v2-512.png",
     "assets/vendor/heic-to-1.4.2.js", "assets/vendor/heic-to-LICENSE.txt",
+    "assets/vendor/supabase-js-2.89.0.min.js", "assets/vendor/supabase-js-LICENSE",
+    "assets/vendor/qrcodejs-1.0.0.min.js", "assets/vendor/qrcodejs-LICENSE",
 )
 
 
@@ -42,7 +44,13 @@ def files(instagram_url):
         "/*\n"
         "  X-Robots-Tag: noindex, nofollow\n"
         "  Referrer-Policy: no-referrer\n"
-        f"  Content-Security-Policy: connect-src 'self' {SUPABASE_URL}\n"
+        "  X-Content-Type-Options: nosniff\n"
+        "  Permissions-Policy: camera=(self), microphone=(), geolocation=()\n"
+        "  Cross-Origin-Opener-Policy: same-origin\n"
+        "  Cross-Origin-Resource-Policy: same-origin\n"
+        f"  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; "
+        f"script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+        f"media-src 'self' blob:; connect-src 'self' {SUPABASE_URL}; font-src 'self'\n"
         "/spontaneous-config.js\n"
         "  Cache-Control: no-cache\n"
     ).encode()
