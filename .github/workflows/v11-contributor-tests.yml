@@ -1,0 +1,13 @@
+name: V11 Contributor database tests
+on:
+  push:
+    branches: [v11-contributeurs]
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: bash tests/v10-recette.sh

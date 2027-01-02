@@ -24,7 +24,7 @@ sed '/^create role /d' tests/v10-postgres-fixture.sql | pg -d upgrade
 for migration in supabase/migrations/*.sql; do
   pg -d fresh < "$migration"
   case "$migration" in
-    *20261120213744*|*20261120214702*|*20261121003716*|*20261122010500*|*20261122011300*|*20261206110000*) ;;
+    *20261120213744*|*20261120214702*|*20261121003716*|*20261122010500*|*20261122011300*|*20261206110000*|*20270102120000*) ;;
     *v10_storage_trigger_permissions.sql)
       pg -d upgrade -c 'grant select, update on public.events to supabase_storage_admin; alter function public.v10_assert_event_active(uuid) security definer'
       pg -d upgrade < "$migration" ;;
@@ -44,6 +44,7 @@ pg -d upgrade < supabase/migrations/20261121003716_v10_alphanumeric_codes.sql
 pg -d upgrade < supabase/migrations/20261122010500_v10_diffusion_stop.sql
 pg -d upgrade < supabase/migrations/20261122011300_v10_guard_event_file_deletion.sql
 pg -d upgrade < supabase/migrations/20261206110000_v10_remember_event_guests.sql
+pg -d upgrade < supabase/migrations/20270102120000_v11_contributor_access.sql
 pg -d upgrade <<'SQL'
 do $$ begin
  assert exists(select from public.spontaneous_photos where filename='preserved.jpg');
@@ -84,6 +85,7 @@ for database in fresh upgrade; do
   pg -d "$database" < tests/v10-event-closure.sql
 done
 pg -d fresh < tests/v10-event-publication.sql
+pg -d fresh < tests/v11-contributor-access.sql
 echo 'Fresh install, upgrade, event closure, 720h, photo retention, timezone and RPC permissions OK'
 node tests/v10-access.mjs
 attempts=$(seq 10 | xargs -P 10 -I @ docker exec "$V10_TEST_CONTAINER" psql -XqAt -h 127.0.0.1 -U postgres -d fresh -v ON_ERROR_STOP=1 -c "select spontaneous_daily_access((select case when pin='0000' then '0001' else '0000' end from spontaneous_private.daily_access),repeat('9',64))->>'status'" | sort)
